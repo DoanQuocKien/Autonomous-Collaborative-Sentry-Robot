@@ -1,7 +1,8 @@
 """Clothes-change fine-tune on REAL outfit changes: PRCC train+val (same id in outfit 1 = cams A/B and outfit 2 = cam C, one label per person)
 + Market/MSMT17 train (<=12 imgs/id). Each image used clean and robot-view emulated (fisheye, lower crop, downscale). PRCC test ids and Market/MSMT test ids stay unseen.
 Init: the Market osnet_x0_25 weights. Fixed epochs and seed, no test-based selection.
-usage: python finetune4.py <market_root> <repo_root> <work_dir> <msmt_root> <prcc_rgb_root> [epochs] [seed]
+usage: python finetune4.py <market_root> <repo_root> <work_dir> <msmt_root> <prcc_rgb_root> [epochs] [seed] [vcclothes_train_dir]
+With vcclothes_train_dir (files iiii-cc-kk-nn.jpg = id-cam-clothes-img, synthetic outfit changes, <=30 imgs/id) the checkpoint is osnet_x0_25_prcc_vc_ft.pth.
 """
 import random, sys, time
 from multiprocessing import Pool
@@ -24,6 +25,17 @@ def collect_prcc(root, cap=30, seed=0):
     return items
 
 
+def collect_vc(root, cap=30, seed=0):
+    rnd, by = random.Random(seed), {}
+    for f in sorted(Path(root).glob('*.jpg')):
+        by.setdefault(f.name[:4], []).append(str(f))
+    items = []
+    for pid, fs in sorted(by.items()):
+        rnd.shuffle(fs)
+        items += [('v' + pid, f) for f in fs[:cap]]
+    return items
+
+
 def main():
     import torch, torchreid
     from sentry.config import DEFAULT_PATH, load
@@ -33,9 +45,10 @@ def main():
     seed = int(sys.argv[7]) if len(sys.argv) > 7 else 0
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
     t0 = time.time()
-    raw = F3.collect(market, msmt, seed=seed) + collect_prcc(prcc, seed=seed)
+    vc = Path(sys.argv[8]) if len(sys.argv) > 8 else None
+    raw = F3.collect(market, msmt, seed=seed) + collect_prcc(prcc, seed=seed) + (collect_vc(vc, seed=seed) if vc else [])
     cls = {p: i for i, p in enumerate(sorted({p for p, _ in raw}))}
-    d = work / 'tr4_emul'; d.mkdir(parents=True, exist_ok=True)
+    d = work / ('tr4vc_emul' if vc else 'tr4_emul'); d.mkdir(parents=True, exist_ok=True)
     jobs = [(f, str(d / ('%d.jpg' % i)), i % 2, seed * 1000003 + i) for i, (_, f) in enumerate(raw)]
     with Pool(6) as pool:
         done = {x for x in pool.imap_unordered(F3.job, jobs, chunksize=64) if x}
@@ -60,7 +73,7 @@ def main():
             loss = ce(model(x), y); opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             tot += float(loss); n += 1
         print('epoch %d loss %.3f t %.0fs' % (ep + 1, tot / n, time.time() - t0), flush=True)
-        torch.save({'state_dict': model.state_dict()}, str(work / 'osnet_x0_25_prcc_ft.pth'))
+        torch.save({'state_dict': model.state_dict()}, str(work / ('osnet_x0_25_prcc_vc_ft.pth' if vc else 'osnet_x0_25_prcc_ft.pth')))
     print('saved', flush=True)
 
 
