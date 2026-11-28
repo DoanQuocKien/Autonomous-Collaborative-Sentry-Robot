@@ -7,7 +7,8 @@ REPO = Path(sys.argv[1]); sys.path.insert(0, str(REPO))
 from sentry.config import load  # noqa: E402
 from sentry.perception.tracker import PersonTrack, TargetLock  # noqa: E402
 D = pickle.load(open(sys.argv[2], 'rb')); u = lambda v: v / np.linalg.norm(v)
-base = load(REPO / 'config.toml')['tracking']; res = {}
+import os; base = load(REPO / 'config.toml')['tracking']; res = {}
+if os.environ.get('MARGIN'): base['lock_margin'] = float(os.environ['MARGIN']); base['confirm_frames'] = int(os.environ.get('CONFIRM', base['confirm_frames']))
 for tag, ses in (('s1b', 's1'), ('s2', 's2')):
     for who in ('DQK', 'KR'):
         e = [t[3] for f in D if f['tag'] == tag and f['seg'] == '%s %s gallery' % (who, ses) for t in f['tracks'] if t[3] is not None and len(f['tracks']) == 1]
