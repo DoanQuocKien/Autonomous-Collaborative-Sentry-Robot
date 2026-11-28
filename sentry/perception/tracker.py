@@ -69,6 +69,15 @@ class TargetLock:
             return None, 'UNSET'
         scored = sorted(((float(np.clip(self.reference @ normalize(p.embedding), -1, 1)), p)
                          for p in tracks if p.embedding is not None), key=lambda pair: pair[0], reverse=True)
+        hold = self.s.get('hold_similarity')
+        if hold is not None and self.key is not None:
+            # Three-way decision for the already-locked ByteTrack id: accept (>= lock_similarity), RELOOK (>= hold_similarity,
+            # keep following but do not re-acquire), give up (below hold, or another track beats it by a margin at lock level).
+            mine = next((s for s, p in scored if p.key == self.key), None)
+            rival = max((s for s, p in scored if p.key != self.key), default=-1.0)
+            if mine is not None and mine >= hold and not (rival >= self.s['lock_similarity'] and rival - mine >= self.s['lock_margin']):
+                self.last_seen = t
+                return next(p for s, p in scored if p.key == self.key), ('LOCKED' if mine >= self.s['lock_similarity'] else 'RELOOK')
         good = bool(scored and scored[0][0] >= self.s['lock_similarity'] and
                     (len(scored) < 2 or (scored[0][0] - scored[1][0] >= self.s['lock_margin']
                                         and scored[0][0] - scored[1][0] > 1e-7)))
