@@ -382,6 +382,7 @@ def main():
     ap.add_argument("--floor", choices=("glossy", "matte", "unknown"), default="unknown", help="floor type for the obstacle detector; unknown -> every obstacle is unresolved (then low boxes only stop forward motion)")
     ap.add_argument("--search", action="store_true", help="target lost for 0.6 s: spin on the spot (pulses, towards the side it was last seen) until a person within the lock range is found; --lost-end-s then counts the whole search (set 30). It also spins from the start and after a tower avoid until a person is found")
     ap.add_argument("--evade", action="store_true", help="strike evasion override (sentry/nav/evasion.py): key e injects a STRIKE for the wheels-off T2 test (v, w and times from config.toml); the automatic strike detector is not wired yet, and the dead-reckoned pose does not include the 0.4 s pulse")
+    ap.add_argument("--evade-only", action="store_true", help="implies --evade; the pursuit and hold commands are replaced by zero, so only the strike pulse (key e) moves the robot (floor/wheel strike measurements with people in view)")
     ap.add_argument("--no-obstacles", action="store_true", help="no obstacle detector at all (2026-11-18: unresolved on the glossy floor, it blocks forward motion for far chairs); keep the floor clear, R1 is the only stop")
     ap.add_argument("--unresolved-bottom", type=float, default=None, help="an obstacle without a floor distance blocks forward motion when its box reaches below this fraction of the image height (default 0.55 of the Explorer; with the camera pitched up the horizon is near 0.58, so far chairs block: 0.75 keeps only what is within about 1 m)")
     ap.add_argument("--tower-avoid", action="store_true", help="the ESP32 tower (50 mm ArUco ids 10-13 on its faces, [tower] in config.toml): inside trigger_m turn 90 deg away, 0.8 m sideways, turn back, straight on until clear, then re-lock the target (sentry/nav/tower_avoid.py; the manoeuvre is open loop and UNTESTED with a person)")
@@ -418,7 +419,7 @@ def main():
         tower_obj = np.array([[-tm, tm, 0], [tm, tm, 0], [tm, -tm, 0], [-tm, -tm, 0]], np.float64)
         print("tower avoidance ON: %s" % (tower_ta.cfg,), flush=True)
     evasion, last_bearing = None, {"v": None}
-    if a.evade:
+    if a.evade or a.evade_only:
         from sentry.nav.evasion import EvasionOverride
         evasion = EvasionOverride.from_toml()
         print("strike evasion override ON (key e = inject a STRIKE): v=%s w=+-%s for %.2f s, cooldown %.1f s" % (evasion.v, evasion.w, evasion.duration_s, evasion.cooldown_s), flush=True)
@@ -545,7 +546,7 @@ def main():
                     if s is not None:
                         now_s = time.time()
                         ov = evasion.step(now_s) if evasion is not None else None   # the strike pulse outranks pursuit, hold and the obstacle override; the robot cap and the e-stop still apply
-                        s.send(*(ov if ov is not None else command_to_send(cmd, now_s)))
+                        s.send(*(ov if ov is not None else ((0.0, 0.0) if a.evade_only else command_to_send(cmd, now_s))))
                     time.sleep(1 / 30.0)
             finally:
                 if s is not None:

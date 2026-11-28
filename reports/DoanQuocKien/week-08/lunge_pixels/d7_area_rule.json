@@ -1,0 +1,74 @@
+{
+ "1 DQK walk across 1.8-3.0 m": {
+  "seconds": 45.00600004196167,
+  "frames": 896,
+  "triggers": 1,
+  "trigger_t_rel": [
+   32.11
+  ]
+ },
+ "1 KR walk across 1.8-3.0 m": {
+  "seconds": 45.00099992752075,
+  "frames": 895,
+  "triggers": 1,
+  "trigger_t_rel": [
+   30.57
+  ]
+ },
+ "2 DQK walk toward robot 3.0 to 1.2 m, repeated": {
+  "seconds": 30.039999961853027,
+  "frames": 600,
+  "triggers": 2,
+  "trigger_t_rel": [
+   2.75,
+   29.79
+  ]
+ },
+ "2 KR walk toward robot 3.0 to 1.2 m, repeated": {
+  "seconds": 30.042999982833862,
+  "frames": 598,
+  "triggers": 0,
+  "trigger_t_rel": []
+ },
+ "3 DQK stand/wave/bend/sit-stand at 2.4 m with chair": {
+  "seconds": 15.019999980926514,
+  "frames": 303,
+  "triggers": 1,
+  "trigger_t_rel": [
+   2.12
+  ]
+ },
+ "3 KR stand/wave/bend/sit-stand at 2.4 m with chair": {
+  "seconds": 15.003000020980835,
+  "frames": 300,
+  "triggers": 0,
+  "trigger_t_rel": []
+ },
+ "4 DQK+KR two people crossing paths 1.8-3.0 m": {
+  "seconds": 45.00800013542175,
+  "frames": 899,
+  "triggers": 0,
+  "trigger_t_rel": []
+ },
+ "5 DQK hard negatives (fast walk, quick step toward robot, no thrust)": {
+  "seconds": 25.00499987602234,
+  "frames": 500,
+  "triggers": 1,
+  "trigger_t_rel": [
+   5.37
+  ]
+ },
+ "5 KR hard negatives (fast walk, quick step toward robot, no thrust)": {
+  "seconds": 25.020999908447266,
+  "frames": 495,
+  "triggers": 1,
+  "trigger_t_rel": [
+   1.75
+  ]
+ },
+ "_total": {
+  "seconds": 275.146999835968,
+  "triggers": 7,
+  "per_5min": 7.632283838282587
+ }
+}

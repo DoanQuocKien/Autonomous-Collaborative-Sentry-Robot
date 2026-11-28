@@ -1,0 +1,132 @@
+{
+ "ain_dg": {
+  "market_clean": {
+   "rank1_100": 0.686,
+   "rank1_5ids": 0.958
+  },
+  "market_emul": {
+   "rank1_100": 0.227,
+   "rank1_5ids": 0.676
+  },
+  "market_severe": {
+   "rank1_100": 0.077,
+   "rank1_5ids": 0.488
+  },
+  "msmt_clean": {
+   "rank1_100": 0.795,
+   "rank1_5ids": 0.956
+  },
+  "msmt_emul": {
+   "rank1_100": 0.154,
+   "rank1_5ids": 0.565
+  },
+  "msmt_severe": {
+   "rank1_100": 0.054,
+   "rank1_5ids": 0.393
+  }
+ },
+ "x025_market": {
+  "market_clean": {
+   "rank1_100": 0.903,
+   "rank1_5ids": 0.991
+  },
+  "market_emul": {
+   "rank1_100": 0.293,
+   "rank1_5ids": 0.711
+  },
+  "market_severe": {
+   "rank1_100": 0.106,
+   "rank1_5ids": 0.509
+  },
+  "msmt_clean": {
+   "rank1_100": 0.111,
+   "rank1_5ids": 0.464
+  },
+  "msmt_emul": {
+   "rank1_100": 0.037,
+   "rank1_5ids": 0.37
+  },
+  "msmt_severe": {
+   "rank1_100": 0.038,
+   "rank1_5ids": 0.333
+  }
+ },
+ "x025_emul_ft": {
+  "market_clean": {
+   "rank1_100": 0.862,
+   "rank1_5ids": 0.979
+  },
+  "market_emul": {
+   "rank1_100": 0.618,
+   "rank1_5ids": 0.905
+  },
+  "market_severe": {
+   "rank1_100": 0.327,
+   "rank1_5ids": 0.765
+  },
+  "msmt_clean": {
+   "rank1_100": 0.105,
+   "rank1_5ids": 0.462
+  },
+  "msmt_emul": {
+   "rank1_100": 0.051,
+   "rank1_5ids": 0.406
+  },
+  "msmt_severe": {
+   "rank1_100": 0.029,
+   "rank1_5ids": 0.324
+  }
+ },
+ "x10_msmt17": {
+  "market_clean": {
+   "rank1_100": 0.565,
+   "rank1_5ids": 0.886
+  },
+  "market_emul": {
+   "rank1_100": 0.147,
+   "rank1_5ids": 0.562
+  },
+  "market_severe": {
+   "rank1_100": 0.069,
+   "rank1_5ids": 0.417
+  },
+  "msmt_clean": {
+   "rank1_100": 0.812,
+   "rank1_5ids": 0.965
+  },
+  "msmt_emul": {
+   "rank1_100": 0.136,
+   "rank1_5ids": 0.561
+  },
+  "msmt_severe": {
+   "rank1_100": 0.043,
+   "rank1_5ids": 0.408
+  }
+ },
+ "x10_ms_d_c": {
+  "market_clean": {
+   "rank1_100": 0.689,
+   "rank1_5ids": 0.943
+  },
+  "market_emul": {
+   "rank1_100": 0.203,
+   "rank1_5ids": 0.656
+  },
+  "market_severe": {
+   "rank1_100": 0.056,
+   "rank1_5ids": 0.435
+  },
+  "msmt_clean": {
+   "rank1_100": 0.835,
+   "rank1_5ids": 0.97
+  },
+  "msmt_emul": {
+   "rank1_100": 0.147,
+   "rank1_5ids": 0.577
+  },
+  "msmt_severe": {
+   "rank1_100": 0.049,
+   "rank1_5ids": 0.4
+  }
+ }
+}

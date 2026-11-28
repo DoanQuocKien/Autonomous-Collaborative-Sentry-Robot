@@ -1,0 +1,57 @@
+{
+ "n_crops": 1529,
+ "per_role": {
+  "s1_gallery": 192,
+  "s1_query": 723,
+  "s2_gallery": 199,
+  "s2_query": 415
+ },
+ "ain_dg_default": {
+  "rank1_s1_same": 1.0,
+  "rank1_s1gal_s2query": 0.7253012048192771,
+  "rank1_s2_same": 1.0,
+  "auc_s1_same": 0.996460517898387,
+  "auc_s1gal_s2query": 0.7407990156678853,
+  "auc_s2_same": 0.9974760585020856,
+  "thr_far1_on_s1": 0.6128597795963285,
+  "TAR_at_thr_s1_same": 0.9811088295687885,
+  "TAR_at_thr_clothes_change": 0.14123981080809098,
+  "FAR_at_thr_clothes_change": 0.0030802364018832013
+ },
+ "x025_market": {
+  "rank1_s1_same": 0.9986168741355463,
+  "rank1_s1gal_s2query": 0.9566265060240964,
+  "rank1_s2_same": 1.0,
+  "auc_s1_same": 0.9937490036259585,
+  "auc_s1gal_s2query": 0.8162721984372527,
+  "auc_s2_same": 0.996239247417736,
+  "thr_far1_on_s1": 0.6019981741905209,
+  "TAR_at_thr_s1_same": 0.9833968905837489,
+  "TAR_at_thr_clothes_change": 0.7993609741370635,
+  "FAR_at_thr_clothes_change": 0.3528748873084243
+ },
+ "pursuit_ft2": {
+  "rank1_s1_same": 1.0,
+  "rank1_s1gal_s2query": 0.9373493975903614,
+  "rank1_s2_same": 1.0,
+  "auc_s1_same": 0.9830588401926255,
+  "auc_s1gal_s2query": 0.7441248284254915,
+  "auc_s2_same": 0.9969519223799521,
+  "thr_far1_on_s1": 0.7247373610734938,
+  "TAR_at_thr_s1_same": 0.9732619536520974,
+  "TAR_at_thr_clothes_change": 0.14003220287813223,
+  "FAR_at_thr_clothes_change": 0.018406290694180105
+ },
+ "cloth_indep": {
+  "rank1_s1_same": 0.9986168741355463,
+  "rank1_s1gal_s2query": 0.8771084337349397,
+  "rank1_s2_same": 1.0,
+  "auc_s1_same": 0.9659203611569664,
+  "auc_s1gal_s2query": 0.6817645370985964,
+  "auc_s2_same": 0.9966445702655622,
+  "thr_far1_on_s1": 0.8114954799413681,
+  "TAR_at_thr_s1_same": 0.8563801701378704,
+  "TAR_at_thr_clothes_change": 0.19618597162121365,
+  "FAR_at_thr_clothes_change": 0.04565260943604127
+ }
+}
