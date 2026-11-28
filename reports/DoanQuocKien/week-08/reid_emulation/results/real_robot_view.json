@@ -53,5 +53,17 @@
   "TAR_at_thr_s1_same": 0.8563801701378704,
   "TAR_at_thr_clothes_change": 0.19618597162121365,
   "FAR_at_thr_clothes_change": 0.04565260943604127
+ },
+ "prcc_ft": {
+  "rank1_s1_same": 0.9986168741355463,
+  "rank1_s1gal_s2query": 0.9783132530120482,
+  "rank1_s2_same": 1.0,
+  "auc_s1_same": 0.9821069596455826,
+  "auc_s1gal_s2query": 0.9050943985020081,
+  "auc_s2_same": 0.9999736016768771,
+  "thr_far1_on_s1": 0.7483485341072083,
+  "TAR_at_thr_s1_same": 0.9714725726019361,
+  "TAR_at_thr_clothes_change": 0.44155680788970514,
+  "FAR_at_thr_clothes_change": 0.024767104076930783
  }
 }

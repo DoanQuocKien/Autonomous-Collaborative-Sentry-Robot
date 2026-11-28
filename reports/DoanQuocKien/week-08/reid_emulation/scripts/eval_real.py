@@ -10,7 +10,7 @@ st = load(DEFAULT_PATH)['reid']
 EX = REPO / 'data' / 'public' / 'osnet_weights_extra'
 R = REPO / 'reports/DoanQuocKien/week-08/reid_emulation/results'
 ENC = {'ain_dg_default': ('osnet_ain_x1_0', REPO / st['ain_weights']), 'x025_market': ('osnet_x0_25', REPO / st['small_weights']),
-       'pursuit_ft2': ('osnet_x0_25', R / 'osnet_x0_25_emul_ft2.pth'), 'cloth_indep': ('osnet_x0_25', R / 'osnet_x0_25_cloth_indep.pth')}
+       'pursuit_ft2': ('osnet_x0_25', R / 'osnet_x0_25_emul_ft2.pth'), 'cloth_indep': ('osnet_x0_25', R / 'osnet_x0_25_cloth_indep.pth'), 'prcc_ft': ('osnet_x0_25', R / 'osnet_x0_25_prcc_ft.pth')}
 rows = []
 for t in ('s1', 's1b', 's2'):
     d = REPO / 'data' / ('reid_1128_' + t)
