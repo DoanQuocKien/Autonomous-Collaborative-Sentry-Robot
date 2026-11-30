@@ -1,4 +1,4 @@
-"""Area-rule threshold sweep: recall vs false triggers per 5 min from cached D4 pose (CPU only, no YOLO re-run).
+"""Area-rule threshold sweep: recall vs false triggers per 5 min of PERSON-PRESENT time from cached D4 pose (CPU only, no YOLO re-run).
 usage: python area_rule_sweep.py <repo_root> <out.json>
 Lunges: data/D4_lunges/pose-final (24 events in data/D4/events.csv, valid lunges). Negatives: data/D4/pose-neg inside segments 1-5 plus
 D4_lunges frames farther than GUARD_S from any label. Rule = bbox area growth dA/A > GROW over WIN seconds, bbox >= MINA px^2,
@@ -46,7 +46,8 @@ neg_a = load(D / 'D4/pose-neg/pose.jsonl'); sg = segments(D / 'D4/segments.csv')
 neg_a = [x for x in neg_a if any(a <= x[0] < b for a, b in sg)]
 neg_b = [x for x in lun if all(abs(x[0] - e) > GUARD_S for e in ev)]
 parts = [neg_a, neg_b]   # triggers per part (histories must not cross parts); durations from frame timestamps
-neg_s = sum(len(p) for p in parts) / 20.0
+neg_total_s = sum(len(p) for p in parts) / 20.0
+neg_s = sum(1 for p in parts for _, a in p if a is not None) / 20.0   # person-present time only: empty frames cannot trigger
 
 
 def run(grow, win, mina):
@@ -69,9 +70,9 @@ front = {}
 for r in rows:                                   # Pareto front over (false_per_5min, recall)
     k = round(r['false_per_5min'])
     if k not in front or r['recall'] > front[k]['recall']: front[k] = r
-res = dict(n_lunges=len(ev), negative_minutes=round(neg_s / 60, 1), default=run(0.40, 0.10, 400.0),
+res = dict(n_lunges=len(ev), negative_minutes_total=round(neg_total_s / 60, 1), negative_minutes_person_present=round(neg_s / 60, 1), default=run(0.40, 0.10, 400.0),
            best_at_le_1_false_per_5min=best, front_by_false_rate=[front[k] for k in sorted(front)], rows=rows)
 json.dump(res, open(sys.argv[2], 'w'), indent=1)
-print('lunges', len(ev), 'negative min %.1f' % (neg_s / 60), 'default (recall, FA/5min, hits, FA)', res['default'])
+print('lunges', len(ev), 'negative min total %.1f, person present %.1f' % (neg_total_s / 60, neg_s / 60), 'default (recall, FA/5min, hits, FA)', res['default'])
 print('best with <=1 false/5min:', best)
 for r in res['front_by_false_rate'][:12]: print(r)
