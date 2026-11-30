@@ -47,6 +47,9 @@ def build(sid, split, src, meta, rows, t0, t1, labels, neg, hard_neg, summary_sr
     s.update(frames=len(keep), complete=True, metadata_sha256=digest(rec / 'jetbot_meta.jsonl'),
              outputs={'pose.jsonl': digest(pdir / 'pose.jsonl')}); s.pop('strikes', None)
     json.dump(s, open(pdir / 'summary.json', 'w', encoding='utf-8'), indent=1)
+    lo, hi = meta[keep[0]]['t_local'], meta[keep[-1]]['t_local']   # tune_d4 requires every event inside the frame timeline
+    clip = lambda ivs: [(max(a, lo), min(b, hi)) for a, b in ivs if min(b, hi) - max(a, lo) > 1.0]
+    neg, hard_neg = clip(neg), clip(hard_neg)
     ev, n = [], 0
     def add(label, t, note=''):
         nonlocal n; n += 1; ev.append(dict(event_id=n, label=label, set_id='', t_local='%.6f' % t, t_local_iso='', t_perf='', refined_t_local='', valid='true', notes=note))
