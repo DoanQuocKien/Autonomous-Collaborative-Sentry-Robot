@@ -42,3 +42,19 @@ def test_real_model_failure_is_propagated(monkeypatch):
     monkeypatch.setattr(OSNetEncoder, 'from_config', missing)
     with pytest.raises(FileNotFoundError):
         OSNetAppearanceExtractor()
+
+
+def test_phase2_default_model_matches_the_plan_fallback_and_tracker_config(monkeypatch):
+    from sentry.config import load
+    from sentry.perception.reid import OSNetEncoder
+    seen = []
+    class Encoder:
+        model_id = 'test:hash'
+    def build(architecture, *args, **kwargs):
+        seen.append(architecture)
+        return Encoder()
+    monkeypatch.setattr(OSNetEncoder, 'from_config', build)
+    OSNetAppearanceExtractor()
+    OSNetAppearanceExtractor(arch='osnet_ain_x1_0')
+    assert seen == [load()['reid']['model'], 'osnet_ain_x1_0']
+    assert seen[0] == 'osnet_x0_25'

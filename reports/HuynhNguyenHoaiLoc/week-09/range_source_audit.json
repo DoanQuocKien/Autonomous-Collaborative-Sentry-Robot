@@ -1,0 +1,92 @@
+{
+  "kind": "C7_RANGE_SOURCE_AUDIT",
+  "runs": [
+    {
+      "log": "reports/DoanQuocKien/week-07/classroom_1116/pursuit/pursuit_1116_1/log.csv",
+      "log_sha256": "817c1d1bf6ed675ae0c5540be3d1a24c5a28bb0258f1dfc562e55c0804b5d7cd",
+      "summary_sha256": "5c1428b32450ef5d42502375f6ca89952e7b8619a98fa9e573e4896fe8ee4b5a",
+      "run_span_s": 60.028,
+      "observed_range_s": 59.778999999999996,
+      "no_range_s": 0.24900000000000233,
+      "unobserved_s": 0.0,
+      "range_time_by_source_s": {
+        "foot": 59.778999999999996
+      },
+      "in_band_time_by_source_s": {
+        "foot": 19.346999999999998
+      },
+      "in_band_fraction_of_run": 0.32229959352302257,
+      "in_band_fraction_of_observed_range": 0.32364208166747516,
+      "forward_median_by_source": {
+        "foot": 1.474
+      },
+      "valid_range_with_feet_cut_s": 0.0,
+      "paired_foot_trunk_rows": 0,
+      "foot_trunk_median_abs_difference_m": null,
+      "requested_range_source": "foot",
+      "pitch_down_deg": -8.0,
+      "dry_run": false,
+      "range_accuracy_measured": false,
+      "limitation": "no independent per-frame target range truth; controller in-band is not range accuracy"
+    },
+    {
+      "log": "reports/DoanQuocKien/week-07/finddoor_1120/pursuit_take3_b_1/log.csv",
+      "log_sha256": "b6bc49680e9c84e232bb740ebef74b15aab0aecd9ce445ad28d9c48aa9c9f1a3",
+      "summary_sha256": "db9d5d72f537665a633a582c748c4c7089e96f4cd5b511d221bbf65a6f6d09fc",
+      "run_span_s": 31.268,
+      "observed_range_s": 10.753999999999998,
+      "no_range_s": 20.514000000000003,
+      "unobserved_s": 0.0,
+      "range_time_by_source_s": {
+        "foot": 10.753999999999998
+      },
+      "in_band_time_by_source_s": {
+        "foot": 2.937000000000003
+      },
+      "in_band_fraction_of_run": 0.0939298963796854,
+      "in_band_fraction_of_observed_range": 0.2731076808629351,
+      "forward_median_by_source": {
+        "foot": 0.8234999999999999
+      },
+      "valid_range_with_feet_cut_s": 0.0,
+      "paired_foot_trunk_rows": 0,
+      "foot_trunk_median_abs_difference_m": null,
+      "requested_range_source": "foot",
+      "pitch_down_deg": -11.29,
+      "dry_run": false,
+      "range_accuracy_measured": false,
+      "limitation": "no independent per-frame target range truth; controller in-band is not range accuracy"
+    },
+    {
+      "log": "reports/DoanQuocKien/week-07/finddoor_1120/pursuit_take3_b_2/log.csv",
+      "log_sha256": "059918539ebb0d1670cffc4f4520007ea69d99c2453b2bfbe8cd5b4438fc7c5f",
+      "summary_sha256": "bace401ea7cfd2d5a2b618e85723b9490257c2d0075e2e309f97ecbb9067eb5e",
+      "run_span_s": 105.026,
+      "observed_range_s": 59.581999999999994,
+      "no_range_s": 45.444,
+      "unobserved_s": 0.0,
+      "range_time_by_source_s": {
+        "foot": 59.581999999999994
+      },
+      "in_band_time_by_source_s": {
+        "foot": 18.968999999999983
+      },
+      "in_band_fraction_of_run": 0.18061241978176817,
+      "in_band_fraction_of_observed_range": 0.3183679634789028,
+      "forward_median_by_source": {
+        "foot": 1.348
+      },
+      "valid_range_with_feet_cut_s": 0.0,
+      "paired_foot_trunk_rows": 0,
+      "foot_trunk_median_abs_difference_m": null,
+      "requested_range_source": "foot",
+      "pitch_down_deg": -11.29,
+      "dry_run": false,
+      "range_accuracy_measured": false,
+      "limitation": "no independent per-frame target range truth; controller in-band is not range accuracy"
+    }
+  ],
+  "source_changed": false,
+  "t1_passed": null,
+  "motor_commands_sent": 0
+}
