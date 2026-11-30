@@ -44,3 +44,39 @@ https://aiclub.uit.edu.vn/itcourses/#RL/RL-11
 
 Map Reconstruction via Camera — Visual Mapping and 3D Reconstruction for Robots
 https://aiclub.uit.edu.vn/itcourses/#t/Hardware%20&%20IoT/55
+
+
+Underactuated Robotics
+
+https://underactuated.mit.edu/index.html
+
+Bài 10 — Học bắt chước (Imitation Learning)
+
+https://aiclub.uit.edu.vn/itcourses/#RL/RL-10
+
+Bài 16 — Nhận thức cộng tác (Collaborative Perception)
+
+https://aiclub.uit.edu.vn/itcourses/#CS532/CS532-16
+
+
+Tài liệu tham khảo ngày 26/10
+Vision-Language-Action (VLA)
+https://aiclub.uit.edu.vn/itcourses/#s/3
+https://aiclub.uit.edu.vn/itcourses/#CS532/CS532-14
+
+
+Tài liệu tham khảo ngày 09/11
+
+https://aiclub.uit.edu.vn/itcourses/#CS532/CS532-18D
+https://aiclub.uit.edu.vn/itcourses/#CS532/CS532-18
+
+Bài 17b — World Representation: Occupancy Maps, Semantic Maps và Affordances
+https://aiclub.uit.edu.vn/itcourses/#CS532/CS532-17B
+Bài 18 — Suy luận hiện thân (Embodied Reasoning): robot hiểu thế giới để hành động
+https://aiclub.uit.edu.vn/itcourses/#CS532/CS532-18
+
+- Một số vấn đề thường gặp phải trong quá trình làm đồ án:
+https://aiclub.uit.edu.vn/itcourses/#t/Hardware%20%26%20IoT/69
+- Tái dựng bản đồ bằng camera — Visual Mapping và 3D Reconstruction cho robot
+https://aiclub.uit.edu.vn/itcourses/#t/Hardware%20%26%20IoT/55
+
