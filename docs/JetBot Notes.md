@@ -139,3 +139,8 @@ Record the outputs in `reports/DoanQuocKien/week-01/`.
 - **Result:** the filesystem was repaired (`e2fsck -fy`, mostly regenerable caches: the GPU JIT cache and a pip cache in the container layer), the partition was grown to the whole 58 GB card from the laptop, and `resize2fs` finished online on the robot: **58 GB, 34 GB free** (was 24 GB, 1.5 GB free).
 - **Rules:** shut down with `sudo shutdown now` and wait for the lights to go out before removing the card or the power; do not repair or write the card through the laptop reader; read-only inspection (`debugfs`, `dumpe2fs`, `e2fsck -n`) is fine. A second card flashed from the same JetBot image showed far more filesystem errors (check before use, re-flash with verification).
 - **Edge deployment results** (TensorRT engines, bench, parity): `docs/Edge Deployment.md`.
+
+## Camera pose at the start of every session (decided 2026-11-27, confirmed 2026-12-02)
+
+- Run `python -m tools.sentry_ui` (key T), register the four tower faces (ids 10-13, tower level with the robot, on a desk or the floor); it writes `calib/camera_pose_tower_<date>_<n>.json` (pitch with H fixed at 0.100 m; roll not measured, stored 0.0). Pass that file to `--camera-pose` of `tools.pursue_live`, `tools.deploy_live` and the other tools. `tools.self_pose` with a board is no longer the default.
+- The board-based `tools.motion_check` fit stays stopped (2026-11-23); see carry-over C5 in `docs/Implementation Plan.md`.

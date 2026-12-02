@@ -16,6 +16,7 @@ OUTPUT: data/explore/<label>_<n>/ with log.csv, summary.json (end reason, path, 
 """
 import argparse
 import csv
+import cv2
 import json
 import math
 import os
@@ -28,6 +29,7 @@ from pathlib import Path
 from sentry.config import load
 from sentry.nav.explore import ExploreSettings, Explorer, fresh_command
 from sentry.nav.gridmap import OccupancyGrid, Pose2D
+from sentry.nav.stuck import MotionGauge, StuckDetector
 from sentry.nav.wheel_model import WheelModel
 from sentry.net.discover import resolve
 from sentry.net.udp_tx import UDPSender
@@ -78,6 +80,9 @@ def main():
     ap.add_argument("--user", default="jetbot")
     ap.add_argument("--password", default=os.environ.get("JETBOT_PASSWORD"))
     ap.add_argument("--out", default="data/explore")
+    ap.add_argument("--stuck-margin", type=float, default=0.8, help="stuck = image score within this of the still-scene noise for 1 s while driving (tune on the log: motion, stuck columns)")
+    ap.add_argument("--no-save-frames", action="store_true", help="by default every raw frame is saved to <run>/frames/<ms since start>.jpg (people in them: stays under data/, never committed)")
+    ap.add_argument("--no-stuck", action="store_true", help="switch the image-based stuck detector off")
     a = ap.parse_args()
     if not 5 <= a.seconds <= 300 or not 0.5 <= a.box <= 3.0:
         ap.error("seconds in [5, 300], box in [0.5, 3.0]")
@@ -161,6 +166,16 @@ def main():
         if worst:
             raise SystemExit("ABORT: " + worst)
         print("start checks passed: frames, detector, clear front")
+        gauge, sdet = MotionGauge(), StuckDetector(margin=a.stuck_margin)
+        noise_scores, t_n = [], time.time()
+        while time.time() - t_n < 2.5:                   # the robot is still: the image noise floor of this camera
+            f = rx.read(timeout=0.5)
+            sc = None if f is None else gauge.push(time.time() - t_n, f.frame_bgr)
+            if sc is not None:
+                noise_scores.append(sc)
+        if len(noise_scores) < 5:
+            raise SystemExit("ABORT: too few frames to measure the image noise floor")
+        print("image noise floor %.2f (stuck below %.2f for 1 s while driving)%s" % (sdet.set_noise(noise_scores), sdet.noise + a.stuck_margin, "  [stuck detector OFF]" if a.no_stuck else ""))
 
         # ---- wait for R1 ---------------------------------------------------------------------------------------------
         if not a.dry_run:
@@ -207,6 +222,9 @@ def main():
                 except Exception as exc:
                     end["reason"] = "detector error: %r" % exc
                     break
+            if f is not None and not a.no_save_frames:
+                (run_dir / "frames").mkdir(exist_ok=True)
+                cv2.imwrite(str(run_dir / "frames" / ("%07d.jpg" % int((now - t0) * 1000))), f.frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, 85])
             dt = min(now - last, 0.2)
             last = now
             if not a.dry_run:                                   # the pose follows what the robot was told to do during dt
@@ -215,7 +233,9 @@ def main():
                 y += v_m * math.sin(yaw) * dt
                 yaw += w_r * dt
                 path_m += abs(v_m) * dt
-            c = explorer.step(obs, (x, y, yaw), dt)
+            score = None if f is None else gauge.push(now, f.frame_bgr)
+            stuck = sdet.update(now, score, prev[0]) and not a.no_stuck
+            c = explorer.step(obs, (x, y, yaw), dt, stuck=stuck)
             prev = (c.v, c.w)
             cmd.update(v=c.v, w=c.w, t=now)
             state_t[c.state] = state_t.get(c.state, 0.0) + dt
@@ -227,7 +247,8 @@ def main():
                 n_unres += int(obs.unresolved)
                 det_ms.append(ms)
                 rows.append((round(now - t0, 3), round(x, 3), round(y, 3), round(yaw, 3), c.v, round(c.w, 3), c.state, c.reason,
-                             "" if near is None else round(near, 3), len(obs.obstacles), int(obs.unresolved), round(obs.repulsive_w, 3), round(ms, 1)))
+                             "" if near is None else round(near, 3), len(obs.obstacles), int(obs.unresolved), round(obs.repulsive_w, 3), round(ms, 1),
+                             "" if score is None else round(score, 2), int(stuck)))
             if now - last_print >= 0.5:
                 last_print = now
                 print("t %5.1f  %-7s v %.2f w %+.2f  pos (%+.2f, %+.2f) yaw %+4.0f  nearest %s  unresolved %s  detect %.0f ms" % (
@@ -260,13 +281,13 @@ def main():
         raise SystemExit("nothing to save: the run never started")
     with open(run_dir / "log.csv", "w", newline="") as fh:
         wr = csv.writer(fh)
-        wr.writerow(("t", "x_m", "y_m", "yaw_rad", "cmd_v", "cmd_w", "state", "reason", "nearest_m", "n_obstacles", "any_unresolved", "repulsive_w", "detect_ms"))
+        wr.writerow(("t", "x_m", "y_m", "yaw_rad", "cmd_v", "cmd_w", "state", "reason", "nearest_m", "n_obstacles", "any_unresolved", "repulsive_w", "detect_ms", "motion", "stuck"))
         wr.writerows(rows)
     grid.save(run_dir / "grid.npz")
     summary = {"label": a.label, "dry_run": a.dry_run, "end_reason": end["reason"], "seconds": round(time.time() - t0, 1), "path_m_dead_reckoned": round(path_m, 2),
                "time_in_state_s": {k: round(v, 1) for k, v in state_t.items()}, "min_resolved_distance_m": min_near, "frames_with_unresolved_obstacle": n_unres,
                "frames": len(rows), "detect_ms_mean": round(sum(det_ms) / len(det_ms), 1) if det_ms else None, "battery_v_start": volts0, "battery_v_end": volts1,
-               "camera_pose_session": geo.session, "camera_pose_file": a.camera_pose, "floor_type": a.floor, "settings": asdict(settings),
+               "camera_pose_session": geo.session, "camera_pose_file": a.camera_pose, "floor_type": a.floor, "settings": asdict(settings), "image_noise_floor": sdet.noise, "stuck_margin": a.stuck_margin, "stuck_events": sum(r[-1] for r in rows),
                "collisions_reported_by_operator": collisions, "date": time.strftime("%Y-%m-%d %H:%M")}
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     print("saved", run_dir)

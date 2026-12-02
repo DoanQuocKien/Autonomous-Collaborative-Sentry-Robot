@@ -18,7 +18,7 @@ SAFETY (all of them apply, none can be turned off):
 The target is the largest person within --lock-range (3.5 m) at the first valid frame, kept by its ByteTrack id. One person in the scene is the first test.
 
 OUTPUT data/pursuit/<label>_<n>/: log.csv (one row per processed frame), summary.json (the T2 numbers of plan 4.3: fraction of tracked frames with the distance within 1.2 +/- 0.2 m and the box centre within +/- 10 % of the frame width,
-hold events, end reason, battery). Video frames are NOT saved unless --save-frames (people are in them: local only, never committed).
+hold events, end reason, battery). Video frames are saved by default, --no-save-frames to skip (people are in them: local only, never committed).
 """
 import argparse
 import csv
@@ -77,6 +77,25 @@ def command_to_send(cmd, now):
     if cmd["v"] == 0.0 and cmd["w"] != 0.0 and now - cmd["t"] > YAW_PULSE_S:
         return 0.0, 0.0
     return fresh_command(cmd["v"], cmd["w"], cmd["t"], now)
+
+
+def write_status(path, pursuit, state, ended=False):
+    """Live numbers for tools.trial_ui (monitoring only; never raises: a failed status write must not touch the drive). One small JSON, replaced atomically each frame."""
+    if not path:
+        return
+    try:
+        rows = pursuit.rows
+        last = rows[-1] if rows else {}
+        s = pursuit.summary() if rows else {}
+        doc = dict(wall=time.time(), ended=ended, state=state, t=last.get("t"), mode=last.get("mode"), dist_m=last.get("dist_m"), v=last.get("v"), w=last.get("w"),
+                   frames=len(rows), tracked=s.get("coverage_tracked_fraction"), in_band=s.get("time_fraction_distance_in_band_of_run"),
+                   centred=s.get("time_fraction_centred_of_run"), holds=s.get("hold_events"))
+        tmp = str(path) + ".tmp"
+        Path(tmp).parent.mkdir(parents=True, exist_ok=True)
+        Path(tmp).write_text(json.dumps(doc, allow_nan=False))
+        os.replace(tmp, str(path))
+    except Exception:
+        pass
 
 
 def save_run(out, label, rows, summary, saved):
@@ -375,7 +394,7 @@ def main():
     ap.add_argument("--lost-end-s", type=float, default=5.0)
     ap.add_argument("--dry-run", action="store_true", help="robot connected and video processed, NO commands are sent")
     ap.add_argument("--replay", default=None, help="folder of images (no robot at all): commands are only logged")
-    ap.add_argument("--save-frames", action="store_true", help="save the video frames (people are in them: stays under data/, never committed)")
+    ap.add_argument("--no-save-frames", dest="save_frames", action="store_false", help="by default the video frames are saved (rework/training data; people are in them: stays under data/, never committed)")
     ap.add_argument("--feet-row-offset-px", type=float, default=None, help="box bottom sits this many px below the floor contact (session calibration; default [pursuit] feet_row_offset_px, 0 = uncalibrated)")
     ap.add_argument("--range-source", choices=("foot", "trunk"), default="foot", help="foot: floor distance of the box bottom (default); trunk: range from the shoulder-to-hip length with a population prior, foot-row fallback when the keypoints are not confident (a lead, see sentry/perception/body_range.py)")
     ap.add_argument("--pose-weights", default=None, help="YOLOv8-pose weights for --range-source trunk (default [reid] pose_weights, else yolov8n-pose.pt in the repo root)")
@@ -387,6 +406,7 @@ def main():
     ap.add_argument("--unresolved-bottom", type=float, default=None, help="an obstacle without a floor distance blocks forward motion when its box reaches below this fraction of the image height (default 0.55 of the Explorer; with the camera pitched up the horizon is near 0.58, so far chairs block: 0.75 keeps only what is within about 1 m)")
     ap.add_argument("--tower-avoid", action="store_true", help="the ESP32 tower (50 mm ArUco ids 10-13 on its faces, [tower] in config.toml): inside trigger_m turn 90 deg away, 0.8 m sideways, turn back, straight on until clear, then re-lock the target (sentry/nav/tower_avoid.py; the manoeuvre is open loop and UNTESTED with a person)")
     ap.add_argument("--out", default="data/pursuit")
+    ap.add_argument("--status", default="data/pursuit/live_status.json", help="live numbers for tools.trial_ui, rewritten every frame (empty string: off)")
     a = ap.parse_args()
     a.dry_run = a.dry_run or a.replay is not None
 
@@ -466,6 +486,7 @@ def main():
         cmd.update(v=v, w=w, t=time.time())
         if pursuit.end_reason and end["reason"] is None:
             end["reason"] = pursuit.end_reason
+        write_status(a.status, pursuit, "RUN")
 
     t_wall = time.time()
     written = {"done": False}
@@ -480,6 +501,7 @@ def main():
                        tower_avoid=None if tower_ta is None else dict(count=tower_ta.count, aborted=tower_ta.aborted, events=tower_ta.events, config=dataclasses.asdict(tower_ta.cfg)),
                        evasion=None if evasion is None else dict(count=evasion.count, rejected=evasion.rejected, v=evasion.v, w=evasion.w, duration_s=evasion.duration_s, cooldown_s=evasion.cooldown_s))
         run_dir = save_run(a.out, a.label, pursuit.rows, summary, saved)
+        write_status(a.status, pursuit, "ENDED", ended=True)
         print("ENDED: %s | %s" % (end["reason"], json.dumps({k: summary[k] for k in ("frames", "run_span_s", "unobserved_time_s", "coverage_tracked_fraction", "time_fraction_distance_in_band_of_run", "time_fraction_centred_of_run", "hold_events")})), flush=True)
         print("saved", run_dir, flush=True)
 
