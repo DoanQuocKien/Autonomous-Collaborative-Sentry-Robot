@@ -87,3 +87,33 @@ Measured (marker range and pose from the saved frames, no tape; marker range at 
 Not measured: end error against the 15 cm / 40 cm thresholds (no tape reading, run 2 ended at the wall). The open-loop result is not an acceptance run.
 
 Decision (DQK, 2026-12-02): the straight 3 m protocol gives nothing more to work with and is stopped. The earlier result (2026-10-24, old robot: 14.5 cm closed loop, 98 cm open loop) stays the recorded figure. The speed (0.25 m/s) and the left veer are inputs for the distance-scaled pursuit command and for the closed-loop steering; the waypoint follower waits for the coverage planner.
+
+## r_det, single-person session and offline impostor check (2026-12-02)
+
+Valid run: `data/rdet/r2_1` (gallery 240 vectors from the 12 s turn at 1.2 m; marks 1.2-4.8 m on tape, 8 s holds, robot still). Similarity of the largest person to the gallery, median / 10th percentile: 1.2 m 0.98/0.97, 1.8 m 0.94/0.94, 2.4 m 0.93/0.92, 3.0 m 0.89/0.88, 3.6 m 0.85/0.84, 4.2 m 0.85/0.82, 4.8 m 0.81/0.79; the person detector found him in every scored frame. Run `r1_1` is invalid (the 4.2 m mark was walked through to 1.2 m) and has no frames.
+
+Threshold correction: the session tool first used 0.45, which is the FACE threshold (`[thresholds] whitelist_cosine`). OSNet has no fixed threshold; it is calibrated against impostors (`tools/evaluate_reid.py`, FAR <= 1 %). Offline check with the 12-02 gallery against the D7 walks of 11-28 (other day, queries every 2nd frame): DQK median 0.81-0.85, 10th percentile 0.75-0.80; KR (impostor) median 0.59-0.61, 90th percentile 0.63-0.64, maximum 0.69. At 0.45 every KR frame would match (FAR 100 %); a threshold in 0.70-0.75 separates the two with a margin of about 0.06 (one impostor, three walks; not a calibration). The tool default is now 0.70, provisional. With 0.70 or 0.75 the single-person r_det of `r2_1` is still the farthest mark (4.8 m), so the distance limit lies beyond the tape: the impostor risk, not the self-match, is what sets the usable radius. `config.toml` `detection_radius_m` is not changed (placeholder 3.0 m).
+
+Still open: the 3-person run with HNHL and KR at the same marks (impostor similarity against distance, cross-day gallery), then the lock threshold from `tools.evaluate_reid`.
+
+## 1-D pursuit simulation of the C7 protocol (hypothesis, 2026-12-02)
+
+Script `sim1d_pursuit.py` (run from the repo root with `PYTHONPATH=.`; seeds 0-19). It drives `PursuitController` with the pursue_live dead band (median of 5 ranges inside 1.2 +/- 0.2 m: stand still), the wheel model x 0.90, range noise 0.12 m, 0.15 s latency, the 60 s protocol (10 s still, 25 s walk away, 7 s still, 18 s walk). No yaw, no hold detector, guessed noise and latency, scale from two runs: a design hint, not evidence.
+
+Why the controller is slow: `kp_distance` 0.8 gives v = 0.8 x error, which is below the 0.45 forward minimum for any error under 0.56 m, so the robot almost always drives at the minimum, 0.159 m/s on the old-robot wheel model (about 0.14 m/s here). `v_max` 0.55 is 0.21 m/s (0.19 here); the speed cap of 0.3 m/s is reached at v about 0.80.
+
+In-band fraction of 60 s (mean of 20 seeds) against the speed of the person when walking:
+
+| person m/s | now (kp 0.8, v_max 0.55) | kp 1.5, 0.55 | kp 2.0, 0.70 | kp 3.0, 0.70 | kp 3.0, 0.80 |
+|---|---|---|---|---|---|
+| 0.10 | 0.32 | 0.35 | 0.49 | 0.58 | 0.67 |
+| 0.15 | 0.25 | 0.30 | 0.31 | 0.35 | 0.42 |
+| 0.20 | 0.19 | 0.24 | 0.30 | 0.30 | 0.31 |
+| 0.25 | 0.18 | 0.18 | 0.27 | 0.28 | 0.30 |
+| 0.35 | 0.18 | 0.18 | 0.18 | 0.18 | 0.21 |
+
+The current setting reproduces the measured 0.235 (run `live_1202_3_2`) at about 0.15 m/s (0.25 simulated), one data point only. Reading: a higher gain and `v_max` raise the in-band time at slow walking speeds, but nothing reaches 80 % once the person walks faster than about 0.1 m/s with the 0.3 m/s cap; the +/-0.2 m band and the cap are what limit it, not only the gains. Options for G3 (decision for the team, not taken here): state the acceptance walking speed (the plan does not give one), raise the gain and `v_max` within the existing 0.3 m/s cap and re-run the live trial with that stated speed, or report the measured limit. The speed cap itself is a safety decision (plan section 3) and is not changed here.
+
+## Stuck detector on the wall-contact frames (2026-12-02)
+
+`stuck_on_dr_path.py` runs `MotionGauge`/`StuckDetector` (noise 1.85, margin 0.8, so stuck below 2.65) over the 93 frames of `data/dr_path/c5_1202_s2` with the logged commands. The score stays at 3.6-12.5 while the robot drives toward the wall (it falls from about 6 to about 3.6-4.0 over the last 3 s as a blank wall fills the view) and rises to 17.9 in the last frame (the operator's hand). Nothing is flagged: the robot was released before it pressed into the wall, so this is NOT a test of a real hug. It does show that a plain wall at close range lowers the score to about 3.6, 1.0 above the threshold: the false-stuck margin on a blank wall is about 1.0 on this camera. The real-hug test is still open.

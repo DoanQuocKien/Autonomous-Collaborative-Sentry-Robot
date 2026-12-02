@@ -150,15 +150,16 @@ def main():
     ap.add_argument("--max-frames", type=int, default=100000)
     ap.add_argument("--marks", type=float, nargs="+", default=list(MARKS))
     ap.add_argument("--min-frac", type=float, default=0.9)
+    ap.add_argument("--threshold", type=float, default=0.70, help="cosine at or above which a frame counts as a match. PROVISIONAL 0.70: just above the highest KR-vs-DQK similarity seen offline (0.69, D7 walks, DQK gallery of rdet r2_1). "
+                    "NOT the face value 0.45 (config [thresholds] whitelist_cosine): OSNet's lock threshold is calibrated against impostors at FAR <= 1 % (tools.evaluate_reid)")
     ap.add_argument("--out", default="data/rdet")
     ap.add_argument("--snap", default=None, help="save the window at the start of every step into this folder (rehearsal evidence)")
     ap.add_argument("--no-window", action="store_true")
     ap.add_argument("--no-save-frames", action="store_true", help="by default EVERY raw frame is kept (<run>/frames/*.jpg + frames.csv with the box and similarity) plus the annotated start-of-step images in <run>/steps: data for rework and training; faces, local only, never commit")
     ap.add_argument("--beep", action="store_true", help="audio cue at each step start (use with --no-window)")
     a = ap.parse_args()
-    from sentry.config import load
     from sentry.perception.reid import PersonReID
-    thr = float(load()["thresholds"]["whitelist_cosine"])
+    thr = a.threshold
     reid = PersonReID.from_config()
     sched = build_schedule(tuple(a.marks))
     if a.replay:
