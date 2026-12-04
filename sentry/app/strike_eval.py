@@ -213,21 +213,34 @@ def evaluate_false_triggers(
     # Count only adjacent, actually observed samples within one epoch. Wall
     # time between two isolated rows is not ten minutes of observed walking.
     observed = []
+    observed_with_person = []
+    cadence_over_window = []
     gaps = 0
     cadence_ok = True
     for previous, current in zip(norm, norm[1:]):
         dt = current['t']-previous['t']
         if dt <= 0:
             continue
-        if current.get('epoch', 0) != previous.get('epoch', 0) or dt > cfg.max_sample_gap_s+1e-6:
+        cap_before = previous.get('t_cap')
+        cap_after = current.get('t_cap')
+        capture_dt = dt if cap_before is None and cap_after is None else (
+            cap_after-cap_before if cap_before is not None and cap_after is not None else math.nan)
+        if (current.get('epoch', 0) != previous.get('epoch', 0) or dt > cfg.max_sample_gap_s+1e-6
+                or not 0 < capture_dt <= cfg.max_sample_gap_s+1e-6):
             gaps += 1
             continue
         for a, b in active_intervals:
             left, right = max(a, previous['t']), min(b, current['t'])
             if right > left:
                 observed.append((left, right))
-                cadence_ok &= dt <= cfg.strike_window_s+1e-6
+                if capture_dt > cfg.strike_window_s+1e-6:
+                    cadence_ok = False
+                    cadence_over_window.append(right-left)
+                people = (previous.get('people_count'), current.get('people_count'))
+                if all(type(n) is int and n > 0 for n in people):
+                    observed_with_person.append(right-left)
     duration_s = sum(b-a for a, b in observed)
+    person_s = sum(observed_with_person)
 
     # Shift machine start slightly before t_start to avoid exact-zero boundary issues
     sm = StateMachine(sm_cfg, initial_state=State.PURSUE, t0=t_start)
@@ -242,6 +255,7 @@ def evaluate_false_triggers(
     evade_timestamps: List[float] = []
     evaluated_samples = 0
     gating_disagreements = 0
+    person_triggers = 0
 
     for s in norm:
         t = s["t"]
@@ -274,6 +288,7 @@ def evaluate_false_triggers(
         gating_disagreements += int(sm_accepted != ov_accepted)
         if ov_accepted:
             evade_entries += 1
+            person_triggers += int(type(s.get('people_count')) is int and s['people_count'] > 0)
             evade_timestamps.append(round(t, 6))
         else:
             cooldown_suppressed += 1
@@ -299,6 +314,9 @@ def evaluate_false_triggers(
         "false_triggers_per_5min": round(rate_per_5min, 4) if rate_per_5min is not None else None,
         "unobserved_gap_count": gaps,
         "cadence_supports_strike_window": bool(cadence_ok and duration_s > 0),
+        "negative_s_over_capture_window": round(sum(cadence_over_window), 6),
+        "person_detected_negative_s": person_s,
+        "person_detected_false_triggers": person_triggers,
         "max_sample_gap_s": cfg.max_sample_gap_s,
         "gating_disagreements": gating_disagreements,
         "max_allowed_per_5min": cfg.max_false_triggers_per_5min,
