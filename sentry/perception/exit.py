@@ -54,8 +54,11 @@ class ExitSettings:
     hysteresis: float = .03
     min_displacement: float = .08
     min_speed: float = .03
+    anchor: str = 'bbox_center'
 
     def __post_init__(self):
+        if self.anchor not in ('bbox_center', 'top_center'):
+            raise ValueError('anchor must be bbox_center or top_center')
         if not -1 <= self.similarity <= 1 or not 0 < self.identity_margin <= 2 or not 0 <= self.confidence <= 1:
             raise ValueError('invalid identity/confidence limits')
         if type(self.confirm_frames) is not int or self.confirm_frames < 2:
@@ -77,6 +80,19 @@ class ExitEvent:
     displacement: float
     duration_s: float
     name: str = 'TARGET_EXITED'
+
+
+def door_anchor(box, frame_size, anchor):
+    """Top centre stays usable when the bottom is clipped. Calibrate the gate for that anchor."""
+    width, height = frame_size
+    x1, y1, x2, y2 = box
+    if not (0 < x1 < x2 < width and 0 < y1 < y2 <= height):
+        return None
+    if anchor == 'top_center':
+        return ((x1+x2)/(2*width), y1/height)
+    if y2 == height:
+        return None
+    return ((x1+x2)/(2*width), (y1+y2)/(2*height))
 
 
 class ExitDetector:
@@ -139,7 +155,7 @@ class ExitDetector:
                     or not self.s.confidence <= p.confidence <= 1):
                 continue
             b = p.xyxy
-            if len(b) != 4 or not all(math.isfinite(v) for v in b) or not (0 < b[0] < b[2] < width and 0 < b[1] < b[3] < height):
+            if len(b) != 4 or not all(math.isfinite(v) for v in b) or not (0 <= b[0] < b[2] <= width and 0 <= b[1] < b[3] <= height):
                 continue
             scores.append((float(np.clip(self.reference @ normalize(p.embedding), -1, 1)), p))
         scores.sort(key=lambda pair: pair[0], reverse=True)
@@ -148,8 +164,10 @@ class ExitDetector:
         if len(scores) > 1 and scores[0][0]-scores[1][0] < self.s.identity_margin:
             return self._abstain('identity_ambiguous')
         score, person = scores[0]
-        distance, in_portal = self.gate.locate(((person.xyxy[0]+person.xyxy[2])/(2*width),
-                                               (person.xyxy[1]+person.xyxy[3])/(2*height)))
+        anchor = door_anchor(person.xyxy, size, self.s.anchor)
+        if anchor is None:
+            return self._abstain('target_box_clipped')
+        distance, in_portal = self.gate.locate(anchor)
         if not in_portal:
             return self._abstain('outside_portal')
         if person.key != self.key:

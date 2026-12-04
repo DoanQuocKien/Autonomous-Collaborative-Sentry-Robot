@@ -1,6 +1,18 @@
 # HNHL tuần 9: D4 lunge, ESP32 exit và range-source audit
 
-Ngày **30/11/2026, Asia/Bangkok**; tuần 9 **30/11–06/12** theo Implementation Plan. Nhánh `HuynhNguyenHoaiLoc/w09-lunge-exit`, base `b8ba82b` (đã review/merge dependency #149, 65 tests). Người dùng xác nhận **chưa có dữ liệu mới**. Phần triển khai laptop đã hoàn thành và kiểm thử; nghiệm thu D4/exit/re-ID còn chờ dữ liệu thật.
+Tuần 9 diễn ra **30/11–06/12/2026**, giờ Việt Nam. Phần triển khai ban đầu đã vào `main` ngày 04/12. [PR #150](https://github.com/DoanQuocKien/Autonomous-Collaborative-Sentry-Robot/pull/150)
+
+## Cập nhật 04/12
+
+- **D4.** DQK đã chạy PR #150 trên bộ D4 lưu ở máy DQK. Ngưỡng 0,30 cho recall **16,7%** với **6,2 false triggers/5 phút** trên tập calibration. Ngưỡng 0,50 đạt **8,3% recall** với **0,88 false triggers/5 phút**. Lượt chạy không chọn được ngưỡng vì kiểm tra cadence và chưa chấm held-out. Chưa có trace gửi lệnh để đo latency. Các kết quả này là phép đo của DQK trên phiên bản PR #150. [Báo cáo DQK đã ghim commit](https://github.com/DoanQuocKien/Autonomous-Collaborative-Sentry-Robot/blob/57717cd878cf52aed4f2f5dac80216ca343be754/reports/DoanQuocKien/week-08.md)
+- **Bộ chấm D4.** Khoảng negative có nhãn được cắt theo biên video. Onset nằm ngoài recording hoặc cặp nhãn negative không đầy đủ vẫn báo lỗi. Cadence dùng `t_cap` khi có dữ liệu. Báo cáo thêm số giây vượt cửa sổ 100 ms và tỷ lệ false trigger theo thời gian detector thấy người để đối chiếu với cách tính trên toàn đoạn negative. Cần chạy lại trên cùng D4 trước khi cập nhật số đo.
+- **ESP32 exit.** Thêm lựa chọn `top_center` cho camera cắt đáy bbox. Gate phải được đo theo điểm này. Replay cục bộ bộ D2 ngày 28/10 dùng YOLOv8n trên GPU và ghép hộp người theo ≥80% diện tích nhãn mặt. Chỉ 23/125 frame có một hộp người ghép được. Cả 23 dùng được với hai điểm neo, còn 99 frame không ghép được và 3 frame mơ hồ. Bộ D2 này ghi lượt đi vào; cần video có nhãn đi ra để đo độ chính xác. [Số liệu hình học D2](week-09/door_anchor_audit_1204.json)
+- **C4.** Khôi phục `osnet_ain_x1_0` cho laptop để khớp encoder của các replay DQK đã chạy. Trên thử nghiệm khác ngày và khác quần áo của DQK, AIN đạt rank-1 0,47 còn x0.25 đạt 0,33 với ba người. Kết quả này có giá trị tham khảo. Tiêu chí D3 vẫn cần dữ liệu cùng ngày, cùng trang phục và đủ danh tính theo kế hoạch. Nano chọn rõ x0.25 trong cấu hình engine. [Kết quả door-to-robot của DQK](https://github.com/DoanQuocKien/Autonomous-Collaborative-Sentry-Robot/blob/57717cd878cf52aed4f2f5dac80216ca343be754/reports/DoanQuocKien/week-08/reid_emulation/results/door_to_robot.json)
+- **C7.** DQK báo lượt chạy thật đủ 60 giây tốt nhất ngày 02/12 có **23,5%** thời gian trong dải khoảng cách, so với đích **80%**. Máy HNHL chưa có log mới ghép foot/trunk với khoảng cách chuẩn để xác minh nguồn range. [Báo cáo chạy thật của DQK](https://github.com/DoanQuocKien/Autonomous-Collaborative-Sentry-Robot/blob/be388aecba90148585b05f3a4c4ce3841e4dd423/reports/DoanQuocKien/week-09/pursuit-trials-1202.md)
+
+Hồi quy sau bản sửa đạt **1.112 passed, 3 skipped**, với 4 test GPU tách khỏi lượt chạy CPU. Các test mới kiểm tra crop đáy và đối thủ bị crop, cadence theo timestamp camera, khoảng negative cắt biên và lỗi nhãn lệch clock.
+
+## Phần triển khai ngày 30/11
 
 | Phần HNHL | Đã thực hiện | Nghiệm thu |
 | :-- | :-- | :-- |
@@ -9,7 +21,7 @@ Ngày **30/11/2026, Asia/Bangkok**; tuần 9 **30/11–06/12** theo Implementati
 | T1 latency | Join capture/send trace theo epoch/seq, offset+uncertainty từ ≥20 echoes/epoch; upper bound ≤150 ms, đủ mọi positive matched | Chờ command-send và clock evidence; không dùng onset delay thay thế |
 | ESP32 exit | `ExitDetector`: re-ID đúng T1 + hướng ra và crossing gate trong ảnh; gap/loss/ambiguity/resize/track switch không tạo exit | Chờ gate/ref và recorded exits reviewed |
 | Tích hợp | Opt-in hook dùng tracker/reader sẵn của `DoorMonitor`; bridge chỉ dispatch target đang active cho KR | Không tự bật vào motor loop |
-| C4 re-ID | Đồng bộ default fallback `osnet_x0_25` theo kế hoạch, Phase 2 adapter đọc cùng config; AIN vẫn explicit | Chưa chọn theo D3 accuracy, không tái dùng vector khác model/hash |
+| C4 re-ID | Phase 2 adapter đọc cùng config với tracker. Xem cập nhật 04/12 về encoder mặc định laptop. | Chờ phép so sánh D3 đạt điều kiện |
 | C7 range source | Audit ba log thật 16/11 và 20/11, time-weighted và ghi input hashes | Chỉ thấy foot, chưa có paired trunk/foot truth để chọn nguồn |
 
 Hướng dẫn/schema/lệnh: [W9-USAGE.md](W9-USAGE.md). Nội dung PR: [PR-W9-HNHL.md](PR-W9-HNHL.md). Evidence ở `week-09/`; raw recordings, embeddings và predictions ở `data/`.
@@ -43,9 +55,9 @@ T0 phủ identity/model mismatch, nhầm người, ambiguity, chiều crossing, 
 
 ## Phần còn chờ để đóng tuần
 
-- D4 từ JetBot, labels reviewed, calibration/evaluation riêng và đủ positive/negative; actual command-send trace + sync uncertainty để chấm latency. Phone fallback không thay nghiệm thu robot.
+- Bản sao D4 từ máy DQK gồm recording, nhãn và split đã review để chạy lại bản sửa. Cần trace gửi lệnh và đồng bộ clock để chấm latency.
 - ESP32 exits có target identity thật, đúng reference OSNet/hash, gate đã đo trên ảnh camera cửa; reviewed positives và negatives (đi vào/đi ngang/sai người/occlusion). Evaluator báo precision/recall nhưng không tự đặt một ngưỡng PASS mà kế hoạch chưa quy định.
-- D3 gallery/query/identity labels để chốt C4. Fallback model là quyết định theo kế hoạch, không phải model được chọn bởi kết quả accuracy mới.
+- D3 gallery/query/identity labels đủ điều kiện để chốt encoder C4.
 - C7 cần paired foot/trunk + truth và các trial pursuit/hold của DQK/KR. Chưa chứng minh pursuit ≥80% hoặc hold timing.
 
 Hai lỗi metric trong follow-up #142 (unobserved negative exposure và onset matching) được xử lý ở đây. Lỗi freshness/replay status của `FallbackSwitch` vẫn cần KR/DQK sửa trước G2; PR #149 chỉ bổ sung decoder/harness integration. Không đổi snapshot/tag midterm và không thêm dữ liệu cá nhân lên GitHub.

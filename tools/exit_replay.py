@@ -1,5 +1,6 @@
 """ESP32 exit replay/evaluation. Raw images, references and predictions stay in data/."""
 import argparse
+from collections import Counter
 from dataclasses import asdict
 import hashlib
 import json
@@ -70,6 +71,7 @@ def replay(recording, target, target_id, gate, out, tracker=None, data_root=None
         previous_t = t
     out.mkdir(parents=True)
     count, previous_seq, times = 0, None, []
+    reasons = Counter()
     with (out/'events.jsonl').open('x', encoding='utf-8') as events, (out/'frames.jsonl').open('x', encoding='utf-8') as frames:
         for row in rows:
             content = (recording/'esp32'/row['file']).read_bytes()
@@ -82,6 +84,7 @@ def replay(recording, target, target_id, gate, out, tracker=None, data_root=None
                 tracker.reset()
             result = tracker(image, row['t_local'])
             event = detector.update(result, (image.shape[1], image.shape[0]), row['seq'])
+            reasons[detector.reason] += 1
             if event is not None:
                 events.write(json.dumps(asdict(event), allow_nan=False)+'\n')
                 count += 1
@@ -93,6 +96,7 @@ def replay(recording, target, target_id, gate, out, tracker=None, data_root=None
         raise ValueError('recording/reference/gate changed during replay')
     summary = dict(complete=True, source='esp32', frames=len(rows), events=count, model_id=model_id,
         hashes=hashes, first_t=times[0], last_t=times[-1], target_id=target_id,
+        anchor=detector.s.anchor, frame_reasons=dict(sorted(reasons.items())),
         events_sha256=digest(out/'events.jsonl'), frames_sha256=digest(out/'frames.jsonl'),
         threshold_status='provisional until independently evaluated on recorded exits',
         motor_commands_sent=0, t1_passed=None)
