@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Bangkok",
+  "base_commit": "b8ba82b0dccfd4f61c2d68dfdcd825b2853332f3",
+  "python": "3.12.15",
+  "tests": {
+    "passed": 1108,
+    "skipped": 3,
+    "deselected_gpu": 4,
+    "seconds": 63.19,
+    "log_sha256": "b52f05d2f9dd4c28de7e67d8dd725149a860f8cad70af99df5495f341bef6aa5"
+  },
+  "code_sha256_lf": {
+    "config.toml": "f10b00f1e260e4194168a9e0f7a40e735cc8be3bd5defbc7892d76856d5fafa4",
+    "sentry/app/phase2_live.py": "8ba72291777af081b44a3cbbe2320fc6517c1ebc5697d9c49c9d717167a70004",
+    "sentry/app/phase2_pipeline.py": "805ff039fd67981336aed29968659736d79d27030b22ed05ad0f5429f26e38b6",
+    "sentry/app/strike_eval.py": "e64dba8a872c4c8decc8a5a6c761325fc7636d0069972f6c19a68dbbb10252f8",
+    "sentry/app/exit_monitor.py": "3613e8e2930d1c8d6243929deed4941123b4be040d1b99dd24741eeaef46191c",
+    "sentry/perception/exit.py": "57c458f75908cb88b6f1409e2fca095003d6b67e6fa5fab3eb7fa682d0b4646d",
+    "tools/exit_replay.py": "8b8de633a6c479103cca90e8ccadfd4393a082d7d598383892e67f70beacf5d2",
+    "tools/tune_d4.py": "aac80d0d9b61f3acf0d30525dbf4af6063f69936c6dcd6e061fcb53bbff5529e",
+    "tools/audit_pursuit_range.py": "910ef4a0ed9782bf871fe026e4e944ce2d1e6bf32f7c8933e5f33e4f90de1b5f"
+  },
+  "actual_reid_runtime": "reid_runtime_smoke.json",
+  "synthetic_contract_smoke": "contract_smoke.json",
+  "pursuit_range_audit": "range_source_audit.json",
+  "new_real_d4_available": false,
+  "new_recorded_exit_labels_available": false,
+  "real_d3_model_selection_completed": false,
+  "t1_d4_passed": false,
+  "t1_exit_passed": null,
+  "robot_or_motor_io": false
+}

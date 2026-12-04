@@ -79,10 +79,15 @@ class DoorMonitor:
     are logged and discarded. Completed tracks stay suppressed until departure.
     """
 
-    def __init__(self, tracker, face_encoder, pipeline, settings, emit, *, decision_clock=None):
+    def __init__(self, tracker, face_encoder, pipeline, settings, emit, *, decision_clock=None,
+                 exit_detector=None, on_target_exit=None):
         if isinstance(pipeline.appearance_extractor, MockAppearanceExtractor):
             raise ValueError("live monitoring requires a real appearance extractor")
         self.tracker, self.face_encoder, self.pipeline = tracker, face_encoder, pipeline
+        if on_target_exit is not None and exit_detector is None:
+            raise ValueError('an exit callback requires an explicitly configured exit detector')
+        self.exit_detector, self.on_target_exit = exit_detector, on_target_exit
+        self.last_exit_event = None
         self.s, self.emit, self.decision_clock = settings, emit, decision_clock
         self.session_id = uuid.uuid4().hex
         self.entries = {}
@@ -115,6 +120,7 @@ class DoorMonitor:
             self.interrupt(t, "stream_timeout")
 
     def process(self, image, t, seq, reconnects=0):
+        self.last_exit_event = None
         started = time.perf_counter()
         validate_image(image)
         if not math.isfinite(t) or type(seq) is not int or seq < 0:
@@ -150,6 +156,10 @@ class DoorMonitor:
             self.interrupt(t, "tracker_epoch_changed")
             return False
         self.last_tracks = tracks
+        if self.exit_detector is not None:
+            self.last_exit_event = self.exit_detector.update(tracked, (image.shape[1], image.shape[0]), seq, reconnects)
+            if self.last_exit_event is not None and self.on_target_exit is not None:
+                self.on_target_exit(self.last_exit_event)
         faces = self.face_encoder.extract(image)
         after_faces = time.perf_counter()
         self.last_faces = tuple(faces)

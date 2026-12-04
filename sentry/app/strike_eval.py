@@ -29,6 +29,17 @@ class StrikeEvalConfig:
     min_neg_duration_s: float = 600.0
     min_recall: float = 0.90
     max_latency_ms: float = 150.0
+    max_sample_gap_s: float = 1.0
+
+    def __post_init__(self):
+        values = (self.strike_area_growth, self.strike_window_s, self.evade_duration_s,
+                  self.min_neg_duration_s, self.max_latency_ms, self.max_sample_gap_s)
+        if any(not math.isfinite(v) or v <= 0 for v in values):
+            raise ValueError('positive finite evaluation thresholds required')
+        if (not math.isfinite(self.evade_cooldown_s) or self.evade_cooldown_s < 0
+                or not math.isfinite(self.max_false_triggers_per_5min) or self.max_false_triggers_per_5min < 0
+                or not 0 <= self.min_recall <= 1):
+            raise ValueError('invalid evaluation limits')
 
     @classmethod
     def from_toml(cls, cfg: Optional[Dict[str, Any]] = None) -> "StrikeEvalConfig":
@@ -174,6 +185,8 @@ def evaluate_false_triggers(
     cfg = StrikeEvalConfig.from_toml() if cfg is None else cfg
     sm_cfg = StateMachineConfig.from_toml() if sm_cfg is None else sm_cfg
     det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s) if detector is None else detector
+    if hasattr(det, 'reset'):
+        det.reset()
     ep_gap = cfg.evade_duration_s if episode_gap_s is None else float(episode_gap_s)
     if not (math.isfinite(ep_gap) and ep_gap >= 0.0):
         raise ValueError(f"episode_gap_s must be finite and >= 0, got {ep_gap!r}")
@@ -191,15 +204,30 @@ def evaluate_false_triggers(
         prev_t = t
 
     t_start, t_end = norm[0]["t"], norm[-1]["t"]
-    active_intervals = _merge_intervals(negative_intervals) if negative_intervals else [(t_start, t_end)]
+    active_intervals = _merge_intervals(negative_intervals) if negative_intervals is not None else [(t_start, t_end)]
     if exclude_onsets:
         pre, post = float(exclude_window[0]), float(exclude_window[1])
         ex = [(float(o) + pre, float(o) + post) for o in exclude_onsets]
         active_intervals = _subtract_intervals(active_intervals, ex)
 
-    duration_s = sum(max(0.0, min(b, t_end) - max(a, t_start)) for a, b in active_intervals)
-    if duration_s <= 0.0:
-        raise ValueError("effective negative-evaluation duration must be > 0 s")
+    # Count only adjacent, actually observed samples within one epoch. Wall
+    # time between two isolated rows is not ten minutes of observed walking.
+    observed = []
+    gaps = 0
+    cadence_ok = True
+    for previous, current in zip(norm, norm[1:]):
+        dt = current['t']-previous['t']
+        if dt <= 0:
+            continue
+        if current.get('epoch', 0) != previous.get('epoch', 0) or dt > cfg.max_sample_gap_s+1e-6:
+            gaps += 1
+            continue
+        for a, b in active_intervals:
+            left, right = max(a, previous['t']), min(b, current['t'])
+            if right > left:
+                observed.append((left, right))
+                cadence_ok &= dt <= cfg.strike_window_s+1e-6
+    duration_s = sum(b-a for a, b in observed)
 
     # Shift machine start slightly before t_start to avoid exact-zero boundary issues
     sm = StateMachine(sm_cfg, initial_state=State.PURSUE, t0=t_start)
@@ -213,20 +241,21 @@ def evaluate_false_triggers(
     cooldown_suppressed = 0
     evade_timestamps: List[float] = []
     evaluated_samples = 0
+    gating_disagreements = 0
 
     for s in norm:
         t = s["t"]
         sm.tick(t)
-        if not _in_intervals(t, active_intervals):
-            continue
-        evaluated_samples += 1
-
         if detector is not None:
             is_strike = bool(det(t, s))
         elif "strike" in s:
             is_strike = bool(s["strike"])
         else:
             is_strike = bool(det(t, s))
+
+        if not _in_intervals(t, active_intervals):
+            continue
+        evaluated_samples += 1
 
         if not is_strike:
             continue
@@ -241,18 +270,20 @@ def evaluate_false_triggers(
             ev_data["obstacle_side"] = s["obstacle_side"]
         res = sm.handle_event("STRIKE", data=ev_data or None, t=t)
         ov_accepted = evasion.trigger(t, s.get("obstacle_bearing_rad"))
-        if not res.ignored and res.state == State.EVADE and ov_accepted:
+        sm_accepted = not res.ignored and res.transitioned and res.state == State.EVADE
+        gating_disagreements += int(sm_accepted != ov_accepted)
+        if ov_accepted:
             evade_entries += 1
             evade_timestamps.append(round(t, 6))
         else:
             cooldown_suppressed += 1
 
     duration_min = duration_s / 60.0
-    rate_per_min = evade_entries / duration_min
-    rate_per_5min = rate_per_min * 5.0
-    raw_ep_per_min = false_trigger_episodes / duration_min
-    limit_met = rate_per_5min <= cfg.max_false_triggers_per_5min
-    protocol_complete = duration_s >= cfg.min_neg_duration_s
+    rate_per_min = evade_entries / duration_min if duration_min > 0 else None
+    rate_per_5min = rate_per_min * 5.0 if rate_per_min is not None else None
+    raw_ep_per_min = false_trigger_episodes / duration_min if duration_min > 0 else None
+    limit_met = rate_per_5min is not None and rate_per_5min <= cfg.max_false_triggers_per_5min
+    protocol_complete = duration_s+1e-6 >= cfg.min_neg_duration_s and cadence_ok and not gating_disagreements
 
     return {
         "samples_total": len(norm),
@@ -263,9 +294,13 @@ def evaluate_false_triggers(
         "false_trigger_episodes": false_trigger_episodes,
         "evade_entries": evade_entries,
         "cooldown_suppressed": cooldown_suppressed,
-        "raw_episodes_per_min": round(raw_ep_per_min, 4),
-        "false_triggers_per_min": round(rate_per_min, 4),
-        "false_triggers_per_5min": round(rate_per_5min, 4),
+        "raw_episodes_per_min": round(raw_ep_per_min, 4) if raw_ep_per_min is not None else None,
+        "false_triggers_per_min": round(rate_per_min, 4) if rate_per_min is not None else None,
+        "false_triggers_per_5min": round(rate_per_5min, 4) if rate_per_5min is not None else None,
+        "unobserved_gap_count": gaps,
+        "cadence_supports_strike_window": bool(cadence_ok and duration_s > 0),
+        "max_sample_gap_s": cfg.max_sample_gap_s,
+        "gating_disagreements": gating_disagreements,
         "max_allowed_per_5min": cfg.max_false_triggers_per_5min,
         "limit_met": bool(limit_met),
         "protocol_complete": bool(protocol_complete),
@@ -286,11 +321,22 @@ def evaluate_onsets(
     """Match detected strike timestamps against labeled lunge onset timestamps for recall & delay."""
     cfg = StrikeEvalConfig.from_toml() if cfg is None else cfg
     det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s) if detector is None else detector
+    if hasattr(det, 'reset'):
+        det.reset()
+    if any(not math.isfinite(v) or v < 0 for v in (pre_tol_s, post_tol_s)):
+        raise ValueError('finite nonnegative onset matching tolerances required')
 
     triggers: List[float] = []
+    last_hit = last_t = None
+    last_epoch = None
     for item in samples:
         s = _normalize_sample(item)
         t = s["t"]
+        if not math.isfinite(t) or last_t is not None and t < last_t:
+            raise ValueError('finite nondecreasing sample timestamps required')
+        if s.get('epoch', 0) != last_epoch:
+            last_hit = None
+        last_epoch, last_t = s.get('epoch', 0), t
         if detector is not None:
             hit = bool(det(t, s))
         elif "strike" in s:
@@ -298,9 +344,13 @@ def evaluate_onsets(
         else:
             hit = bool(det(t, s))
         if hit:
-            triggers.append(t)
+            if last_hit is None or t-last_hit > cfg.evade_duration_s:
+                triggers.append(t)
+            last_hit = t
 
     onsets = sorted(float(o) for o in onset_times)
+    if any(not math.isfinite(t) for t in onsets) or len(set(onsets)) != len(onsets):
+        raise ValueError('unique finite onset times required')
     if not onsets:
         return {
             "total_onsets": 0,
@@ -314,13 +364,18 @@ def evaluate_onsets(
         }
 
     delays_ms: List[float] = []
+    matched_times = []
     matched = 0
+    used = set()
     for onset in onsets:
         lo, hi = onset - pre_tol_s, onset + post_tol_s
-        hits = [tr for tr in triggers if lo <= tr <= hi]
+        hits = [(i, tr) for i, tr in enumerate(triggers) if i not in used and lo <= tr <= hi]
         if hits:
+            index, hit = hits[0]
+            used.add(index)
             matched += 1
-            delays_ms.append(round((hits[0] - onset) * 1000.0, 2))
+            matched_times.append(hit)
+            delays_ms.append(round((hit - onset) * 1000.0, 2))
 
     recall = matched / len(onsets)
     return {
@@ -332,6 +387,9 @@ def evaluate_onsets(
         "delays_ms": delays_ms,
         "median_delay_ms": round(float(np.median(delays_ms)), 2) if delays_ms else None,
         "p95_delay_ms": round(float(np.percentile(delays_ms, 95)), 2) if delays_ms else None,
+        "trigger_events": len(triggers),
+        "matched_trigger_times": matched_times,
+        "latency_scope": "annotated onset to offline detection; NOT capture-to-command latency",
     }
 
 
