@@ -45,7 +45,8 @@ class PursuitConfig:
     v_min_forward: float = 0.45                # Slowest forward command (both wheels above the dead zone 0.40 at w = 0)
     spin_first_yaw: float = 0.5                # |yaw_err| above this: turn in place before driving (same units as yaw_err)
     spin_first_exit_yaw: float = 0.35          # ...and keep turning until |yaw_err| is below this (hysteresis: no spin/drive flicker)
-    v_min_reverse: float = -0.45               # Maximum reverse linear command (exceeds dead zone)
+    v_min_reverse: float = -0.45               # Slowest reverse linear command (exceeds dead zone)
+    v_max_reverse: Optional[float] = None      # Optional stronger reverse cap (e.g. -0.80); None keeps fixed v_min_reverse
     w_max: float = 1.0                         # Maximum angular velocity command
     w_spin: float = 0.45                       # In-place spin command (exceeds dead zone 0.40)
     min_pwm: float = MIN_PWM                   # Motor dead-zone threshold (calib/motion.json)
@@ -78,6 +79,7 @@ class PursuitConfig:
             spin_first_yaw=float(p.get("spin_first_yaw", 0.5)),
             spin_first_exit_yaw=float(p.get("spin_first_exit_yaw", 0.35)),
             v_min_reverse=float(p.get("v_min_reverse", -0.45)),
+            v_max_reverse=(None if p.get("v_max_reverse") is None else float(p["v_max_reverse"])),
             w_max=float(p.get("w_max", 1.0)),
             obstacle_critical_m=float(p.get("obstacle_critical_m", 0.35)),
             obstacle_avoid_w=float(p.get("obstacle_avoid_w", 0.45)),
@@ -236,16 +238,25 @@ class PursuitController:
             w_mag = max(abs(w_raw), self.cfg.w_spin)
             w = math.copysign(min(self.cfg.w_max, w_mag), w_raw if abs(w_raw) > 1e-6 else yaw_err)
         elif v_raw < 0.0 and not in_standoff_band:
-            # 4. Target too close: back up cleanly. In reverse (v = -0.45), wheel mixing requires
-            # abs(w) <= |v| - dead - 0.01 = 0.04 to avoid wheel stall; straight reverse w = 0 is safest.
-            v = self.cfg.v_min_reverse
+            # 4. Target too close: back up cleanly. When v_max_reverse is set (e.g. -0.80),
+            # scale reverse speed proportionally in [v_max_reverse, v_min_reverse]; w = 0 avoids stall.
+            if self.cfg.v_max_reverse is not None:
+                lo_rev = min(float(self.cfg.v_max_reverse), float(self.cfg.v_min_reverse))
+                v = max(lo_rev, min(self.cfg.v_min_reverse, v_raw))
+            else:
+                v = self.cfg.v_min_reverse
             w = 0.0
         else:
-            # 5. Translating forward: saturate within [0.45, v_max]
+            # 5. Translating forward: saturate within [v_min_forward, v_max]
             v = max(self.cfg.v_min_forward, min(self.cfg.v_max, v_raw))
-            # Bound steering so slower wheel stays strictly above motor dead zone after mix(v, w):
-            # min(v - w, v + w) = v - |w| >= dead_zone + 0.01  ==>  |w| <= v - dead_zone - 0.01
-            w_trans_max = max(0.0, v - self.cfg.dead_zone - 0.01)
+            # Piecewise steering limit across unscaled (v + |w| <= 1) and saturated (v + |w| > 1)
+            # differential-drive mixing regimes so the slower wheel stays strictly >= dead_zone:
+            dead = self.cfg.dead_zone
+            boundary = (1.0 + dead) / 2.0
+            if v <= boundary:
+                w_trans_max = max(0.0, v - dead - 0.01)
+            else:
+                w_trans_max = max(0.0, ((1.0 - dead) / (1.0 + dead)) * v - 0.01)
             w = math.copysign(min(abs(w_raw), w_trans_max), w_raw if abs(w_raw) > 1e-6 else yaw_err)
 
         # Enforce legal wheel commands for JetBot differential drive:

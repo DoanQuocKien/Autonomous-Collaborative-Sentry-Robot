@@ -213,8 +213,10 @@ def evaluate_false_triggers(
     # Count only adjacent, actually observed samples within one epoch. Wall
     # time between two isolated rows is not ten minutes of observed walking.
     observed = []
+    person_present_observed = []
     gaps = 0
     cadence_ok = True
+    time_above_window_s = 0.0
     for previous, current in zip(norm, norm[1:]):
         dt = current['t']-previous['t']
         if dt <= 0:
@@ -222,12 +224,31 @@ def evaluate_false_triggers(
         if current.get('epoch', 0) != previous.get('epoch', 0) or dt > cfg.max_sample_gap_s+1e-6:
             gaps += 1
             continue
+        # Prefer JetBot capture clock `t_cap` for cadence diagnostics when present (tools.detect_lunges)
+        prev_cap, cur_cap = previous.get('t_cap'), current.get('t_cap')
+        if (isinstance(prev_cap, (int, float)) and isinstance(cur_cap, (int, float))
+                and math.isfinite(prev_cap) and math.isfinite(cur_cap) and cur_cap >= prev_cap):
+            dt_cadence = float(cur_cap) - float(prev_cap)
+        else:
+            dt_cadence = dt
+        both_person_present = (
+            ("bbox" not in previous or bbox_area(previous.get("bbox")) > 0.0)
+            and ("bbox" not in current or bbox_area(current.get("bbox")) > 0.0)
+            and previous.get("people_count", 1) == 1
+            and current.get("people_count", 1) == 1
+        )
         for a, b in active_intervals:
             left, right = max(a, previous['t']), min(b, current['t'])
             if right > left:
+                seg_len = right - left
                 observed.append((left, right))
-                cadence_ok &= dt <= cfg.strike_window_s+1e-6
+                if both_person_present:
+                    person_present_observed.append((left, right))
+                if dt_cadence > cfg.strike_window_s + 1e-6:
+                    cadence_ok = False
+                    time_above_window_s += seg_len
     duration_s = sum(b-a for a, b in observed)
+    person_present_s = sum(b-a for a, b in person_present_observed)
 
     # Shift machine start slightly before t_start to avoid exact-zero boundary issues
     sm = StateMachine(sm_cfg, initial_state=State.PURSUE, t0=t_start)
@@ -279,8 +300,10 @@ def evaluate_false_triggers(
             cooldown_suppressed += 1
 
     duration_min = duration_s / 60.0
+    person_present_min = person_present_s / 60.0
     rate_per_min = evade_entries / duration_min if duration_min > 0 else None
     rate_per_5min = rate_per_min * 5.0 if rate_per_min is not None else None
+    rate_per_5min_present = (evade_entries / person_present_min * 5.0) if person_present_min > 0 else None
     raw_ep_per_min = false_trigger_episodes / duration_min if duration_min > 0 else None
     limit_met = rate_per_5min is not None and rate_per_5min <= cfg.max_false_triggers_per_5min
     protocol_complete = duration_s+1e-6 >= cfg.min_neg_duration_s and cadence_ok and not gating_disagreements
@@ -290,6 +313,7 @@ def evaluate_false_triggers(
         "samples_evaluated": evaluated_samples,
         "duration_s": round(duration_s, 3),
         "duration_min": round(duration_min, 4),
+        "person_present_duration_s": round(person_present_s, 3),
         "raw_strike_frames": raw_strike_frames,
         "false_trigger_episodes": false_trigger_episodes,
         "evade_entries": evade_entries,
@@ -297,7 +321,11 @@ def evaluate_false_triggers(
         "raw_episodes_per_min": round(raw_ep_per_min, 4) if raw_ep_per_min is not None else None,
         "false_triggers_per_min": round(rate_per_min, 4) if rate_per_min is not None else None,
         "false_triggers_per_5min": round(rate_per_5min, 4) if rate_per_5min is not None else None,
+        "false_triggers_per_5min_person_present": (
+            round(rate_per_5min_present, 4) if rate_per_5min_present is not None else None
+        ),
         "unobserved_gap_count": gaps,
+        "time_above_strike_window_s": round(time_above_window_s, 3),
         "cadence_supports_strike_window": bool(cadence_ok and duration_s > 0),
         "max_sample_gap_s": cfg.max_sample_gap_s,
         "gating_disagreements": gating_disagreements,

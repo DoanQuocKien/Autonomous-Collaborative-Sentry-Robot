@@ -133,10 +133,12 @@ def test_unresolved_low_box_blocks_forward_and_keeps_commands_legal():
 def test_fallback_switch_takes_over_within_1s_on_switchoff_timeout_and_error():
     sw = edge_obs.FallbackSwitch(timeout_s=0.5, recovery_frames=3, enabled=True)
     laptop_cmd = {"v": 0.0, "w": 0.45, "state": "TURN", "reason": "blocked"}
-    edge_cmd = {"v": 0.55, "w": -0.10, "state": "FORWARD", "reason": "steer"}
+
+    def edge_pkt(seq, t):
+        return {"seq": seq, "t": t, "v": 0.55, "w": -0.10, "state": "FORWARD", "reason": "steer"}
 
     # 1. Edge healthy -> edge owns control
-    sw.on_edge_result(edge_cmd, now=1.0)
+    sw.on_edge_result(edge_pkt(1, 1.0), now=1.0)
     sel = sw.select(now=1.1, laptop_result=laptop_cmd)
     assert sel["source"] == "edge" and sel["fallback_active"] is False and sel["v"] == pytest.approx(0.55)
 
@@ -147,10 +149,11 @@ def test_fallback_switch_takes_over_within_1s_on_switchoff_timeout_and_error():
     assert sel_off["takeover_latency_s"] <= 1.0
     assert sel_off["v"] == 0.0 and sel_off["w"] == pytest.approx(0.45)
 
-    # 3. Re-enable edge + 3 healthy frames -> recovers edge; then edge goes silent -> timeout <= 1.0 s
+    # 3. Re-enable edge + 3 fresh healthy frames -> recovers edge; then edge goes silent -> timeout <= 1.0 s
     sw.set_edge_enabled(True, now=2.0)
     for k in range(3):
-        sw.on_edge_result(edge_cmd, now=2.05 + k * 0.05)
+        t_k = 2.05 + k * 0.05
+        sw.on_edge_result(edge_pkt(2 + k, t_k), now=t_k)
     assert sw.select(now=2.20, laptop_result=laptop_cmd)["source"] == "edge"
 
     # Still within timeout at 2.60 (elapsed 0.45 <= 0.5)
@@ -162,21 +165,64 @@ def test_fallback_switch_takes_over_within_1s_on_switchoff_timeout_and_error():
 
     # 4. Recover edge (3 valid frames), then non-finite edge command triggers immediate fallback
     for k in range(3):
-        sw.on_edge_result(edge_cmd, now=2.75 + k * 0.05)
+        t_k = 2.75 + k * 0.05
+        sw.on_edge_result(edge_pkt(10 + k, t_k), now=t_k)
     assert sw.select(now=2.85, laptop_result=laptop_cmd)["source"] == "edge"
-    sw.on_edge_result({"v": float("nan"), "w": 0.0}, now=2.90)
+    sw.on_edge_result({"seq": 13, "t": 2.90, "v": float("nan"), "w": 0.0}, now=2.90)
     sel_err = sw.select(now=2.90, laptop_result=laptop_cmd)
     assert sel_err["source"] == "laptop" and sel_err["fallback_reason"] == "non_finite_edge_command"
     assert sel_err["takeover_latency_s"] == 0.0
-    sw.on_edge_result(edge_cmd, now=2.95)
-    sw.on_edge_result(edge_cmd, now=3.00)
+    sw.on_edge_result(edge_pkt(14, 2.95), now=2.95)
+    sw.on_edge_result(edge_pkt(15, 3.00), now=3.00)
     assert sw.select(now=3.00, laptop_result=laptop_cmd)["source"] == "laptop"  # only 2/3 recovery frames
-    sw.on_edge_result(edge_cmd, now=3.05)
+    sw.on_edge_result(edge_pkt(16, 3.05), now=3.05)
     assert sw.select(now=3.05, laptop_result=laptop_cmd)["source"] == "edge"
 
     # 5. Bad timeout_s > 1.0 s is refused at construction
     with pytest.raises(ValueError):
         edge_obs.FallbackSwitch(timeout_s=1.2)
+
+
+def test_fallback_switch_rejects_replayed_packets_stale_buffers_and_handles_epochs():
+    """PR #142 follow-up (HNHL): replaying the same {seq:1, t:0} must never extend freshness or count as recovery."""
+    sw = edge_obs.FallbackSwitch(timeout_s=0.5, recovery_frames=3, enabled=True)
+    laptop_cmd = {"v": 0.0, "w": 0.45, "state": "TURN", "reason": "blocked"}
+    replayed = {"seq": 1, "t": 0.0, "v": 0.55, "w": 0.0, "state": "FORWARD"}
+
+    sources = []
+    for rx in (0.0, 0.4, 0.8, 1.2, 1.6, 2.0):
+        sw.on_edge_result(replayed, now=rx)
+        sources.append(sw.select(now=rx, laptop_result=laptop_cmd)["source"])
+
+    # At 0.0 and 0.4 (< 0.5 s from initial accept) edge is active; from 0.8 onward replays are rejected -> laptop!
+    assert sources == ["edge", "edge", "laptop", "laptop", "laptop", "laptop"]
+    assert sw.rejected_replays == 5
+
+    # Duplicates while in laptop fallback must NOT count toward recovery_frames
+    fresh_once = {"seq": 2, "t": 2.05, "v": 0.55, "w": 0.0, "state": "FORWARD"}
+    for rx in (2.05, 2.10, 2.15, 2.20):
+        sw.on_edge_result(fresh_once, now=rx)
+    assert sw.select(now=2.20, laptop_result=laptop_cmd)["source"] == "laptop"
+
+    # Buffered/delayed packet (seq=3 produced at t=0.10 arriving at rx=2.25 -> age 2.15 s > 0.5 s) is rejected
+    sw.on_edge_result({"seq": 3, "t": 0.10, "v": 0.55, "w": 0.0, "state": "FORWARD"}, now=2.25)
+    assert sw.select(now=2.25, laptop_result=laptop_cmd)["source"] == "laptop"
+
+    # Producer restart with new epoch=1 resets sequence/clock watermarks cleanly after recovery_frames
+    for k in range(3):
+        rx = 3.00 + k * 0.05
+        sw.on_edge_result({"epoch": 1, "seq": k, "t": k * 0.05, "v": 0.55, "w": 0.0, "state": "FORWARD"}, now=rx)
+    assert sw.select(now=3.10, laptop_result=laptop_cmd)["source"] == "edge"
+
+    # Replaying old epoch=0 packet is rejected and cannot override epoch=1
+    sw.on_edge_result({"epoch": 0, "seq": 99, "t": 99.0, "v": 0.0, "w": 0.0, "state": "STOP"}, now=3.15)
+    assert sw._current_epoch == 1
+    assert sw.rejected_replays >= 7
+
+    # Missing producer timestamp triggers immediate fallback to laptop
+    sw.on_edge_result({"v": 0.55, "w": 0.0, "state": "FORWARD"}, now=3.20)
+    sel = sw.select(now=3.20, laptop_result=laptop_cmd)
+    assert sel["source"] == "laptop" and sel["fallback_reason"] == "missing_producer_timestamp"
 
 
 def test_laptop_fallback_controller_seamless_handover_with_real_explorer():
@@ -199,7 +245,7 @@ def test_laptop_fallback_controller_seamless_handover_with_real_explorer():
         dt=0.05,
         pose=(0.0, 0.0, 0.0),
         laptop_obs=obs1,
-        edge_result={"v": 0.55, "w": 0.0, "state": "FORWARD", "reason": "clear"},
+        edge_result={"seq": 1, "t": 1.0, "v": 0.55, "w": 0.0, "state": "FORWARD", "reason": "clear"},
     )
     assert r1["source"] == "edge"
 
