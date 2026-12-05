@@ -154,3 +154,39 @@ def test_integration_with_hnhl_lunge_detector_pose_jsonl_contract(tmp_path):
     assert data["onset_recall"]["matched_onsets"] == 1
     assert data["onset_recall"]["recall"] == 1.0
 
+
+def test_pr142_regressions_unobserved_gaps_one_to_one_onsets_and_person_present_rate():
+    """Explicit regressions for PR #142 follow-up items 2 & 3 plus person-present & t_cap cadence diagnostics."""
+    # Item 2: two isolated frames 600 s apart must NEVER count as 600 s observed duration or pass T1
+    gap_res = evaluate_false_triggers([{"t": 0.0, "strike": False}, {"t": 600.0, "strike": False}])
+    assert gap_res["duration_s"] == 0.0
+    assert gap_res["unobserved_gap_count"] == 1
+    assert gap_res["protocol_complete"] is False
+    assert gap_res["t1_passed"] is False
+
+    # Item 3: one trigger at t=1.0 must match at most ONE onset when two onsets [1.0, 1.1] fall in window
+    onset_res = evaluate_onsets([{"t": 1.0, "strike": True}], [1.0, 1.1])
+    assert onset_res["matched_onsets"] == 1
+    assert onset_res["missed_onsets"] == 1
+    assert onset_res["recall"] == pytest.approx(0.5)
+
+    # Person-present exposure vs total negative duration and t_cap cadence check
+    rows = []
+    for i in range(41):
+        # t_local has a 0.14 s Wi-Fi hiccup at i=10 while t_cap stays steady at 0.05 s
+        t_cap = round(i * 0.05, 4)
+        t_loc = t_cap + (0.09 if i >= 10 else 0.0)
+        has_person = i < 21  # first 1.0 s has person, second 1.0 s has empty frame (bbox=None)
+        rows.append({
+            "t": round(t_loc, 4),
+            "t_cap": t_cap,
+            "people_count": 1 if has_person else 0,
+            "bbox": [240, 120, 340, 320] if has_person else None,
+            "strike": (i == 15),
+        })
+    pres = evaluate_false_triggers(rows)
+    assert pres["cadence_supports_strike_window"] is True
+    assert pres["time_above_strike_window_s"] == 0.0
+    assert pres["person_present_duration_s"] < pres["duration_s"]
+    assert pres["false_triggers_per_5min_person_present"] > pres["false_triggers_per_5min"]
+

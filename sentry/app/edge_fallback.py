@@ -42,6 +42,9 @@ class EdgeFallbackController:
     def on_edge_error(self, now: float, reason: str = "edge_error") -> None:
         self.switch.on_edge_error(now, reason=reason)
 
+    def notify_edge_restart(self, now: float, epoch: Any) -> None:
+        self.switch.notify_edge_restart(now, epoch=epoch)
+
     def step(
         self,
         now: float,
