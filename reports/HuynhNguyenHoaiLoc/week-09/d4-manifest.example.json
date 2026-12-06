@@ -1,0 +1,8 @@
+{
+  "kind": "D4",
+  "reviewed": false,
+  "sessions": [
+    {"id":"cal-01","split":"calibration","source":"jetbot","labels_reviewed":false,"recording":"cal-01","predictions":"cal-01/pose-01/pose.jsonl","events":"cal-01/events.csv"},
+    {"id":"test-01","split":"evaluation","source":"jetbot","labels_reviewed":false,"recording":"test-01","predictions":"test-01/pose-01/pose.jsonl","events":"test-01/events.csv"}
+  ]
+}

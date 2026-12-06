@@ -1,0 +1,5 @@
+{
+  "note": "EXAMPLE ONLY. Measure the actual ESP32 raw-image door gate; these coordinates are not a calibration.",
+  "gate": {"start":[0.5,0.1],"end":[0.5,0.9],"inside":[0.2,0.5],"endpoint_margin":0.05},
+  "settings": {"similarity":0.70,"identity_margin":0.05,"confirm_frames":3,"window_s":2.0,"max_gap_s":0.6,"hysteresis":0.03,"min_displacement":0.08,"min_speed":0.03}
+}

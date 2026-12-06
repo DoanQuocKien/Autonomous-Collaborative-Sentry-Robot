@@ -7,7 +7,8 @@ A window tells the person what to do and when (stand at a tape mark, hold still)
 Schedule (SCHEDULE below): READY (get to the first mark) -> ENROL (turn slowly in place: front, side, back; builds the gallery) -> per mark: MOVE, HOLD (recorded).
 Distance = the tape mark (the truth you stand on). Similarity = max cosine of the largest person's OSNet vector over the gallery; a frame with no person counts as a miss.
 r_det (single person) = the farthest mark whose match fraction is >= --min-frac with every nearer mark also passing. ONE person, no impostors: it is an upper bound,
-not the plan's 3-person value (false matches of two other people need them). Output: data/rdet/<label>_<n>/ log.csv + summary.json (similarities only: no images, no vectors).
+not the plan's 3-person value (false matches of two other people need them). Output: data/rdet/<label>_<n>/ log.csv + summary.json (similarities, no vectors) and, when --out is under the
+gitignored data/, the raw frames + start-of-step images (faces: local only); --snap must be under data/ too.
 """
 import argparse
 import csv
@@ -18,6 +19,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from sentry.config import frames_allowed, is_private
 from tools.sentry_ui import BLUE, GREEN, GREY, RED, WHITE, YELLOW, text
 
 MARKS = (1.2, 1.8, 2.4, 3.0, 3.6, 4.2, 4.8)
@@ -151,13 +153,22 @@ def main():
     ap.add_argument("--marks", type=float, nargs="+", default=list(MARKS))
     ap.add_argument("--min-frac", type=float, default=0.9)
     ap.add_argument("--threshold", type=float, default=0.70, help="cosine at or above which a frame counts as a match. PROVISIONAL 0.70: just above the highest KR-vs-DQK similarity seen offline (0.69, D7 walks, DQK gallery of rdet r2_1). "
-                    "NOT the face value 0.45 (config [thresholds] whitelist_cosine): OSNet's lock threshold is calibrated against impostors at FAR <= 1 % (tools.evaluate_reid)")
+                    "NOT the face value 0.45 (config [thresholds] whitelist_cosine): OSNet's lock threshold is calibrated against impostors at FAR <= 1 %% (tools.evaluate_reid)")
     ap.add_argument("--out", default="data/rdet")
-    ap.add_argument("--snap", default=None, help="save the window at the start of every step into this folder (rehearsal evidence)")
+    ap.add_argument("--snap", default=None, help="save the window at the start of every step into this folder (rehearsal evidence; faces: must be under the gitignored data/)")
     ap.add_argument("--no-window", action="store_true")
-    ap.add_argument("--no-save-frames", action="store_true", help="by default EVERY raw frame is kept (<run>/frames/*.jpg + frames.csv with the box and similarity) plus the annotated start-of-step images in <run>/steps: data for rework and training; faces, local only, never commit")
+    fr = ap.add_mutually_exclusive_group()
+    fr.add_argument("--save-frames", dest="save_frames", action="store_true", help="keep EVERY raw frame (<run>/frames/*.jpg + frames.csv with the box and similarity) plus the annotated start-of-step images in <run>/steps; faces: only allowed when --out is under the gitignored data/")
+    fr.add_argument("--no-save-frames", dest="save_frames", action="store_false", help="keep no images")
+    ap.set_defaults(save_frames=None)                    # default: kept when --out is under data/ (rework/training data), never elsewhere
     ap.add_argument("--beep", action="store_true", help="audio cue at each step start (use with --no-window)")
     a = ap.parse_args()
+    try:
+        a.save_frames = frames_allowed(a.out, a.save_frames)
+    except ValueError as exc:
+        ap.error(str(exc))
+    if a.snap and not is_private(a.snap):
+        ap.error("--snap images show the person: the folder must be under the gitignored data/")
     from sentry.perception.reid import PersonReID
     thr = a.threshold
     reid = PersonReID.from_config()
@@ -180,7 +191,7 @@ def main():
     k = 1 + max([int(p.name[len(a.label) + 1:]) for p in out.glob(a.label + "_*") if p.name[len(a.label) + 1:].isdigit()], default=0)
     run = out / ("%s_%d" % (a.label, k))
     run.mkdir()
-    keep = not a.no_save_frames
+    keep = a.save_frames
     if keep:
         (run / "steps").mkdir()
         (run / "frames").mkdir()

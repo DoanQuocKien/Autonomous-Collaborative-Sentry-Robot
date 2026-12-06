@@ -18,7 +18,7 @@ SAFETY (all of them apply, none can be turned off):
 The target is the largest person within --lock-range (3.5 m) at the first valid frame, kept by its ByteTrack id. One person in the scene is the first test.
 
 OUTPUT data/pursuit/<label>_<n>/: log.csv (one row per processed frame), summary.json (the T2 numbers of plan 4.3: fraction of tracked frames with the distance within 1.2 +/- 0.2 m and the box centre within +/- 10 % of the frame width,
-hold events, end reason, battery). Video frames are saved by default, --no-save-frames to skip (people are in them: local only, never committed).
+hold events, end reason, battery). Video frames are saved by default only when --out is under the gitignored data/ (--save-frames elsewhere is refused, --no-save-frames to skip; people are in them: local only, never committed).
 """
 import argparse
 import csv
@@ -38,7 +38,7 @@ from sentry.perception.body_range import iou, trunk_range
 from sentry.perception.camera import GroundPoint
 
 ESTOP_LATCH = "/home/jetbot/sentry/ESTOP"
-from sentry.config import load as _load_cfg
+from sentry.config import frames_allowed, load as _load_cfg
 MIN_BATTERY_V = _load_cfg()["safety"]["min_battery_live_v"]       # config.toml [safety]
 LINK_STALE_S = 0.5
 OBS_STALE_S = 0.6
@@ -394,7 +394,10 @@ def main():
     ap.add_argument("--lost-end-s", type=float, default=5.0)
     ap.add_argument("--dry-run", action="store_true", help="robot connected and video processed, NO commands are sent")
     ap.add_argument("--replay", default=None, help="folder of images (no robot at all): commands are only logged")
-    ap.add_argument("--no-save-frames", dest="save_frames", action="store_false", help="by default the video frames are saved (rework/training data; people are in them: stays under data/, never committed)")
+    fr = ap.add_mutually_exclusive_group()
+    fr.add_argument("--save-frames", dest="save_frames", action="store_true", help="save the video frames (people are in them): only allowed when --out is under the gitignored data/")
+    fr.add_argument("--no-save-frames", dest="save_frames", action="store_false", help="do not save the video frames")
+    ap.set_defaults(save_frames=None)                    # default: saved when --out is under data/ (rework/training data), never elsewhere
     ap.add_argument("--feet-row-offset-px", type=float, default=None, help="box bottom sits this many px below the floor contact (session calibration; default [pursuit] feet_row_offset_px, 0 = uncalibrated)")
     ap.add_argument("--range-source", choices=("foot", "trunk"), default="foot", help="foot: floor distance of the box bottom (default); trunk: range from the shoulder-to-hip length with a population prior, foot-row fallback when the keypoints are not confident (a lead, see sentry/perception/body_range.py)")
     ap.add_argument("--pose-weights", default=None, help="YOLOv8-pose weights for --range-source trunk (default [reid] pose_weights, else yolov8n-pose.pt in the repo root)")
@@ -409,6 +412,10 @@ def main():
     ap.add_argument("--status", default="data/pursuit/live_status.json", help="live numbers for tools.trial_ui, rewritten every frame (empty string: off)")
     a = ap.parse_args()
     a.dry_run = a.dry_run or a.replay is not None
+    try:
+        a.save_frames = frames_allowed(a.out, a.save_frames)
+    except ValueError as exc:
+        ap.error(str(exc))
 
     import cv2
     from sentry.nav.controllers import HoldBehaviorConfig, InterceptionController, PursuitConfig
@@ -567,7 +574,7 @@ def main():
                 while not done.is_set():
                     if s is not None:
                         now_s = time.time()
-                        ov = evasion.step(now_s) if evasion is not None else None   # the strike pulse outranks pursuit, hold and the obstacle override; the robot cap and the e-stop still apply
+                        ov = evasion.step(now_s) if (evasion is not None and end["reason"] is None) else None   # the strike pulse outranks pursuit, hold and the obstacle override; the robot cap and the e-stop still apply
                         s.send(*(ov if ov is not None else ((0.0, 0.0) if a.evade_only else command_to_send(cmd, now_s))))
                     time.sleep(1 / 30.0)
             finally:
