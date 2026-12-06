@@ -68,7 +68,7 @@ def summarize(rows, marks, thr, min_frac=0.9, min_frames=20):
 def beeps(phase):
     """Audio cue for the start of a step (background thread: winsound.Beep blocks). MOVE: double beep = walk to the next mark; ENROL / HOLD: one beep = start turning / stand still."""
     import threading
-    pattern = {"MOVE": [(1500, 200), (1500, 200)], "ENROL": [(1000, 400)], "HOLD": [(1000, 400)]}.get(phase)
+    pattern = {"READY": [(600, 500)], "MOVE": [(1500, 200), (1500, 200)], "ENROL": [(1000, 400)], "HOLD": [(1000, 400)]}.get(phase)   # READY (low tone) = recording started
     if pattern is None:
         return
 

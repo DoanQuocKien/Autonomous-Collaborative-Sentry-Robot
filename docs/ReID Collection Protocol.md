@@ -3,7 +3,7 @@
 Why: OSNet (`config.toml` `[reid]`, `osnet_ain_x1_0`, provisional) has never been scored on our camera. The robot looks up from 0.10 m, so crops show legs and torso, often no head; only 23 of 125 earlier crops were usable. Target: rank-1 >= 85 % with a threshold picked from an ROC (`docs/Implementation Plan.md`, C4).
 
 ## Who and consent
-- DQK, HNHL, KR plus at least 2 volunteers from outside the team (the plan asks for >= 5 identities). Consent first (faces and bodies); the data stays in `data/`, never committed or uploaded.
+- DQK, HNHL, KR only (decided 2026-12-05 by DQK: no outside volunteers; the plan's earlier requirement of >= 5 identities is now >= 3 and is reported as a limit). Consent first (faces and bodies); the data stays in `data/`, never committed or uploaded.
 - Each person wears the same clothes for the whole of session 1.
 
 ## Sessions (a whole session goes to either calibration or test, never both)

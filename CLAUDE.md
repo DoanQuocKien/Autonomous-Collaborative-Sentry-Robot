@@ -2,6 +2,8 @@
 
 Spec: `docs/Project Specification.md` (source of truth). Plan: `docs/Implementation Plan.md` (owners, interfaces, tests, acceptance thresholds). 13 weeks from 2026-10-05 (restructured 2026-10-12); Mid-Term Report (10-15 pages, with the code; the demo video is optional) due Mon 2026-11-23, internal draft Wed 2026-11-18, see `docs/Mid-Term Report Plan.md`; final submission window 2026-12-28..2027-01-02, target Mon 2026-12-28.
 
+Task state (done / partial / open / not met, with evidence): `docs/Task Status.md`. Check it before asking or guessing; update it in the same commit that finishes or changes a task.
+
 ## Environment
 - Laptop environments use Python 3.12 and torch 2.9.1+cu128. DQK uses Conda `sentry` cloned from UITRacingCar (never modify the original); HNHL uses the repo-local `.venv` and runs `.venv\Scripts\python.exe`. Follow `docs/Setup.md` for other machines; do not assume DQK's absolute interpreter path exists locally. Extra deps are in `requirements.txt`.
 - Install steps for every machine (GPU laptop, CPU laptop, Jetson) and known problems: `docs/Setup.md`. Verify with `python tools/check_env.py`. Tests: `pytest`.
@@ -22,7 +24,7 @@ Spec: `docs/Project Specification.md` (source of truth). Plan: `docs/Implementat
 - Strike: bbox area growth dA/A > 0.40 in 100 ms -> v=-1.0, omega=+-0.8 for 400 ms
 
 ## Conventions
-- Team: DoanQuocKien (CUDA, holds the JetBot kit), HuynhNguyenHoaiLoc (CUDA, perception), kouun-rokku (no CUDA, CPU logic/tooling, holds the ESP32-CAM + MB base). Branch `<handle>/wNN-topic`, PR + 1 review.
+- Team: DoanQuocKien (CUDA, holds the JetBot kit and the ESP32-CAM + MB base), HuynhNguyenHoaiLoc (CUDA, perception), kouun-rokku (no CUDA, CPU logic/tooling). Branch `<handle>/wNN-topic`, PR + 1 review.
 - Tests: T0 unit (no marker, CPU), `replay`, `gpu`, `hil` markers. Evidence goes to `reports/<handle>/week-NN/`.
 - Safety: `jetson/robot_udp.py` refuses to drive unless `jetson/estop.py` (gamepad dead-man + e-stop, host) is running, armed (hold Start 1.5 s) and R1 is held; releasing R1 or pressing any other button stops it. Never use `--no-estop` with real motors. Motor tests only with wheels off the ground.
 - Find-door (2026-11-20): `tools.deploy_live --find-door` (`sentry/app/find_door_runner.py`) needs `ref_range_m` in `data/entrance/class_door/entrance.json` (gitignored; one calibrated door range per room); tower/stand-off constants are in `config.toml` `[tower_place]` / `[find_door]`; `tools.session_run` chains it with the pursuit. Details: `docs/ESP32-CAM.md`.
