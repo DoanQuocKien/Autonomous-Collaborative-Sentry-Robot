@@ -32,6 +32,8 @@ from sentry.nav.hold_detector import HoldConfig, HoldDetector, HoldState
 
 logger = logging.getLogger("sentry.phase3")
 
+_UNSET = object()
+
 
 @dataclass(frozen=True)
 class Phase3Settings:
@@ -123,6 +125,8 @@ class Phase3Runner:
         explore_settings: Optional[ExploreSettings] = None,
         settings: Optional[Phase3Settings] = None,
         target_tracker: Optional[Any] = None,
+        lunge_detector: Optional[Any] = None,
+        enable_lunge_detector: bool = False,
     ):
         self.sm = sm if sm is not None else StateMachine(initial_state=State.STANDBY)
         self.controller = controller if controller is not None else InterceptionController()
@@ -131,11 +135,16 @@ class Phase3Runner:
         self.explore_settings = explore_settings if explore_settings is not None else ExploreSettings()
         self.s = settings if settings is not None else Phase3Settings()
         self.target_tracker = target_tracker
+        if lunge_detector is None and enable_lunge_detector:
+            from sentry.perception.pose import LungeDetector
+            lunge_detector = LungeDetector()
+        self.lunge_detector = lunge_detector
 
         # Telemetry and logging
         self.prompts: List[str] = []
         self.log: List[Tuple[float, str]] = []
         self.events: List[Tuple[float, str, Any]] = []
+        self.strike_log: List[Dict[str, Any]] = []
 
         # Internal tracking caches & identity management
         self._active_target_id: Optional[str] = None
@@ -166,6 +175,8 @@ class Phase3Runner:
         self._last_ctrl_t = None
         self._target_started_t = self.sm.t
         self.controller.reset()
+        if self.lunge_detector is not None:
+            self.lunge_detector.reset()
 
     def _sync_active_target(self) -> None:
         """Follow the shared machine's queue, then adopt the matching target record.
@@ -332,6 +343,15 @@ class Phase3Runner:
         target_pos: Optional[Union[Tuple[float, float], Any]] = None,
         obstacle_dist_m: Optional[float] = None,
         obstacle_bearing_rad: float = 0.0,
+        *,
+        target_bbox: Any = _UNSET,
+        target_keypoints_xy: Optional[Any] = None,
+        target_keypoints_conf: Optional[Any] = None,
+        frame_size: Optional[Tuple[int, int]] = None,
+        t_cap: Optional[float] = None,
+        track_id: int = 0,
+        epoch: int = 0,
+        t_det_in: Optional[float] = None,
     ) -> Tuple[float, float]:
         """Execute one control step at timestamp t -> (v, w) legal motor command."""
         # 1. Synchronize target identity & update StateMachine ticks
@@ -361,6 +381,43 @@ class Phase3Runner:
 
         obs_dist = obstacle_dist_m if obstacle_dist_m is not None else self._last_obs_dist
         obs_bearing = obstacle_bearing_rad if obstacle_dist_m is not None else self._last_obs_bearing
+
+        # 2b. Evaluate kinematic lunge cue when a camera frame observation is supplied
+        pending_strike_entry: Optional[Dict[str, Any]] = None
+        if self.lunge_detector is not None and target_bbox is not _UNSET:
+            cue_t = float(t_cap) if t_cap is not None else float(t)
+            det_in = float(t_det_in) if t_det_in is not None else float(t)
+            tid_key = (self.active_target, int(track_id)) if self.active_target is not None else int(track_id)
+            lunge_res = self.lunge_detector.update(
+                cue_t,
+                target_bbox,
+                track_id=tid_key,
+                epoch=int(epoch),
+                frame_size=frame_size,
+                keypoints_xy=target_keypoints_xy,
+                keypoints_conf=target_keypoints_conf,
+            )
+            if lunge_res.strike:
+                side = None
+                if obs_dist is not None:
+                    side = "left" if obs_bearing > 0.0 else ("right" if obs_bearing < 0.0 else None)
+                tr = self.trigger_strike(t=t, obstacle_side=side)
+                curr_state = self.sm.state
+                pending_strike_entry = {
+                    "t": float(t),
+                    "t_cap": cue_t,
+                    "t_det_in": det_in,
+                    "epoch": int(epoch),
+                    "track_id": int(track_id),
+                    "active_target": self.active_target,
+                    "area_growth": round(float(lunge_res.area_growth), 4),
+                    "interval_s": lunge_res.interval_s,
+                    "ankle_rise_fraction": round(float(lunge_res.ankle_rise_fraction), 4),
+                    "reason": lunge_res.reason,
+                    "accepted": bool(not tr.ignored and tr.transitioned and tr.state == State.EVADE),
+                    "ignored_reason": self.sm.ignored_events[-1].reason if (tr.ignored and self.sm.ignored_events) else None,
+                    "state": curr_state.value,
+                }
 
         # 3. State-specific motor execution
         v, w = 0.0, 0.0
@@ -464,4 +521,10 @@ class Phase3Runner:
 
         # 4. Enforce JetBot motor dead-zone legality
         v, w = project_legal_command(v, w, self.explore_settings)
+        if pending_strike_entry is not None:
+            pending_strike_entry["t_cmd"] = float(t)
+            pending_strike_entry["det_in_to_cmd_ms"] = round((float(t) - pending_strike_entry["t_det_in"]) * 1000.0, 3)
+            pending_strike_entry["cmd_v"] = round(v, 4)
+            pending_strike_entry["cmd_w"] = round(w, 4)
+            self.strike_log.append(pending_strike_entry)
         return v, w

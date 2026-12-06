@@ -548,3 +548,64 @@ def test_strike_preempts_hold_resets_controller_and_enforces_cooldown(runner, ex
     assert not res_ok.ignored and runner.state == State.EVADE
     v_ev2, w_ev2 = runner.step(t=round(t_end + 1.10, 3), robot_pose=(0.0, 0.0, 0.0))
     assert v_ev2 == -1.0 and w_ev2 > 0.0
+
+
+def test_phase3_runner_lunge_detector_triggers_evade_on_lunge_not_walking(explore_settings):
+    """Phase3Runner(enable_lunge_detector=True) dispatches STRIKE -> EVADE on lunge bbox growth,
+    ignores normal walking, preserves history across non-camera 50 Hz ticks, and resets on target handoff."""
+    speaker = MockSpeaker()
+    sm = StateMachine(initial_state=State.STANDBY, t0=0.0)
+    r = Phase3Runner(sm=sm, speaker=speaker, enable_lunge_detector=True)
+    r.enqueue_intruder("T1", t=0.0)
+    assert r.state == State.PURSUE
+
+    frame_sz = (640, 480)
+    # 1. Normal walking frames (50 ms camera frames interleaved with 20 ms control ticks without target_bbox)
+    walk_boxes = [
+        (0.05, (280.0, 180.0, 360.0, 340.0), 2.4),  # area = 80 * 160 = 12,800
+        (0.10, (277.0, 175.0, 363.0, 345.0), 2.2),  # area = 86 * 170 = 14,620 (+14%)
+        (0.15, (274.0, 170.0, 366.0, 350.0), 2.0),  # area = 92 * 180 = 16,560 (+29% over 0.10 s, < 40%)
+    ]
+    for t_cam, bbox, dist in walk_boxes:
+        v, w = r.step(t=t_cam, robot_pose=(0.0, 0.0, 0.0), target_pos=(dist, 0.0),
+                      target_bbox=bbox, frame_size=frame_sz, t_cap=t_cam, track_id=1)
+        assert r.state == State.PURSUE and v > 0.0
+        assert legal(NavCommand(v, w, "", ""), explore_settings)
+        # Non-camera control tick 20 ms later (target_bbox omitted -> _UNSET, must NOT wipe LungeDetector baseline)
+        v2, w2 = r.step(t=round(t_cam + 0.02, 3), robot_pose=(0.0, 0.0, 0.0))
+        assert r.state == State.PURSUE
+        assert legal(NavCommand(v2, w2, "", ""), explore_settings)
+    assert r.strike_log == []
+
+    # 2. Target handoff T1 -> T2 resets LungeDetector so T2's initial larger box cannot trigger a false strike
+    r.enqueue_intruder("T2", t=0.18)
+    r.notify_target_exited(t=0.20)
+    r._dispatch_event("TARGET_FOUND", t=0.21, data={"target_id": "T2"})
+    assert r.active_target == "T2" and r.state == State.PURSUE
+    r.step(t=0.22, robot_pose=(0.0, 0.0, 0.0), target_pos=(1.5, 0.0),
+           target_bbox=(240.0, 120.0, 400.0, 420.0), frame_size=frame_sz, t_cap=0.22, track_id=2)
+    assert r.state == State.PURSUE and r.strike_log == []
+
+    # 3. Genuine lunge on T2 (>40% area growth within 100 ms, even with an interleaved non-camera tick!)
+    r.step(t=0.40, robot_pose=(0.0, 0.0, 0.0), target_pos=(1.9, 0.0),
+           target_bbox=(280.0, 180.0, 360.0, 340.0), frame_size=frame_sz, t_cap=0.40, track_id=2)
+    r.step(t=0.43, robot_pose=(0.0, 0.0, 0.0))  # non-camera tick preserves 0.40 s baseline
+    v_ev, w_ev = r.step(
+        t=0.48, robot_pose=(0.0, 0.0, 0.0), target_pos=(1.3, 0.0),
+        obstacle_dist_m=0.42, obstacle_bearing_rad=0.25,  # left obstacle -> yaw right (w < 0)
+        target_bbox=(260.0, 140.0, 380.0, 380.0),         # area = 120 * 240 = 28,800 (+125% in 80 ms)
+        frame_size=frame_sz, t_cap=0.48, track_id=2, t_det_in=0.475,
+    )
+    assert r.state == State.EVADE
+    assert "alarm" in speaker.played
+    assert v_ev == -1.0 and w_ev < 0.0
+    assert legal(NavCommand(v_ev, w_ev, "", ""), explore_settings)
+    assert len(r.strike_log) == 1
+    entry = r.strike_log[0]
+    assert entry["accepted"] is True
+    assert entry["active_target"] == "T2"
+    assert entry["area_growth"] > 0.40
+    assert entry["t_det_in"] == pytest.approx(0.475)
+    assert entry["t_cmd"] == pytest.approx(0.48)
+    assert entry["det_in_to_cmd_ms"] == pytest.approx(5.0, abs=1e-3)
+

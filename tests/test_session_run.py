@@ -63,6 +63,29 @@ def test_session_uses_forwarded_output_and_label(monkeypatch, tmp_path, success)
         session_run.main()
     if success:
         assert exc.value.code == 0
+        assert '--evade' not in calls[1]
     else:
         assert 'did not reach STANDBY' in str(exc.value)
     assert len(calls) == (2 if success else 1)
+
+
+def test_session_forwards_evade_to_stage2_pursuit(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    calls = []
+
+    def call(command):
+        calls.append(command)
+        if len(calls) == 1:
+            run = tmp_path / 'data/deploy/take_a_1'
+            run.mkdir(parents=True)
+            (run / 'summary.json').write_text(json.dumps({'success': True}))
+        return 0
+
+    monkeypatch.setattr(sys, 'argv', ['session_run', '--label', 'take', '--camera-pose', 'pose.json', '--evade'])
+    monkeypatch.setattr(session_run.subprocess, 'call', call)
+    monkeypatch.setattr(session_run, 'wait_key', lambda prompt: 'p')
+    with pytest.raises(SystemExit) as exc:
+        session_run.main()
+    assert exc.value.code == 0
+    assert len(calls) == 2
+    assert '--evade' in calls[1]
