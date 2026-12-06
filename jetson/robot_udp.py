@@ -37,6 +37,7 @@ class Controller(object):
         self.seq = SeqFilter()
         self.peer = None  # source address of the stream being obeyed; another sender is ignored until it goes quiet
         self.last_cmd = None  # time of the last accepted motor command; None = motors already stopped
+        self.silence_at_stop = None  # seconds of silence when the watchdog last fired (None = not fired since read)
         self._estop_sent = None  # time we last sent a stop because the e-stop was engaged
         self.stats = {"received": 0, "malformed": 0, "stale": 0, "foreign": 0, "accepted": 0}  # for packet-loss tests
 
@@ -79,6 +80,7 @@ class Controller(object):
             return None
         self._estop_sent = None
         if self.last_cmd is not None and now - self.last_cmd > self.watchdog_s:
+            self.silence_at_stop = now - self.last_cmd   # C2: link-loss stop time on the robot = silence when the stop is issued (logged by main)
             self.last_cmd = None
             return ("motors", (0.0, 0.0))
         return None
@@ -212,6 +214,9 @@ def main():
             action = ctl.on_tick(time.monotonic(), estop)
             if action:
                 apply(action)
+                if ctl.silence_at_stop is not None:
+                    print("%s watchdog stop: %.0f ms since the last valid packet" % (stamp(), ctl.silence_at_stop * 1000.0), flush=True)
+                    ctl.silence_at_stop = None
     finally:
         for attempt in (1, 2):                   # a single I2C error must not leave the last PWM on the wheels
             try:

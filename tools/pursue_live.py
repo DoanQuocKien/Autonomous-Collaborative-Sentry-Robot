@@ -33,6 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
+from sentry.nav.standoff import standoff_parked
 from sentry.nav.explore import Explorer, ExploreSettings, fresh_command
 from sentry.perception.body_range import iou, trunk_range
 from sentry.perception.camera import GroundPoint
@@ -172,6 +173,7 @@ class Pursuit(object):
         self.search_w, self._search_dir = 0.0, 1.0   # search_w > 0: spin to find the person again (--search)
         self._yaw_phase = 0
         self._dist_hist = []                       # recent ranges of the target (m), for the dead band
+        self._parked = False                       # standoff hysteresis state (sentry.nav.standoff)
 
     def _advance(self, t):
         """Integrate the command the robot actually received since the last frame: it stays on the wire for its freshness window (FRESH_S, a yaw pulse only YAW_PULSE_S),
@@ -204,6 +206,7 @@ class Pursuit(object):
         self.target_id, self.t_seen, self.last_seen = None, None, None
         self._lost_ref = t                         # no person seen since the handover: --lost-end-s counts from here
         self._dist_hist, self._trunk_hist, self._yaw_phase = [], {}, 0
+        self._parked = False
         self.ctl.reset()
         if self.rows:
             self.rows[-1]["event"] = "TOWER_RESUME"
@@ -270,8 +273,8 @@ class Pursuit(object):
             row.update(v_req=round(v, 3), w_req=round(w, 3))
             if gp is not None:
                 self._dist_hist = (self._dist_hist + [gp.distance_m])[-DIST_MEDIAN_N:]
-                band = self.ctl.pursuit.cfg.distance_tolerance_m
-                if v != 0.0 and abs(float(np.median(self._dist_hist)) - self.ctl.pursuit.cfg.target_distance_m) <= band:
+                self._parked = standoff_parked(self._parked, self._dist_hist, self.ctl.pursuit.cfg.target_distance_m)
+                if v != 0.0 and self._parked:
                     v = 0.0                                          # inside the plan's standoff band: stand still (no creeping, no reversing); the hold detector can then see a still target
             if ob_blocked and v > 0.0:
                 v = 0.0                                              # an obstacle without a distance is near: no forward motion (yaw and backing away stay allowed)
