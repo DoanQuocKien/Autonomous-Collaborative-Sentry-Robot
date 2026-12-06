@@ -44,6 +44,51 @@ class Rule:
         return self.run >= self.p
 
 
+class KeyRule:
+    """shoulder-width growth (COCO keypoints 5,6, conf > 0.5 both) over window_s; persist consecutive hits. Keypoints survive box jitter."""
+    def __init__(self, growth=0.3, window_s=0.2, persist=1, min_w=12.0):
+        self.g, self.w, self.p, self.min_w = growth, window_s, persist, min_w
+        self.reset()
+
+    def reset(self):
+        self.h, self.run, self.last_t = deque(), 0, None
+
+    def __call__(self, t, s):
+        if self.last_t is not None and t <= self.last_t: self.h.clear(); self.run = 0
+        self.last_t = t
+        k, c = s.get("keypoints_xy"), s.get("keypoints_conf")
+        if k is None or c is None or c[5] < 0.5 or c[6] < 0.5:
+            self.h.clear(); self.run = 0; return False
+        sw = math.hypot(k[5][0] - k[6][0], k[5][1] - k[6][1])
+        if sw < self.min_w: self.h.clear(); self.run = 0; return False
+        while self.h and self.h[0][0] < t - self.w: self.h.popleft()
+        hit = any((sw - wp) / wp > self.g for _, wp in self.h)
+        self.h.append((t, sw)); self.run = self.run + 1 if hit else 0
+        return self.run >= self.p
+
+
+class Armed:
+    """Fire the inner rule only if the person was nearly still before (box centre moved < still_frac x box height over the previous
+    `back_s` seconds, ending 0.3 s ago): the design arms the strike only in HOLD (target stationary). Offline proxy for HOLD."""
+    def __init__(self, inner, still_frac=0.5, back_s=1.0, gap_s=0.3):
+        self.inner, self.sf, self.back, self.gap = inner, still_frac, back_s, gap_s
+        self.reset()
+
+    def reset(self):
+        self.inner.reset(); self.c = deque()
+
+    def __call__(self, t, s):
+        bb = s.get("bbox")
+        hit = self.inner(t, s)
+        if bb is None: self.c.clear(); return False
+        cx, cy, h = (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, max(bb[3] - bb[1], 1.0)
+        while self.c and self.c[0][0] < t - self.back - self.gap: self.c.popleft()
+        old = [x for x in self.c if x[0] <= t - self.gap]
+        armed = len(old) >= 3 and max(math.hypot(a[1] - b[1], a[2] - b[2]) for a in old for b in old) < self.sf * h
+        self.c.append((t, cx, cy))
+        return bool(hit and armed)
+
+
 def load(d):
     return [json.loads(l) for l in (ROOT / d / "pose" / "pose.jsonl").open(encoding="utf-8")]
 
@@ -69,7 +114,7 @@ def score(det_fn, lunge_dirs, neg_dirs, extra_neg):
 if __name__ == "__main__":
     CAL_L, CAL_N, TEST_L, TEST_N = ["data/D4/w9/cal-lunge"], ["data/D4/w9/cal-neg"], ["data/D4/w9/test-lunge"], ["data/D4/w9/test-neg"]
     EXTRA = ["D7_neg_1128", "D6_reid_1128_s1", "D6_reid_1128_s1b", "D6_reid_1128_s2"]
-    variants = {"area0.40 (deployed)": lambda: Rule(), "area0.40 persist2": lambda: Rule(persist=2), "area0.40 win0.2": lambda: Rule(window_s=0.2), "area0.40 win0.3": lambda: Rule(window_s=0.3), "area0.40 win0.3 persist2": lambda: Rule(window_s=0.3, persist=2), "area0.60 win0.3": lambda: Rule(growth=0.6, window_s=0.3), "area0.60 win0.3 persist2 w&h": lambda: Rule(growth=0.6, window_s=0.3, persist=2, both=0.2), "area0.40 single-person": lambda: Rule(single=True),
+    variants = {"area0.40 (deployed)": lambda: Rule(), "area0.40 persist2": lambda: Rule(persist=2), "area0.40 win0.2": lambda: Rule(window_s=0.2), "armed(still) area0.40": lambda: Armed(Rule()), "armed(still) shoulder0.30 win0.2": lambda: Armed(KeyRule()), "armed(still) area0.40 win0.2": lambda: Armed(Rule(window_s=0.2)), "shoulder0.30 win0.2": lambda: KeyRule(), "shoulder0.30 win0.2 persist2": lambda: KeyRule(persist=2), "shoulder0.20 win0.3": lambda: KeyRule(0.2,0.3), "shoulder0.50 win0.2": lambda: KeyRule(0.5,0.2), "area0.40 win0.3": lambda: Rule(window_s=0.3), "area0.40 win0.3 persist2": lambda: Rule(window_s=0.3, persist=2), "area0.60 win0.3": lambda: Rule(growth=0.6, window_s=0.3), "area0.60 win0.3 persist2 w&h": lambda: Rule(growth=0.6, window_s=0.3, persist=2, both=0.2), "area0.40 single-person": lambda: Rule(single=True),
                 "height0.20": lambda: Rule("h", 0.20), "height0.30": lambda: Rule("h", 0.30), "area0.40 + width&height>0.15": lambda: Rule(both=0.15),
                 "area0.40 + w&h>0.2 persist2": lambda: Rule(both=0.2, persist=2), "area0.40 single persist2 w&h>0.15": lambda: Rule(single=True, persist=2, both=0.15)}
     res = {}
