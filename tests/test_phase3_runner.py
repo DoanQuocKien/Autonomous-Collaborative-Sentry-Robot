@@ -609,3 +609,51 @@ def test_phase3_runner_lunge_detector_triggers_evade_on_lunge_not_walking(explor
     assert entry["t_cmd"] == pytest.approx(0.48)
     assert entry["det_in_to_cmd_ms"] == pytest.approx(5.0, abs=1e-3)
 
+
+def test_phase3_runner_search_reacquisition_obstacle_safety_and_queue_guards(explore_settings):
+    """Regression tests for Phase3Runner audit findings:
+    1. Enqueue in WAIT_CAMERA is ignored cleanly without orphaning records in TargetQueue.
+    2. Dict with target_id (no 'id') synchronizes TargetQueue and StateMachine IDs cleanly.
+    3. SEARCH -> TARGET_FOUND -> PURSUE after >1.0 s search does NOT bounce back to SEARCH on non-camera ticks.
+    4. Fresh target_pos during SEARCH automatically dispatches TARGET_FOUND -> PURSUE.
+    5. SEARCH FOLLOW step respects critical obstacles.
+    6. Ignored cooldown STRIKE on the same tick as TRACK_LOST is still recorded in strike_log.
+    """
+    sm_wait = StateMachine(initial_state=State.WAIT_CAMERA, t0=0.0)
+    r_wait = Phase3Runner(sm=sm_wait)
+    res_ign = r_wait.enqueue_intruder("early_guest", t=0.5)
+    assert res_ign.ignored and len(r_wait.queue) == 0
+
+    sm = StateMachine(initial_state=State.STANDBY, t0=0.0)
+    r = Phase3Runner(sm=sm, enable_lunge_detector=True)
+    r.enqueue_intruder({"target_id": "bob"}, t=0.0)
+    assert r.active_target == "bob" and r.queue.active_target.id == "bob"
+    r.enqueue_intruder({"target_id": "alice"}, t=0.2)
+
+    # Hand off to alice -> enters SEARCH at t=0.5; search lasts 3.5 s (> 1.0 s target_lost_timeout_s)
+    r.notify_target_exited(t=0.5)
+    assert r.state == State.SEARCH and r.active_target == "alice"
+
+    # During SEARCH FOLLOW, critical obstacle at 0.25 m stops forward motion and turns away legally
+    r._dispatch_event("PLAN_READY", t=1.0)
+    v_obs, w_obs = r.step(t=1.1, robot_pose=(0.0, 0.0, 0.0), obstacle_dist_m=0.25, obstacle_bearing_rad=0.2)
+    assert v_obs == 0.0 and w_obs < 0.0
+    assert legal(NavCommand(v_obs, w_obs, "", ""), explore_settings)
+
+    # Fresh target_pos at t=4.0 automatically promotes SEARCH -> PURSUE, and a 50 Hz tick at t=4.02 stays in PURSUE!
+    v_p, w_p = r.step(t=4.0, robot_pose=(0.0, 0.0, 0.0), target_pos=(2.2, 0.0))
+    assert r.state == State.PURSUE and v_p > 0.40
+    v_tick, _ = r.step(t=4.02, robot_pose=(0.0, 0.0, 0.0))
+    assert r.state == State.PURSUE and v_tick > 0.40
+
+    # Trigger EVADE at t=4.10..4.50, then let target observation go stale >1.0 s so t=5.15 triggers TRACK_LOST
+    # at the exact same tick a cooldown-ignored lunge arrives -> strike_log must still record the ignored strike!
+    r.trigger_strike(t=4.10)
+    r.step(t=4.55, robot_pose=(0.0, 0.0, 0.0))  # EVADE -> PURSUE (cooldown until 5.50+)
+    assert r.state == State.PURSUE
+    frame_sz = (640, 480)
+    r.step(t=5.00, robot_pose=(0.0, 0.0, 0.0), target_bbox=(280.0, 180.0, 360.0, 340.0), frame_size=frame_sz, t_cap=5.00, track_id=2)
+    r.step(t=5.08, robot_pose=(0.0, 0.0, 0.0), target_bbox=(255.0, 130.0, 385.0, 390.0), frame_size=frame_sz, t_cap=5.08, track_id=2)
+    assert r.state == State.SEARCH  # last target_pos was at t=4.0 -> >1.0 s stale -> TRACK_LOST
+    assert len(r.strike_log) == 1 and r.strike_log[0]["accepted"] is False
+

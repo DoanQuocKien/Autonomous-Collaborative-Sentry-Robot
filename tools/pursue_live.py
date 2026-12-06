@@ -121,6 +121,8 @@ def validate_session_params(a, feet_row_offset_px, trunk_m, trunk_conf, target_m
     need("[pursuit] trunk_conf_min", trunk_conf, 0.5, 1.0)
     if getattr(a, "replay_fps", None) is not None:
         need("--replay-fps", a.replay_fps, 1.0, 240.0)
+    if getattr(a, "unresolved_bottom", None) is not None:
+        need("--unresolved-bottom", a.unresolved_bottom, 0.0, 1.0)
 
 
 def _unpack_pose_person(p):
@@ -165,7 +167,7 @@ class Pursuit(object):
     """The pure decision logic (no hardware): feed it the tracked boxes of each frame, get (v, w) and a log row. Testable with fakes."""
 
     def __init__(self, controller, model, ground_point, undistort_points, size, lock_range_m=3.5, lost_stop_s=OBS_STALE_S, lost_end_s=5.0, feet_row_offset_px=0.0, integrate=True, trunk_fn=None,
-                 lunge_detector=None, state_machine=None, evasion=None):
+                 lunge_detector=None, state_machine=None, evasion=None, strike_lock=None):
         self.trunk_fn = trunk_fn                   # callable(kxy, kconf) -> (forward_m, left_m) or None; None = foot-row range only
         self._trunk_hist = {}                      # track id -> recent (forward, left) from the trunk length
         self.integrate = integrate                 # False in dry-run and replay: no command reaches the robot, so the dead-reckoned pose must not move
@@ -175,6 +177,7 @@ class Pursuit(object):
         self.lunge_detector = lunge_detector
         self.sm = state_machine
         self.evasion = evasion
+        self._strike_lock = strike_lock if strike_lock is not None else threading.RLock()
         self._sm_evade_w = self.sm.cfg.evade_w if self.sm is not None else 0.8
         self.target_id = None
         self.pose = [0.0, 0.0, 0.0]               # dead reckoning from the commands: the hold detector needs the robot's own motion
@@ -238,7 +241,7 @@ class Pursuit(object):
         """tracks: [(track_id, (x1, y1, x2, y2))] of this frame in raw pixels; people: [(box, keypoints_xy, keypoints_conf)] from the pose model;
         obstacles: obstacle_input(...) of this frame, or None (no obstacle detector). -> (v, w)."""
         self._advance(t)
-        ev_now = float(ev_clock) if ev_clock is not None else time.time()
+        ev_now = float(ev_clock) if ev_clock is not None else time.perf_counter()
         sm_t = max(self.sm.t, float(t)) if self.sm is not None else float(t)
         if self.sm is not None:
             self.sm.tick(sm_t)
@@ -306,82 +309,83 @@ class Pursuit(object):
                 side = ("left" if obs_bearing_opt > 0.0 else ("right" if obs_bearing_opt < 0.0 else None)) if obs_bearing_opt is not None else None
                 strike_data = {"obstacle_side": side} if side is not None else None
                 sm_res = None
-                if self.evasion is not None:
-                    ev_now = float(ev_clock) if ev_clock is not None else time.time()
-                    accepted = self.evasion.trigger(ev_now, obs_bearing_opt)
-                    if self.sm is not None:
-                        if accepted:
-                            if self.sm.state.value == "EVADE":
-                                self.sm.handle_event("EVADE_COMPLETE", t=sm_t)
-                            if self.sm.in_evade_cooldown(sm_t):
-                                self.sm.last_evade_end_t = sm_t - self.sm.cfg.evade_cooldown_s
-                            if self.sm.state.value == "SEARCH":
-                                self.sm.handle_event("TARGET_FOUND", {"target_id": self.target_id}, t=sm_t)
-                            sm_res = self.sm.handle_event("STRIKE", strike_data, t=sm_t)
-                            if not sm_res.ignored and abs(sm_res.command.w) > 1e-3:
-                                self._sm_evade_w = sm_res.command.w
-                        elif self.sm.state.value == "EVADE" or self.sm.in_evade_cooldown(sm_t):
-                            sm_res = self.sm.handle_event("STRIKE", strike_data, t=sm_t)
-                elif self.sm is not None:
-                    if self.sm.state.value == "SEARCH":
-                        self.sm.handle_event("TARGET_FOUND", {"target_id": self.target_id}, t=sm_t)
-                    sm_res = self.sm.handle_event("STRIKE", strike_data, t=sm_t)
-                    accepted = bool(not sm_res.ignored and sm_res.state.value == "EVADE")
-                    if accepted and abs(sm_res.command.w) > 1e-3:
-                        self._sm_evade_w = sm_res.command.w
-                else:
-                    accepted = False
-                t_cmd_ready_wall = time.time()
-                t_cmd_ready_perf = time.perf_counter()
-                if accepted:
-                    self.ctl.reset()
-                    strike_triggered = True
-                if self.evasion is not None:
-                    cmd_ev = self.evasion.step(ev_now) if accepted else None
-                elif accepted and sm_res is not None:
-                    cmd_ev = (sm_res.command.v, sm_res.command.w)
-                else:
-                    cmd_ev = None
                 meta = frame_meta or {}
-                rec = {
-                    "source": "detector",
-                    "accepted": bool(accepted),
-                    "epoch": int(epoch),
-                    "seq": seq,
-                    "track_id": tid_key,
-                    "t_run_s": round(float(t), 4),
-                    "t_cap": None if t_cap is None else round(float(t_cap), 6),
-                    "t_rx_perf": None if meta.get("t_rx_perf") is None else round(float(meta["t_rx_perf"]), 6),
-                    "t_decode_perf": None if meta.get("t_decode_perf") is None else round(float(meta["t_decode_perf"]), 6),
-                    "t_perceive_in_wall": None if meta.get("t_perceive_in_wall") is None else round(float(meta["t_perceive_in_wall"]), 6),
-                    "t_perceive_in_perf": None if meta.get("t_perceive_in_perf") is None else round(float(meta["t_perceive_in_perf"]), 6),
-                    "t_det_in_wall": round(t_det_in_wall, 6),
-                    "t_det_in_perf": round(t_det_in_perf, 6),
-                    "t_det_out_wall": round(t_det_out_wall, 6),
-                    "t_det_out_perf": round(t_det_out_perf, 6),
-                    "t_cmd_ready_wall": round(t_cmd_ready_wall, 6),
-                    "t_cmd_ready_perf": round(t_cmd_ready_perf, 6),
-                    "t_cmd_sent_wall": None,
-                    "t_cmd_sent_perf": None,
-                    "sent_wire": False,
-                    "det_in_to_ready_ms": round((t_cmd_ready_perf - t_det_in_perf) * 1000.0, 3),
-                    "det_in_to_cmd_ms": None,
-                    "perceive_to_cmd_ms": None,
-                    "rx_to_cmd_ms": None,
-                    "capture_to_cmd_ms": None,
-                    "capture_to_cmd_upper_ms": None,
-                    "area_growth": round(float(lunge_res.area_growth), 4),
-                    "interval_s": None if lunge_res.interval_s is None else round(float(lunge_res.interval_s), 4),
-                    "ankle_rise_fraction": round(float(lunge_res.ankle_rise_fraction), 4),
-                    "reason": lunge_res.reason,
-                    "obstacle_side": side,
-                    "cmd_v": None if cmd_ev is None else round(float(cmd_ev[0]), 3),
-                    "cmd_w": None if cmd_ev is None else round(float(cmd_ev[1]), 3),
-                    "play": sm_res.command.play if (accepted and sm_res is not None and sm_res.command) else None,
-                }
-                self.strike_events.append(rec)
-                if accepted and on_strike_accepted is not None:
-                    on_strike_accepted(rec, sm_res)
+                with self._strike_lock:
+                    if self.evasion is not None:
+                        ev_now = float(ev_clock) if ev_clock is not None else time.perf_counter()
+                        accepted = self.evasion.trigger(ev_now, obs_bearing_opt)
+                        if self.sm is not None:
+                            if accepted:
+                                if self.sm.state.value == "EVADE":
+                                    self.sm.handle_event("EVADE_COMPLETE", t=sm_t)
+                                if self.sm.in_evade_cooldown(sm_t):
+                                    self.sm.last_evade_end_t = sm_t - self.sm.cfg.evade_cooldown_s
+                                if self.sm.state.value == "SEARCH":
+                                    self.sm.handle_event("TARGET_FOUND", {"target_id": self.target_id}, t=sm_t)
+                                sm_res = self.sm.handle_event("STRIKE", strike_data, t=sm_t)
+                                if not sm_res.ignored and abs(sm_res.command.w) > 1e-3:
+                                    self._sm_evade_w = sm_res.command.w
+                            elif self.sm.state.value == "EVADE" or self.sm.in_evade_cooldown(sm_t):
+                                sm_res = self.sm.handle_event("STRIKE", strike_data, t=sm_t)
+                    elif self.sm is not None:
+                        if self.sm.state.value == "SEARCH":
+                            self.sm.handle_event("TARGET_FOUND", {"target_id": self.target_id}, t=sm_t)
+                        sm_res = self.sm.handle_event("STRIKE", strike_data, t=sm_t)
+                        accepted = bool(not sm_res.ignored and sm_res.state.value == "EVADE")
+                        if accepted and abs(sm_res.command.w) > 1e-3:
+                            self._sm_evade_w = sm_res.command.w
+                    else:
+                        accepted = False
+                    t_cmd_ready_wall = time.time()
+                    t_cmd_ready_perf = time.perf_counter()
+                    if accepted:
+                        self.ctl.reset()
+                        strike_triggered = True
+                    if self.evasion is not None:
+                        cmd_ev = self.evasion.step(ev_now) if accepted else None
+                    elif accepted and sm_res is not None:
+                        cmd_ev = (sm_res.command.v, sm_res.command.w)
+                    else:
+                        cmd_ev = None
+                    rec = {
+                        "source": "detector",
+                        "accepted": bool(accepted),
+                        "epoch": int(epoch),
+                        "seq": seq,
+                        "track_id": tid_key,
+                        "t_run_s": round(float(t), 4),
+                        "t_cap": None if t_cap is None else round(float(t_cap), 6),
+                        "t_rx_perf": None if meta.get("t_rx_perf") is None else round(float(meta["t_rx_perf"]), 6),
+                        "t_decode_perf": None if meta.get("t_decode_perf") is None else round(float(meta["t_decode_perf"]), 6),
+                        "t_perceive_in_wall": None if meta.get("t_perceive_in_wall") is None else round(float(meta["t_perceive_in_wall"]), 6),
+                        "t_perceive_in_perf": None if meta.get("t_perceive_in_perf") is None else round(float(meta["t_perceive_in_perf"]), 6),
+                        "t_det_in_wall": round(t_det_in_wall, 6),
+                        "t_det_in_perf": round(t_det_in_perf, 6),
+                        "t_det_out_wall": round(t_det_out_wall, 6),
+                        "t_det_out_perf": round(t_det_out_perf, 6),
+                        "t_cmd_ready_wall": round(t_cmd_ready_wall, 6),
+                        "t_cmd_ready_perf": round(t_cmd_ready_perf, 6),
+                        "t_cmd_sent_wall": None,
+                        "t_cmd_sent_perf": None,
+                        "sent_wire": False,
+                        "det_in_to_ready_ms": round((t_cmd_ready_perf - t_det_in_perf) * 1000.0, 3),
+                        "det_in_to_cmd_ms": None,
+                        "perceive_to_cmd_ms": None,
+                        "rx_to_cmd_ms": None,
+                        "capture_to_cmd_ms": None,
+                        "capture_to_cmd_upper_ms": None,
+                        "area_growth": round(float(lunge_res.area_growth), 4),
+                        "interval_s": None if lunge_res.interval_s is None else round(float(lunge_res.interval_s), 4),
+                        "ankle_rise_fraction": round(float(lunge_res.ankle_rise_fraction), 4),
+                        "reason": lunge_res.reason,
+                        "obstacle_side": side,
+                        "cmd_v": None if cmd_ev is None else round(float(cmd_ev[0]), 3),
+                        "cmd_w": None if cmd_ev is None else round(float(cmd_ev[1]), 3),
+                        "play": sm_res.command.play if (accepted and sm_res is not None and sm_res.command) else None,
+                    }
+                    self.strike_events.append(rec)
+                    if accepted and on_strike_accepted is not None:
+                        on_strike_accepted(rec, sm_res)
 
         ev_cmd = None
         if self.evasion is not None:
@@ -543,7 +547,14 @@ def make_perception(device_cfg=None):
 
     def run(frame):
         h, w = frame.shape[:2]
-        rows = [[max(0.0, d.xyxy[0]), max(0.0, d.xyxy[1]), min(float(w), d.xyxy[2]), min(float(h), d.xyxy[3]), d.confidence, 0] for d in detector(frame) if d.class_id == 0]
+        rows = []
+        for d in detector(frame):
+            if d.class_id != 0 or not math.isfinite(d.confidence):
+                continue
+            x1, y1 = max(0.0, float(d.xyxy[0])), max(0.0, float(d.xyxy[1]))
+            x2, y2 = min(float(w), float(d.xyxy[2])), min(float(h), float(d.xyxy[3]))
+            if math.isfinite(x1) and math.isfinite(y1) and math.isfinite(x2) and math.isfinite(y2) and x2 > x1 and y2 > y1:
+                rows.append([x1, y1, x2, y2, float(d.confidence), 0])
         out = backend.update(rows, frame.shape[:2])
         return [(int(r[4]), tuple(float(v) for v in r[:4])) for r in out]
     return run
@@ -616,8 +627,9 @@ def main():
             audio_player = AudioPromptPlayer(sender=None if a.dry_run else LocalSpeaker())
         print("strike evasion override ON (auto_strike=%s, key e = inject a STRIKE): v=%s w=+-%s for %.2f s, cooldown %.1f s"
               % (lunge_detector is not None, evasion.v, evasion.w, evasion.duration_s, evasion.cooldown_s), flush=True)
+    strike_lock = threading.RLock()
     pursuit = Pursuit(ctl, model, ground_point, geom.undistort_points, geom.size, a.lock_range, lost_end_s=a.lost_end_s, feet_row_offset_px=feet_off,
-                      integrate=not a.dry_run, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion)
+                      integrate=not a.dry_run, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock)
     pursuit.search_w = 0.5 if a.search else 0.0
     tower_ta = tower_obj = look = None
     tower_state = {"pending": False}
@@ -647,10 +659,10 @@ def main():
 
     cmd, end, done = {"v": 0.0, "w": 0.0, "t": 0.0}, {"reason": None}, threading.Event()
     strike_wakeup = threading.Event()
-    strike_lock = threading.Lock()
     pending_wire = {"rec": None}
     clock_est = None
-    link = {"t": time.time()}
+    link = {"t": time.perf_counter()}
+    last_proc_t = [None]
     saved, volts0, volts1 = [], None, None
     rx = ssh = None
 
@@ -668,7 +680,10 @@ def main():
               % (rec["track_id"], rec["area_growth"], rec["interval_s"], rec["cmd_v"], rec["cmd_w"]), flush=True)
 
     def process(frame, t, *, t_cap=None, seq=None, epoch=0, t_rx_perf=None, t_decode_perf=None, ev_clock=None):
-        t0 = time.time()
+        if last_proc_t[0] is not None and t <= last_proc_t[0]:
+            t = last_proc_t[0] + 1e-6
+        last_proc_t[0] = t
+        t0_wall = time.time()
         t0_perf = time.perf_counter()
         tracks = perceive(frame)
         obstacles = None if a.no_obstacles else obstacle_input(detect_obstacles(frame, t, mode="pursuit"), detect_obstacles.geometry.size, a.unresolved_bottom)
@@ -678,11 +693,11 @@ def main():
             out = tower_ta.step(t, (tw[1], tw[2]) if tw else None, None if obstacles is None else obstacles[0])
             if out is not None:
                 v, w = out[0], out[1]
-                if time.time() - t0 > MAX_PROCESS_S:
+                if time.perf_counter() - t0_perf > MAX_PROCESS_S:
                     v = w = 0.0
                     tower_ta.cmd = (0.0, 0.0)                                  # the manoeuvre must not count wire time of a command that was not sent
                 pursuit.avoid_step(t, v, w, out[2])
-                cmd.update(v=v, w=w, t=time.time())
+                cmd.update(v=v, w=w, t=time.perf_counter())
                 tower_state["pending"] = True
                 return
             if tower_state["pending"]:                                         # the manoeuvre ended (done or aborted): pursue again from this frame
@@ -691,7 +706,7 @@ def main():
         fmeta = {
             "t_rx_perf": t_rx_perf,
             "t_decode_perf": t_decode_perf,
-            "t_perceive_in_wall": t0,
+            "t_perceive_in_wall": t0_wall,
             "t_perceive_in_perf": t0_perf,
         }
         v, w = pursuit.update(
@@ -699,15 +714,15 @@ def main():
             t_cap=t_cap, epoch=epoch, seq=seq, frame_meta=fmeta, ev_clock=ev_clock,
             on_strike_accepted=on_strike_accepted,
         )
-        ev_running = evasion is not None and evasion.active(ev_clock if ev_clock is not None else time.time())
-        if time.time() - t0 > MAX_PROCESS_S and not ev_running:  # a slow frame is an old view of the world: never drive on it
+        ev_running = evasion is not None and evasion.active(ev_clock if ev_clock is not None else time.perf_counter())
+        if time.perf_counter() - t0_perf > MAX_PROCESS_S and not ev_running:  # a slow frame is an old view of the world: never drive on it
             v, w = 0.0, 0.0
             pursuit.override_command(v, w)                      # the pose and the log say what was really sent
-        cmd.update(v=v, w=w, t=time.time())
+        cmd.update(v=v, w=w, t=time.perf_counter())
         if pursuit.end_reason and end["reason"] is None:
             end["reason"] = pursuit.end_reason
 
-    t_wall = time.time()
+    t_run0 = time.perf_counter()
     written = {"done": False}
 
     def _evasion_summary(strikes_snapshot):
@@ -754,7 +769,7 @@ def main():
         with strike_lock:
             strikes_snapshot = [dict(s) for s in pursuit.strike_events]
         summary = dict(pursuit.summary(), label=a.label, dry_run=a.dry_run, replay=a.replay, end_reason=end["reason"], camera_pose_file=a.camera_pose, pitch_down_deg=round(math.degrees(geom.pitch), 2),
-                       feet_row_offset_px=pursuit.feet_row_offset_px, range_source=a.range_source, trunk_length_m=trunk_m, trunk_conf_min=trunk_conf, trunk_frames=sum(1 for r in pursuit.rows if r.get("range_src") == "trunk"), config=effective_config, battery_v_start=volts0, battery_v_end=volts1, seconds=round(time.time() - t_wall, 1), date=time.strftime("%Y-%m-%d %H:%M"), obstacle_avoidance=not a.no_obstacles, floor=a.floor,
+                       feet_row_offset_px=pursuit.feet_row_offset_px, range_source=a.range_source, trunk_length_m=trunk_m, trunk_conf_min=trunk_conf, trunk_frames=sum(1 for r in pursuit.rows if r.get("range_src") == "trunk"), config=effective_config, battery_v_start=volts0, battery_v_end=volts1, seconds=round(time.perf_counter() - t_run0, 1), date=time.strftime("%Y-%m-%d %H:%M"), obstacle_avoidance=not a.no_obstacles, floor=a.floor,
                        tower_avoid=None if tower_ta is None else dict(count=tower_ta.count, aborted=tower_ta.aborted, events=tower_ta.events, config=dataclasses.asdict(tower_ta.cfg)),
                        evasion=_evasion_summary(strikes_snapshot))
         run_dir = save_run(a.out, a.label, pursuit.rows, summary, saved, strikes=strikes_snapshot if evasion is not None else None)
@@ -768,7 +783,7 @@ def main():
             raw_lines = [ln for ln in meta_path.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]
             if not raw_lines:
                 raise SystemExit("no metadata rows in %s" % meta_path)
-            t0_local, prev_seq, prev_t_cap, epoch, n_ok = None, None, None, 0, 0
+            t0_local, t0_cap, prev_seq, prev_t_cap, epoch, n_ok = None, None, None, None, 0, 0
             for idx, ln in enumerate(raw_lines):
                 meta = json.loads(ln)
                 rel = meta.get("file", "")
@@ -787,6 +802,7 @@ def main():
                     t_loc_raw = None
                 if (prev_seq is not None and seq is not None and seq < prev_seq) or (prev_t_cap is not None and t_cap is not None and t_cap < prev_t_cap):
                     epoch += 1
+                    pursuit.ctl.reset()
                 if seq is not None:
                     prev_seq = seq
                 if t_cap is not None:
@@ -796,11 +812,14 @@ def main():
                         t0_local = float(t_loc_raw)
                     t_rel = float(t_loc_raw) - t0_local
                 elif t_cap is not None:
-                    if t0_local is None:
-                        t0_local = float(t_cap)
-                    t_rel = float(t_cap) - t0_local
+                    if t0_cap is None:
+                        t0_cap = float(t_cap)
+                    base_off = (last_proc_t[0] + 1.0 / a.replay_fps) if (last_proc_t[0] is not None and t0_cap == float(t_cap)) else 0.0
+                    t_rel = base_off + (float(t_cap) - t0_cap)
                 else:
-                    t_rel = idx / a.replay_fps
+                    t_rel = (last_proc_t[0] + 1.0 / a.replay_fps) if last_proc_t[0] is not None else (idx / a.replay_fps)
+                if last_proc_t[0] is not None and t_rel <= last_proc_t[0]:
+                    t_rel = last_proc_t[0] + 1e-3
                 process(img, t_rel, t_cap=t_cap, seq=seq, epoch=epoch, ev_clock=t_rel)
                 n_ok += 1
             if n_ok == 0:
@@ -878,11 +897,15 @@ def main():
                 while not done.is_set():
                     strike_wakeup.clear()
                     if s is not None:
-                        now_s = time.time()
-                        ov = evasion.step(now_s) if (evasion is not None and end["reason"] is None) else None   # the strike pulse outranks pursuit, hold and the obstacle override; the robot cap and the e-stop still apply
-                        if ov is not None:
-                            with strike_lock:
+                        now_s = time.perf_counter()
+                        with strike_lock:
+                            ov = evasion.step(now_s) if (evasion is not None and end["reason"] is None) else None   # the strike pulse outranks pursuit, hold and the obstacle override; the robot cap and the e-stop still apply
+                            if ov is None:
+                                pending_wire["rec"] = None
+                                pend = None
+                            else:
                                 pend = pending_wire["rec"]
+                        if ov is not None:
                             if pend is not None:
                                 sent_ok = getattr(s, "send_urgent", s.send)(*ov)
                                 if sent_ok is not False:
@@ -918,111 +941,150 @@ def main():
         for th in threads:
             th.daemon = True
             th.start()
-        t_wall = time.time()
+        t_run0 = time.perf_counter()
+        link["t"] = t_run0
         live_prev_seq, live_prev_t_cap, live_epoch = None, None, 0
+        posix_tty_old = None
+        posix_fd = None
+        if os.name != "nt":
+            try:
+                if sys.stdin is not None and sys.stdin.isatty():
+                    import termios
+                    import tty
+                    posix_fd = sys.stdin.fileno()
+                    posix_tty_old = termios.tcgetattr(posix_fd)
+                    tty.setcbreak(posix_fd)
+            except Exception:
+                posix_tty_old = posix_fd = None
+
+        def _poll_operator_key():
+            try:
+                import msvcrt
+                if msvcrt.kbhit():
+                    ch = msvcrt.getwch()
+                    if ch in ("\x00", "\xe0"):
+                        msvcrt.getwch()
+                        return None
+                    return ch.lower()
+                return None
+            except ImportError:
+                pass
+            if posix_fd is not None:
+                import select
+                rdy, _, _ = select.select([posix_fd], [], [], 0.0)
+                if rdy:
+                    raw = os.read(posix_fd, 16)
+                    if not raw or raw.startswith(b"\x1b"):
+                        return None
+                    return raw[:1].decode("utf-8", errors="ignore").lower() or None
+            return None
+
         try:
             while end["reason"] is None:
                 f = rx.read(timeout=0.5)
-                now = time.time()
+                now_mono = time.perf_counter()
                 if f is None:
-                    if now - link["t"] > LINK_STALE_S:
-                        cmd.update(v=0.0, w=0.0, t=now)                  # no video: stop at once
-                    if now - link["t"] > 3.0:
+                    if now_mono - link["t"] > LINK_STALE_S:
+                        cmd.update(v=0.0, w=0.0, t=now_mono)                  # no video: stop at once
+                    if now_mono - link["t"] > 3.0:
                         end["reason"] = "no robot frame for 3 s"
                     continue
-                link["t"] = now
+                link["t"] = now_mono
                 f_seq = getattr(f, "seq", None)
                 f_t_cap = getattr(f, "t_cap", None)
                 f_t_rx = getattr(f, "t_rx", None)
                 f_t_decode = getattr(f, "t_decode", None)
                 if (live_prev_seq is not None and f_seq is not None and f_seq < live_prev_seq) or (live_prev_t_cap is not None and f_t_cap is not None and f_t_cap < live_prev_t_cap):
                     live_epoch += 1
+                    pursuit.ctl.reset()
                 if f_seq is not None:
                     live_prev_seq = f_seq
                 if f_t_cap is not None:
                     live_prev_t_cap = f_t_cap
-                process(f.frame_bgr, now - t_wall, t_cap=f_t_cap, seq=f_seq, epoch=live_epoch, t_rx_perf=f_t_rx, t_decode_perf=f_t_decode)
+                t_rel = now_mono - t_run0
+                process(f.frame_bgr, t_rel, t_cap=f_t_cap, seq=f_seq, epoch=live_epoch, t_rx_perf=f_t_rx, t_decode_perf=f_t_decode)
                 if a.save_frames:
                     ok_, jpg = cv2.imencode(".jpg", f.frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, 80])
                     if ok_:
-                        saved.append((now - t_wall, jpg.tobytes()))
-                if now - t_wall > a.seconds:
+                        saved.append((t_rel, jpg.tobytes()))
+                if now_mono - t_run0 > a.seconds:
                     end["reason"] = "time limit"
-                try:
-                    import msvcrt
-                    if msvcrt.kbhit():
-                        key = msvcrt.getwch().lower()
-                        if key == "q":
-                            end["reason"] = "operator pressed q"
-                        elif key == "e" and evasion is not None:
-                            t_key_wall, t_key_perf = time.time(), time.perf_counter()
-                            ok_ev = evasion.trigger(t_key_wall, last_bearing["v"])
-                            side_man = ("left" if last_bearing["v"] > 0.0 else ("right" if last_bearing["v"] < 0.0 else None)) if last_bearing["v"] is not None else None
-                            sm_res_man = None
-                            if sm is not None and ok_ev:
-                                sm_t_man = max(sm.t, t_key_wall - t_wall)
-                                if sm.state.value == "EVADE":
-                                    sm.handle_event("EVADE_COMPLETE", t=sm_t_man)
-                                if sm.in_evade_cooldown(sm_t_man):
-                                    sm.last_evade_end_t = sm_t_man - sm.cfg.evade_cooldown_s
-                                sm_res_man = sm.handle_event("STRIKE", {"obstacle_side": side_man} if side_man else None, t=sm_t_man)
-                            ev_step = evasion.step(t_key_wall) if ok_ev else None
-                            man_rec = {
-                                "source": "manual_key",
-                                "accepted": bool(ok_ev),
-                                "epoch": live_epoch,
-                                "seq": live_prev_seq,
-                                "track_id": pursuit.target_id,
-                                "t_run_s": round(t_key_wall - t_wall, 4),
-                                "t_cap": None,
-                                "t_rx_perf": None,
-                                "t_decode_perf": None,
-                                "t_perceive_in_wall": None,
-                                "t_perceive_in_perf": None,
-                                "t_det_in_wall": round(t_key_wall, 6),
-                                "t_det_in_perf": round(t_key_perf, 6),
-                                "t_det_out_wall": round(t_key_wall, 6),
-                                "t_det_out_perf": round(t_key_perf, 6),
-                                "t_cmd_ready_wall": round(t_key_wall, 6),
-                                "t_cmd_ready_perf": round(t_key_perf, 6),
-                                "t_cmd_sent_wall": None,
-                                "t_cmd_sent_perf": None,
-                                "sent_wire": False,
-                                "det_in_to_ready_ms": 0.0,
-                                "det_in_to_cmd_ms": None,
-                                "perceive_to_cmd_ms": None,
-                                "rx_to_cmd_ms": None,
-                                "capture_to_cmd_ms": None,
-                                "capture_to_cmd_upper_ms": None,
-                                "area_growth": 0.0,
-                                "interval_s": None,
-                                "ankle_rise_fraction": 0.0,
-                                "reason": "manual_key",
-                                "obstacle_side": side_man,
-                                "cmd_v": None if ev_step is None else round(float(ev_step[0]), 3),
-                                "cmd_w": None if ev_step is None else round(float(ev_step[1]), 3),
-                                "play": sm_res_man.command.play if (ok_ev and sm_res_man is not None and sm_res_man.command) else None,
-                            }
-                            with strike_lock:
-                                pursuit.strike_events.append(man_rec)
-                                if ok_ev:
-                                    pending_wire["rec"] = man_rec
-                            if ok_ev:
-                                strike_wakeup.set()
-                                if audio_player is not None:
-                                    try:
-                                        audio_player.play("alarm")
-                                    except Exception:
-                                        pass
-                            print("STRIKE injected: %s" % ("evading" if ok_ev else "ignored (pulse or cooldown)"), flush=True)
-                except ImportError:
-                    pass
+                key = _poll_operator_key()
+                if key == "q":
+                    end["reason"] = "operator pressed q"
+                elif key == "e" and evasion is not None:
+                    t_key_wall, t_key_perf = time.time(), time.perf_counter()
+                    side_man = ("left" if last_bearing["v"] > 0.0 else ("right" if last_bearing["v"] < 0.0 else None)) if last_bearing["v"] is not None else None
+                    with strike_lock:
+                        ok_ev = evasion.trigger(t_key_perf, last_bearing["v"])
+                        sm_res_man = None
+                        if sm is not None and ok_ev:
+                            sm_t_man = max(sm.t, t_key_perf - t_run0)
+                            if sm.state.value == "EVADE":
+                                sm.handle_event("EVADE_COMPLETE", t=sm_t_man)
+                            if sm.in_evade_cooldown(sm_t_man):
+                                sm.last_evade_end_t = sm_t_man - sm.cfg.evade_cooldown_s
+                            sm_res_man = sm.handle_event("STRIKE", {"obstacle_side": side_man} if side_man else None, t=sm_t_man)
+                        ev_step = evasion.step(t_key_perf) if ok_ev else None
+                        man_rec = {
+                            "source": "manual_key",
+                            "accepted": bool(ok_ev),
+                            "epoch": live_epoch,
+                            "seq": live_prev_seq,
+                            "track_id": pursuit.target_id,
+                            "t_run_s": round(t_key_perf - t_run0, 4),
+                            "t_cap": None,
+                            "t_rx_perf": None,
+                            "t_decode_perf": None,
+                            "t_perceive_in_wall": None,
+                            "t_perceive_in_perf": None,
+                            "t_det_in_wall": round(t_key_wall, 6),
+                            "t_det_in_perf": round(t_key_perf, 6),
+                            "t_det_out_wall": round(t_key_wall, 6),
+                            "t_det_out_perf": round(t_key_perf, 6),
+                            "t_cmd_ready_wall": round(t_key_wall, 6),
+                            "t_cmd_ready_perf": round(t_key_perf, 6),
+                            "t_cmd_sent_wall": None,
+                            "t_cmd_sent_perf": None,
+                            "sent_wire": False,
+                            "det_in_to_ready_ms": 0.0,
+                            "det_in_to_cmd_ms": None,
+                            "perceive_to_cmd_ms": None,
+                            "rx_to_cmd_ms": None,
+                            "capture_to_cmd_ms": None,
+                            "capture_to_cmd_upper_ms": None,
+                            "area_growth": 0.0,
+                            "interval_s": None,
+                            "ankle_rise_fraction": 0.0,
+                            "reason": "manual_key",
+                            "obstacle_side": side_man,
+                            "cmd_v": None if ev_step is None else round(float(ev_step[0]), 3),
+                            "cmd_w": None if ev_step is None else round(float(ev_step[1]), 3),
+                            "play": sm_res_man.command.play if (ok_ev and sm_res_man is not None and sm_res_man.command) else None,
+                        }
+                        pursuit.strike_events.append(man_rec)
+                        if ok_ev:
+                            pending_wire["rec"] = man_rec
+                    if ok_ev:
+                        strike_wakeup.set()
+                        if audio_player is not None:
+                            try:
+                                audio_player.play("alarm")
+                            except Exception:
+                                pass
+                    print("STRIKE injected: %s" % ("evading" if ok_ev else "ignored (pulse or cooldown)"), flush=True)
         except BaseException as e:                                            # inference error, Ctrl+C, ...: keep the reason in the evidence
             if end["reason"] is None:
                 end["reason"] = "error: %s: %s" % (type(e).__name__, e)
             raise
         finally:
-            cmd.update(v=0.0, w=0.0, t=time.time())
+            if posix_tty_old is not None and posix_fd is not None:
+                try:
+                    import termios
+                    termios.tcsetattr(posix_fd, termios.TCSADRAIN, posix_tty_old)
+                except Exception:
+                    pass
+            cmd.update(v=0.0, w=0.0, t=time.perf_counter())
             time.sleep(0.4)
             done.set()
             strike_wakeup.set()

@@ -496,3 +496,95 @@ def test_pursuit_ankle_rise_pose_cue_triggers_evade_when_enabled():
     assert ev.count == 1
     assert (v_ev, w_ev) == (-1.0, 0.8)
     assert p.strike_events[-1]["reason"] == "ankle_rise"
+
+
+@pytest.mark.loopback
+def test_udp_sender_blocking_io_error_on_stop_allows_immediate_retry(monkeypatch, tmp_path):
+    """Regression test: if send(0, 0) hits BlockingIOError, an immediate retry 5 ms later must NOT be rate-limited."""
+    rx_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    rx_sock.bind(("127.0.0.1", 0))
+    rx_sock.settimeout(0.5)
+    port = rx_sock.getsockname()[1]
+    key_file = tmp_path / "control.key"
+    key_bytes = b"0123456789abcdef0123456789abcdef"
+    key_file.write_bytes(key_bytes)
+    now = [10.0]
+    fail_next = [False]
+    try:
+        with UDPSender("127.0.0.1", port, 30.0, clock=lambda: now[0], key_path=key_file) as tx:
+            real_sock = tx._socket
+
+            class FlakySock:
+                def sendto(self, data, addr):
+                    if fail_next[0]:
+                        fail_next[0] = False
+                        raise BlockingIOError("tx buffer full")
+                    return real_sock.sendto(data, addr)
+
+                def close(self):
+                    return real_sock.close()
+
+            tx._socket = FlakySock()
+            assert tx.send(0.5, 0.0) is True
+            now[0] = 10.004
+            fail_next[0] = True
+            assert tx.send(0.0, 0.0) is False  # dropped by kernel buffer
+            now[0] = 10.008
+            assert tx.send(0.0, 0.0) is True   # immediate retry succeeds!
+        pkts = [decode_control(rx_sock.recv(256), key_bytes) for _ in range(2)]
+        assert [(round(p["v"], 2), round(p["w"], 2)) for p in pkts] == [(0.5, 0.0), (0.0, 0.0)]
+    finally:
+        rx_sock.close()
+
+
+@pytest.mark.replay
+def test_replay_handles_duplicate_timestamps_missing_t_local_and_epoch_reset(monkeypatch, tmp_path):
+    """Regression test: duplicate t_local, missing t_local fallback to t_cap, and epoch resets never crash replay."""
+    rec_dir = tmp_path / "rec_edge"
+    out_dir = tmp_path / "out_edge"
+    jb_dir = rec_dir / "jetbot"
+    jb_dir.mkdir(parents=True)
+    boxes = [[(1, person_box_at_range(2.0))] for _ in range(5)]
+    metas = [
+        {"seq": 0, "t_cap": 500.00, "t_local": 1_700_000_000.00, "file": "000000.jpg"},
+        {"seq": 1, "t_cap": 500.05, "t_local": 1_700_000_000.00, "file": "000001.jpg"},  # duplicate t_local
+        {"seq": 2, "t_cap": 500.10, "t_local": None, "file": "000002.jpg"},              # missing t_local -> t_cap fallback
+        {"seq": 0, "t_cap": 1.00, "t_local": 1_700_000_000.20, "file": "000003.jpg"},    # publisher restart (epoch -> 1)
+        {"seq": 1, "t_cap": 1.05, "t_local": 1_700_000_000.25, "file": "000004.jpg"},
+    ]
+    for i, m in enumerate(metas):
+        ok, jpg = cv2.imencode(".jpg", _encode_seq_frame(i), [cv2.IMWRITE_JPEG_QUALITY, 95])
+        assert ok
+        (jb_dir / m["file"]).write_bytes(jpg.tobytes())
+    (rec_dir / "jetbot_meta.jsonl").write_text("\n".join(json.dumps(m) for m in metas) + "\n", encoding="utf-8")
+
+    class EmptyObs:
+        geometry = FakeGeom()
+
+        @classmethod
+        def from_config(cls, **kw):
+            return cls()
+
+        def __call__(self, frame, t, mode="pursuit"):
+            return ObstacleResult(t, (), 0.0, None)
+
+    monkeypatch.setattr(pl, "make_perception", lambda device_cfg=None: (lambda frame: boxes[_decode_seq_frame(frame)]))
+    monkeypatch.setattr("sentry.perception.camera.CameraGeometry.from_files", FakeGeom.from_files)
+    monkeypatch.setattr("sentry.perception.obstacle.ObstacleDetector.from_config", EmptyObs.from_config)
+    monkeypatch.setattr(
+        sys, "argv",
+        ["pursue_live", "--label", "edge", "--camera-pose", "pose.json", "--replay", str(rec_dir), "--evade", "--out", str(out_dir)],
+    )
+    pl.main()
+    rows = list(csv.DictReader((out_dir / "edge_1" / "log.csv").open()))
+    assert len(rows) == 5
+
+
+def test_unresolved_bottom_nan_is_rejected_before_live_start(monkeypatch, tmp_path):
+    monkeypatch.setattr("sentry.perception.camera.CameraGeometry.from_files", FakeGeom.from_files)
+    monkeypatch.setattr(
+        sys, "argv",
+        ["pursue_live", "--label", "bad", "--camera-pose", "pose.json", "--unresolved-bottom", "nan", "--out", str(tmp_path)],
+    )
+    with pytest.raises(SystemExit):
+        pl.main()
