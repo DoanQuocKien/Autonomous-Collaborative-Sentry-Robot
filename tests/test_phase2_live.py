@@ -76,6 +76,19 @@ def finish(monitor, image, start=.6):
     frames(monitor, image, [start, start + .2, start + .4])
 
 
+def test_optional_exit_hook_reuses_scheduled_tracker_without_another_camera_reader(setup):
+    monitor, rows, image = setup
+    calls, emitted = [], []
+    class Exits:
+        def update(self, result, size, seq, reconnects):
+            calls.append((size, seq))
+            return 'test-event' if len(calls) == 2 else None
+    monitor.exit_detector, monitor.on_target_exit = Exits(), emitted.append
+    frames(monitor, image, [0, .05, .2])
+    assert monitor.tracker.calls == 2 and len(calls) == 2
+    assert emitted == ['test-event'] and monitor.last_exit_event == 'test-event'
+
+
 def test_unknown_entry_handoff_once_and_real_decision_time(setup):
     monitor, rows, image = setup
     monitor.decision_clock = lambda: 1.1
