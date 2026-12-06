@@ -190,3 +190,38 @@ def test_pr142_regressions_unobserved_gaps_one_to_one_onsets_and_person_present_
     assert pres["person_present_duration_s"] < pres["duration_s"]
     assert pres["false_triggers_per_5min_person_present"] > pres["false_triggers_per_5min"]
 
+
+def test_audit_regressions_bbox_baseline_boundary_sm_cooldown_alignment_and_onset_debounce():
+    """Audit regressions for sentry/app/strike_eval.py:
+    1. BboxStrikeBaseline catches exact 0.10 s 20 Hz lunges at IEEE-754 boundaries (0.30 -> 0.40).
+    2. StrikeEvalConfig.evade_cooldown_s propagates to StateMachine & EvasionOverride without gating disagreements.
+    3. evaluate_onsets does not slide debounce window indefinitely across dense hits.
+    """
+    from sentry.app.strike_eval import BboxStrikeBaseline, StrikeEvalConfig
+
+    det = BboxStrikeBaseline(area_growth=0.40, window_s=0.10)
+    assert det(0.30, {"t": 0.30, "bbox": (280, 180, 360, 340)}) is False
+    assert det(0.40, {"t": 0.40, "bbox": (260, 140, 380, 380)}) is True  # 0.40 - 0.30 == 0.10000000000000003
+
+    # Non-multiple cadence (0.00 -> 0.42 -> 1.41): StateMachine and EvasionOverride agree (0 disagreements)
+    non_mult = [
+        {"t": 0.00, "strike": True},
+        {"t": 0.07, "strike": False},
+        {"t": 0.42, "strike": False},
+        {"t": 1.41, "strike": True},
+    ]
+    res_nm = evaluate_false_triggers(non_mult)
+    assert res_nm["gating_disagreements"] == 0 and res_nm["evade_entries"] == 2
+
+    # Custom long cooldown in StrikeEvalConfig suppresses second strike at t=2.0
+    res_cd = evaluate_false_triggers(
+        [{"t": 0.0, "strike": True}, {"t": 0.5, "strike": False}, {"t": 2.0, "strike": True}],
+        cfg=StrikeEvalConfig(evade_cooldown_s=5.0),
+    )
+    assert res_cd["evade_entries"] == 1 and res_cd["gating_disagreements"] == 0
+
+    # Dense strike stream every 0.25 s emits new trigger at t=0.50 (> 0.40 s evade_duration_s), matching onset at 0.50
+    dense = [{"t": round(i * 0.25, 2), "strike": True} for i in range(5)]
+    on_res = evaluate_onsets(dense, [0.0, 0.50])
+    assert on_res["matched_onsets"] == 2 and on_res["recall"] == 1.0
+

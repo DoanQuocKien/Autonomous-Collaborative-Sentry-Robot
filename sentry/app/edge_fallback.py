@@ -55,7 +55,9 @@ class EdgeFallbackController:
         edge_result: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Advance both edge tracking and laptop backup, returning a legal `(v, w)` decision."""
-        if not math.isfinite(dt) or dt < 0.0:
+        if isinstance(now, bool) or not isinstance(now, (int, float)) or not math.isfinite(now):
+            raise ValueError(f"now must be finite, got {now!r}")
+        if isinstance(dt, bool) or not isinstance(dt, (int, float)) or not math.isfinite(dt) or dt < 0.0:
             raise ValueError(f"dt must be finite and >= 0, got {dt!r}")
 
         if edge_result is not None:
@@ -71,6 +73,12 @@ class EdgeFallbackController:
             "reason": laptop_cmd.reason,
         }
         chosen = self.switch.select(now, laptop_result=laptop_dict)
+        if chosen["source"] == "edge" and not legal(
+            ExploreCommand(chosen["v"], chosen["w"], chosen["state"], chosen["reason"]),
+            self.explorer.s,
+        ):
+            self.switch.on_edge_error(now, reason="illegal_edge_command")
+            chosen = self.switch.select(now, laptop_result=laptop_dict)
         if not legal(ExploreCommand(chosen["v"], chosen["w"], chosen["state"], chosen["reason"]), self.explorer.s):
             chosen["v"] = 0.0
             chosen["w"] = 0.0

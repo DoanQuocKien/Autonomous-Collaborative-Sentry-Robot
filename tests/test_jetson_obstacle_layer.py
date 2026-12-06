@@ -284,3 +284,52 @@ def test_decode_raw_yolo_matches_stage_a_parity_class_aware_nms():
     out = layer.step_raw(raw[None], (0.5, 0, 40), t=1.0, dt=0.05)
     assert out["legal"] is True and out["blocked"] is True and out["state"] == "TURN"
 
+
+def test_audit_regressions_numpy_scalars_invalid_box_illegal_fallback_and_status_wire():
+    """Audit regressions for jetson/obstacle_layer.py & sentry/app/edge_fallback.py:
+    - np.float32 / np.int64 accepted, bool rejected.
+    - invalid_box does NOT trigger TURN via unresolved_bottom.
+    - stale slow edge packets (> timeout_s apart) never recover edge source.
+    - illegal dead-zone edge command triggers fallback to laptop Explorer instead of freezing.
+    - decode_edge_status rejects bool/NaN wire fields.
+    """
+    import ast
+    src = (ROOT / "jetson" / "obstacle_layer.py").read_text(encoding="utf-8")
+    ast.parse(src, feature_version=(3, 6))
+
+    cam = edge_obs.EdgeCameraModel.from_files(
+        str(ROOT / "calib" / "camera.json"),
+        str(ROOT / "calib" / "camera_pose_nowedge.json"),
+    )
+    assert cam.raw_pixel_to_ground(np.float32(320.0), np.float32(360.0)) is not None
+    with pytest.raises(ValueError):
+        edge_obs.EdgeObstacleLayer(cam, {"stop_m": float("nan")})
+    with pytest.raises(ValueError):
+        edge_obs.EdgeObstacleLayer(cam, {"clear_frames": 0})
+    with pytest.raises(ValueError):
+        edge_obs.decode_raw_yolo(np.zeros((84, 10)), scale=0.0, px=0, py=0, image_size=(640, 480))
+
+    layer = edge_obs.EdgeObstacleLayer(cam, {"floor_type": "matte", "v_forward": 0.85})
+    inv = layer.step([(56, 0.9, (400.0, 460.0, 200.0, 410.0))], t=1.0, dt=0.05)
+    assert inv["blocked"] is False and inv["state"] == "FORWARD" and inv["legal"] is True
+
+    # Slow packets 2.0 s apart (> timeout_s=0.5 s) cannot accumulate _healthy_streak to recover edge
+    sw = edge_obs.FallbackSwitch(timeout_s=0.5, recovery_frames=3)
+    sw.on_edge_error(0.5, reason="drop")
+    for i, t_rx in enumerate((1.0, 3.0, 5.0), start=1):
+        sw.on_edge_result({"seq": i, "t": t_rx, "v": 0.55, "w": 0.0}, now=t_rx)
+    assert sw.active_source == "laptop"
+
+    # Illegal edge command (v=0.20 inside 0.40 dead zone) falls back to laptop Explorer (v=0.55 FORWARD)
+    from sentry.app.edge_fallback import EdgeFallbackController
+    from sentry.perception.obstacle import ObstacleResult
+    efc = EdgeFallbackController(timeout_s=0.5)
+    clear_obs = ObstacleResult(1.0, (), 0.0, None)
+    dec = efc.step(now=1.0, dt=0.05, pose=(0.0, 0.0, 0.0), laptop_obs=clear_obs, edge_result={"seq": 1, "t": 1.0, "v": 0.20, "w": 0.0})
+    assert dec["source"] == "laptop" and dec["fallback_active"] is True and dec["v"] >= 0.45
+
+    with pytest.raises(ValueError):
+        edge_obs.decode_edge_status(b'{"seq":1,"v":true,"w":0.0,"t":1.0}')
+    with pytest.raises(ValueError):
+        edge_obs.decode_edge_status(b'{"seq":1,"v":0.5,"w":0.0,"t":1.0,"nearest_m":NaN}')
+

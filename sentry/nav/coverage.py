@@ -48,8 +48,12 @@ def _wrap_angle(rad: float) -> float:
 
 def _coerce_pose(pose: Union[Pose2D, Sequence[float]]) -> Pose2D:
     if isinstance(pose, Pose2D):
+        if any(isinstance(v, bool) for v in (pose.x_m, pose.y_m, pose.yaw_rad)):
+            raise TypeError(f"Pose2D fields cannot be bool, got {pose!r}")
         return pose
     if isinstance(pose, (tuple, list)) and len(pose) == 3:
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in pose):
+            raise TypeError(f"Pose tuple entries must be numeric, got {pose!r}")
         return Pose2D(float(pose[0]), float(pose[1]), float(pose[2]))
     raise TypeError(f"Expected Pose2D or (x, y, yaw) tuple, got {pose!r}")
 
@@ -412,13 +416,18 @@ def simplify_path_waypoints(
     """String-pull an A* cell chain into smooth LOS waypoints that remain strictly inside `allowed`."""
     if not cells:
         return ()
+    if len(cells) == 1:
+        c0 = grid.cell_to_world(cells[0])
+        s0 = (float(start_xy[0]), float(start_xy[1])) if start_xy is not None else c0
+        e0 = (float(end_xy[0]), float(end_xy[1])) if end_xy is not None else c0
+        return (s0,) if math.hypot(e0[0] - s0[0], e0[1] - s0[1]) < 1e-9 else (s0, e0)
     pts = [grid.cell_to_world(c) for c in cells]
     if start_xy is not None:
         pts[0] = (float(start_xy[0]), float(start_xy[1]))
     if end_xy is not None:
         pts[-1] = (float(end_xy[0]), float(end_xy[1]))
-    if len(pts) <= 2:
-        return (pts[0],) if len(pts) == 1 or math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) < 1e-9 else (pts[0], pts[1])
+    if len(pts) == 2:
+        return (pts[0],) if math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) < 1e-9 else (pts[0], pts[1])
 
     out = [pts[0]]
     idx = 0
@@ -748,9 +757,9 @@ class CoveragePlanner:
         prev_node = 0
         for leg_i, node_id in enumerate(ordered_nodes):
             p_cells = path_cache[(prev_node, node_id)]
-            length_m = float(dist_mat[prev_node, node_id])
             s_xy = (pose.x_m, pose.y_m) if leg_i == 0 else grid.cell_to_world(all_nodes[prev_node])
             e_xy = grid.cell_to_world(all_nodes[node_id])
+            length_m = math.hypot(e_xy[0] - s_xy[0], e_xy[1] - s_xy[1]) if len(p_cells) == 1 else float(dist_mat[prev_node, node_id])
             dense_xy = tuple(grid.cell_to_world(c) for c in p_cells)
             simp_xy = simplify_path_waypoints(grid, allowed, p_cells, start_xy=s_xy, end_xy=e_xy)
             legs.append(
@@ -951,6 +960,8 @@ def plan_lawnmower_baseline(
         p_cells, length_m = plan_astar_cells(allowed, cur_cell, nxt_cell, grid.resolution_m)
         s_xy = (pose.x_m, pose.y_m) if idx == 0 else grid.cell_to_world(cur_cell)
         e_xy = grid.cell_to_world(nxt_cell)
+        if len(p_cells) == 1:
+            length_m = math.hypot(e_xy[0] - s_xy[0], e_xy[1] - s_xy[1])
         dense_xy = tuple(grid.cell_to_world(c) for c in p_cells)
         simp_xy = simplify_path_waypoints(grid, allowed, p_cells, start_xy=s_xy, end_xy=e_xy)
         legs.append(

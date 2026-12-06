@@ -8,7 +8,7 @@ Pure CPU logic: works offline on synthetic trajectories, recorded JSONL
 predictions, or any pluggable detector callable (e.g. `sentry.perception.pose`).
 """
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -23,6 +23,7 @@ from sentry.nav.evasion import EvasionOverride
 class StrikeEvalConfig:
     strike_area_growth: float = 0.40
     strike_window_s: float = 0.10
+    min_bbox_area_px2: float = 400.0
     evade_duration_s: float = 0.40
     evade_cooldown_s: float = 1.00
     max_false_triggers_per_5min: float = 1.0
@@ -32,13 +33,13 @@ class StrikeEvalConfig:
     max_sample_gap_s: float = 1.0
 
     def __post_init__(self):
-        values = (self.strike_area_growth, self.strike_window_s, self.evade_duration_s,
-                  self.min_neg_duration_s, self.max_latency_ms, self.max_sample_gap_s)
-        if any(not math.isfinite(v) or v <= 0 for v in values):
+        values = (self.strike_area_growth, self.strike_window_s, self.min_bbox_area_px2,
+                  self.evade_duration_s, self.min_neg_duration_s, self.max_latency_ms, self.max_sample_gap_s)
+        if any(isinstance(v, bool) or not math.isfinite(v) or v <= 0 for v in values):
             raise ValueError('positive finite evaluation thresholds required')
-        if (not math.isfinite(self.evade_cooldown_s) or self.evade_cooldown_s < 0
-                or not math.isfinite(self.max_false_triggers_per_5min) or self.max_false_triggers_per_5min < 0
-                or not 0 <= self.min_recall <= 1):
+        if (isinstance(self.evade_cooldown_s, bool) or not math.isfinite(self.evade_cooldown_s) or self.evade_cooldown_s < 0
+                or isinstance(self.max_false_triggers_per_5min, bool) or not math.isfinite(self.max_false_triggers_per_5min) or self.max_false_triggers_per_5min < 0
+                or isinstance(self.min_recall, bool) or not 0 <= self.min_recall <= 1):
             raise ValueError('invalid evaluation limits')
 
     @classmethod
@@ -46,9 +47,11 @@ class StrikeEvalConfig:
         raw = load_config() if cfg is None else cfg
         t = raw.get("thresholds", {})
         sm = raw.get("state_machine", {})
+        st = raw.get("strike", {})
         return cls(
             strike_area_growth=float(t.get("strike_area_growth", 0.40)),
             strike_window_s=float(t.get("strike_window_s", 0.10)),
+            min_bbox_area_px2=float(st.get("min_bbox_area_px2", 400.0)),
             evade_duration_s=float(t.get("evade_duration_s", 0.40)),
             evade_cooldown_s=float(sm.get("evade_cooldown_s", 1.00)),
         )
@@ -85,36 +88,44 @@ class BboxStrikeBaseline:
         self.min_area_px2 = float(min_area_px2)
         self._hist: deque = deque()
         self._last_t: Optional[float] = None
-        self._last_epoch: Optional[Any] = None
+        self._last_key: Optional[Tuple[Any, Any]] = None
 
     def reset(self) -> None:
         self._hist.clear()
         self._last_t = None
-        self._last_epoch = None
+        self._last_key = None
 
     def __call__(self, t: float, sample: Dict[str, Any]) -> bool:
-        epoch = sample.get("epoch", 0)
-        if self._last_epoch is not None and epoch != self._last_epoch:
+        raw_cue = sample.get("t_cap", t)
+        if isinstance(raw_cue, bool) or not isinstance(raw_cue, (int, float)) or not math.isfinite(raw_cue):
+            self.reset()
+            raise ValueError("finite numeric timestamp required")
+        cue_t = float(raw_cue)
+        key = (sample.get("epoch", 0), sample.get("track_id", 0))
+        is_dup = self._last_t is not None and cue_t == self._last_t
+        if self._last_key is not None and key != self._last_key:
             self._hist.clear()
-        if self._last_t is not None and t <= self._last_t:
+        if self._last_t is not None and cue_t <= self._last_t:
             self._hist.clear()
-        self._last_t = t
-        self._last_epoch = epoch
+        self._last_t = cue_t
+        self._last_key = key
+        if is_dup:
+            return False
 
         area = bbox_area(sample.get("bbox"))
         if area < self.min_area_px2:
             self._hist.clear()
             return False
-        cutoff = t - self.window_s
+        cutoff = cue_t - (self.window_s + 1e-6)
         while self._hist and self._hist[0][0] < cutoff:
             self._hist.popleft()
         triggered = False
         for t_prev, a_prev in self._hist:
-            if t > t_prev and a_prev >= self.min_area_px2:
+            if cue_t > t_prev and a_prev >= self.min_area_px2:
                 if (area - a_prev) / a_prev > self.area_growth:
                     triggered = True
                     break
-        self._hist.append((t, area))
+        self._hist.append((cue_t, area))
         return triggered
 
 
@@ -183,8 +194,13 @@ def evaluate_false_triggers(
 ) -> Dict[str, Any]:
     """Evaluate false triggers per minute and per 5 min on normal walking samples."""
     cfg = StrikeEvalConfig.from_toml() if cfg is None else cfg
-    sm_cfg = StateMachineConfig.from_toml() if sm_cfg is None else sm_cfg
-    det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s) if detector is None else detector
+    if sm_cfg is None:
+        sm_cfg = replace(
+            StateMachineConfig.from_toml(),
+            evade_duration_s=cfg.evade_duration_s,
+            evade_cooldown_s=cfg.evade_cooldown_s,
+        )
+    det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s, cfg.min_bbox_area_px2) if detector is None else detector
     if hasattr(det, 'reset'):
         det.reset()
     ep_gap = cfg.evade_duration_s if episode_gap_s is None else float(episode_gap_s)
@@ -226,7 +242,8 @@ def evaluate_false_triggers(
             continue
         # Prefer JetBot capture clock `t_cap` for cadence diagnostics when present (tools.detect_lunges)
         prev_cap, cur_cap = previous.get('t_cap'), current.get('t_cap')
-        if (isinstance(prev_cap, (int, float)) and isinstance(cur_cap, (int, float))
+        if (not isinstance(prev_cap, bool) and not isinstance(cur_cap, bool)
+                and isinstance(prev_cap, (int, float)) and isinstance(cur_cap, (int, float))
                 and math.isfinite(prev_cap) and math.isfinite(cur_cap) and cur_cap >= prev_cap):
             dt_cadence = float(cur_cap) - float(prev_cap)
         else:
@@ -263,9 +280,19 @@ def evaluate_false_triggers(
     evade_timestamps: List[float] = []
     evaluated_samples = 0
     gating_disagreements = 0
+    cur_epoch = norm[0].get("epoch", 0)
 
     for s in norm:
         t = s["t"]
+        s_epoch = s.get("epoch", 0)
+        if s_epoch != cur_epoch:
+            cur_epoch = s_epoch
+            sm = StateMachine(sm_cfg, initial_state=State.PURSUE, t0=t)
+            sm.active_target = "eval_target"
+            evasion = EvasionOverride(sm_cfg.evade_v, sm_cfg.evade_w, sm_cfg.evade_duration_s, sm_cfg.evade_cooldown_s)
+            last_raw_trigger_t = None
+        if sm.state == State.EVADE and t + 1e-9 >= sm.state_entered_t + sm_cfg.evade_duration_s:
+            sm.tick(sm.state_entered_t + sm_cfg.evade_duration_s)
         sm.tick(t)
         if detector is not None:
             is_strike = bool(det(t, s))
@@ -348,7 +375,7 @@ def evaluate_onsets(
 ) -> Dict[str, Any]:
     """Match detected strike timestamps against labeled lunge onset timestamps for recall & delay."""
     cfg = StrikeEvalConfig.from_toml() if cfg is None else cfg
-    det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s) if detector is None else detector
+    det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s, cfg.min_bbox_area_px2) if detector is None else detector
     if hasattr(det, 'reset'):
         det.reset()
     if any(not math.isfinite(v) or v < 0 for v in (pre_tol_s, post_tol_s)):
@@ -372,9 +399,9 @@ def evaluate_onsets(
         else:
             hit = bool(det(t, s))
         if hit:
-            if last_hit is None or t-last_hit > cfg.evade_duration_s:
+            if last_hit is None or t - last_hit > cfg.evade_duration_s:
                 triggers.append(t)
-            last_hit = t
+                last_hit = t
 
     onsets = sorted(float(o) for o in onset_times)
     if any(not math.isfinite(t) for t in onsets) or len(set(onsets)) != len(onsets):

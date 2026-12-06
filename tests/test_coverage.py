@@ -174,3 +174,12 @@ def test_disconnected_free_island_reports_honest_partial_coverage_and_invalid_in
     assert eval_main(["--out", str(out_file)]) == 0
     payload = json.loads(out_file.read_text(encoding="utf-8"))
     assert payload["t0_passed"] is True and len(payload["rooms"]) == 3
+
+    # Single-cell leg preserves distinct off-centre start_xy and cell-centre end_xy; bool pose rejected
+    from sentry.nav.coverage import navigable_mask, simplify_path_waypoints
+    allowed, _ = navigable_mask(g, 0.15)
+    sc = g.world_to_cell(-1.5, 0.0)
+    wps = simplify_path_waypoints(g, allowed, (sc,), start_xy=(-1.52, 0.01), end_xy=g.cell_to_world(sc))
+    assert len(wps) == 2 and wps[0] == (-1.52, 0.01)
+    with pytest.raises(TypeError):
+        CoveragePlanner().plan(g, (True, 0.0, 0.0))
