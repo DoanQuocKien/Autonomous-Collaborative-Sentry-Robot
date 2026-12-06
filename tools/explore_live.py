@@ -26,7 +26,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from sentry.config import load
+from sentry.config import frames_allowed, load
 from sentry.nav.explore import ExploreSettings, Explorer, fresh_command
 from sentry.nav.gridmap import OccupancyGrid, Pose2D
 from sentry.nav.stuck import MotionGauge, StuckDetector
@@ -81,9 +81,16 @@ def main():
     ap.add_argument("--password", default=os.environ.get("JETBOT_PASSWORD"))
     ap.add_argument("--out", default="data/explore")
     ap.add_argument("--stuck-margin", type=float, default=0.8, help="stuck = image score within this of the still-scene noise for 1 s while driving (tune on the log: motion, stuck columns)")
-    ap.add_argument("--no-save-frames", action="store_true", help="by default every raw frame is saved to <run>/frames/<ms since start>.jpg (people in them: stays under data/, never committed)")
+    fr = ap.add_mutually_exclusive_group()
+    fr.add_argument("--save-frames", dest="save_frames", action="store_true", help="save every raw frame to <run>/frames/<ms since start>.jpg (people in them): only allowed when --out is under the gitignored data/")
+    fr.add_argument("--no-save-frames", dest="save_frames", action="store_false", help="do not save the raw frames")
+    ap.set_defaults(save_frames=None)                    # default: saved when --out is under data/, never elsewhere
     ap.add_argument("--no-stuck", action="store_true", help="switch the image-based stuck detector off")
     a = ap.parse_args()
+    try:
+        a.save_frames = frames_allowed(a.out, a.save_frames)
+    except ValueError as exc:
+        ap.error(str(exc))
     if not 5 <= a.seconds <= 300 or not 0.5 <= a.box <= 3.0:
         ap.error("seconds in [5, 300], box in [0.5, 3.0]")
     if a.dry_run:
@@ -167,15 +174,18 @@ def main():
             raise SystemExit("ABORT: " + worst)
         print("start checks passed: frames, detector, clear front")
         gauge, sdet = MotionGauge(), StuckDetector(margin=a.stuck_margin)
-        noise_scores, t_n = [], time.time()
-        while time.time() - t_n < 2.5:                   # the robot is still: the image noise floor of this camera
-            f = rx.read(timeout=0.5)
-            sc = None if f is None else gauge.push(time.time() - t_n, f.frame_bgr)
-            if sc is not None:
-                noise_scores.append(sc)
-        if len(noise_scores) < 5:
-            raise SystemExit("ABORT: too few frames to measure the image noise floor")
-        print("image noise floor %.2f (stuck below %.2f for 1 s while driving)%s" % (sdet.set_noise(noise_scores), sdet.noise + a.stuck_margin, "  [stuck detector OFF]" if a.no_stuck else ""))
+        if a.no_stuck:
+            print("stuck detector OFF (no noise-floor calibration)")
+        else:
+            noise_scores, t_n = [], time.time()
+            while time.time() - t_n < 2.5:               # the robot is still: the image noise floor of this camera
+                f = rx.read(timeout=0.5)
+                sc = None if f is None else gauge.push(time.time() - t_n, f.frame_bgr)
+                if sc is not None:
+                    noise_scores.append(sc)
+            if len(noise_scores) < 5:
+                raise SystemExit("ABORT: too few frames to measure the image noise floor (--no-stuck skips this)")
+            print("image noise floor %.2f (stuck below %.2f for 1 s while driving)" % (sdet.set_noise(noise_scores), sdet.noise + a.stuck_margin))
 
         # ---- wait for R1 ---------------------------------------------------------------------------------------------
         if not a.dry_run:
@@ -222,7 +232,7 @@ def main():
                 except Exception as exc:
                     end["reason"] = "detector error: %r" % exc
                     break
-            if f is not None and not a.no_save_frames:
+            if f is not None and a.save_frames:
                 (run_dir / "frames").mkdir(exist_ok=True)
                 cv2.imwrite(str(run_dir / "frames" / ("%07d.jpg" % int((now - t0) * 1000))), f.frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, 85])
             dt = min(now - last, 0.2)
@@ -233,8 +243,8 @@ def main():
                 y += v_m * math.sin(yaw) * dt
                 yaw += w_r * dt
                 path_m += abs(v_m) * dt
-            score = None if f is None else gauge.push(now, f.frame_bgr)
-            stuck = sdet.update(now, score, prev[0]) and not a.no_stuck
+            score = None if (f is None or a.no_stuck) else gauge.push(now, f.frame_bgr)
+            stuck = False if a.no_stuck else sdet.update(now, score, prev[0])
             c = explorer.step(obs, (x, y, yaw), dt, stuck=stuck)
             prev = (c.v, c.w)
             cmd.update(v=c.v, w=c.w, t=now)
