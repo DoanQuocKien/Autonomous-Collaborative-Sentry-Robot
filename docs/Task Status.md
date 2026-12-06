@@ -12,9 +12,9 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 | C3 | D3 (re-ID gallery, ID switches, re-lock) | PARTIAL | not recorded as a following run; stand-ins: D4 11-27 (DQK+HNHL crossing 3.0 min, 0 switches), D6 11-28 (DQK+KR, 2 outfits). Missing pair: HNHL+KR |
 | C3b | Door-to-robot handoff, same person, same outfit | PARTIAL | done 2026-12-05: door walk-ins, rank-1 0.80 (DQK 0.99, KR 0.77, HNHL 0.42), lock replay negative (see the 12-05 rows below); floor value was 0.47 on mismatched days |
 | C4 | Re-ID model choice, real-data re-runs | PARTIAL | encoders compared on real crops (week-08) and on the 12-05 r_det frames: no encoder beats osnet_ain_x1_0 on this data; model not formally frozen; KR's re-runs of sector logging / Phase 2 replay / ByteTrack on real data UNVERIFIED |
-| C5 | Uplink p95, min_pwm, 3 m dead reckoning | PARTIAL | 3 m run stopped 12-02 (`week-09/pursuit-trials-1202.md`); open: min_pwm re-measure, two 120 s uplink runs per network, optional tape forward test |
-| C6 | Phase 1 end to end on the robot | PARTIAL | explore and map ran 12-02, stuck detector added; open: stuck detector on a real hug, walls from the camera, map against tape, sweet-spot 5/5 |
-| C7 | Pursuit band and hold on the robot | PARTIAL (data exists, target not met) | 4 live runs on 12-02 (`week-09/pursuit-trials-1202.md`, `data/pursuit/live_1202_*`): in band 56.6 % (29.7 s partial) / 20.7 % / 36.9 % (partial) / 23.5 %; target 80 % not met in any run, also 9.4 % and 18.1 % on the old robot; TARGET_STATIONARY events logged in 3 of 4 runs (hold entry not timed against the walker's real stop, no ground-truth clock); simulation and KR's replay (#154: 30.6 % to 44.2 % with kp 3.0, v_max 0.92) say the 0.3 cap and the +/-0.2 m band limit it, so more runs with the same gains repeat the result; a new run is worth doing only for new gains after the walking-speed and gain decision (open); G3 Mon 12-07 |
+| C5 | Uplink p95, min_pwm, 3 m dead reckoning (issue #159) | PARTIAL | 3 m run stopped 12-02 (`week-09/pursuit-trials-1202.md`); open: min_pwm re-measure, two 120 s uplink runs per network, optional tape forward test |
+| C6 | Phase 1 end to end on the robot (issue #160) | PARTIAL | explore and map ran 12-02, stuck detector added; open: stuck detector on a real hug, walls from the camera, map against tape, sweet-spot 5/5 |
+| C7 | Pursuit band and hold on the robot (issue #156) | PARTIAL (data exists, target not met) | 4 live runs on 12-02 (`week-09/pursuit-trials-1202.md`, `data/pursuit/live_1202_*`): in band 56.6 % (29.7 s partial) / 20.7 % / 36.9 % (partial) / 23.5 %; target 80 % not met in any run, also 9.4 % and 18.1 % on the old robot; TARGET_STATIONARY events logged in 3 of 4 runs (hold entry not timed against the walker's real stop, no ground-truth clock); simulation and KR's replay (#154: 30.6 % to 44.2 % with kp 3.0, v_max 0.92) say the 0.3 cap and the +/-0.2 m band limit it, so more runs with the same gains repeat the result; a new run is worth doing only for new gains after the walking-speed and gain decision (open); G3 Mon 12-07 |
 | C8 | Handshake 10/10 and 10/10, find-door | OPEN | best 9/10 and 7/10; session Mon 12-14 |
 | C9 | Obstacle layer: wires, D5 session, exploration T2 | OPEN | wire recall 0.000; exploration never run on the robot |
 | C10 | Face verification with outside people | DECIDED | outside volunteers dropped 2026-12-05 (DQK): 3 team identities, reported as a limit |
@@ -45,7 +45,7 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 | Pursuit PD | NOT MET | 4 runs 12-02: 20.7-56.6 % (full runs 20.7 and 23.5 %), 80 % target; 11-16 9.4 %, 11-20 18.1 % |
 | Hold detector | DONE | simulation (T0) |
 | Standoff hold | PARTIAL | hold events logged 12-02 (3 of 4 runs), trigger delay and re-centre time not measured against the walker's real stop |
-| Strike detection | NOT MET (live wiring missing, #155) | 7.8 false triggers per 5 min against <= 1; recall 89 % at about 20 per 5 min |
+| Strike detection | NOT MET (live wiring missing, #155) | 7.8 false triggers per 5 min on D4 against <= 1; recall 89 % at about 20 per 5 min. 12-06 offline re-score on D6 s1/s1b/s2 and D7 (32 min of walking, strikes merged within 1 s): 32 events, 5.0 per 5 min (D6 2.6-4.1, D7 8.5); `week-10/strike_negatives.py`, `strike_neg_*.json`; d3b_1205 pending |
 | Room map | UNVERIFIED | map error against tape not recorded |
 | Coverage planner | OPEN | `nav/coverage.py` (W9, KR) |
 | Search and re-acquire / Search exhausted / Full loop | OPEN | W10-W12 |
@@ -53,7 +53,7 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 | Edge conversion parity | DONE | 2026-10-16 public photos; Stage A ONNX parity 919/919 boxes (#143) |
 | Edge latency and load | PARTIAL | 2026-10-16 nobody in view, p95 72 ms; with a person in view open |
 | Edge obstacle layer, Stage A | NOT MET | G2 not met 2026-11-29 |
-| Edge pursuit, Stage B | OPEN | G3 decided Mon 12-07 |
+| Edge pursuit, Stage B (issue #161) | OPEN | G3 decided Mon 12-07 |
 | Edge safety | OPEN | |
 
 ## Week 9 / Saturday 2026-12-05 session
@@ -61,7 +61,7 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 | :-- | :-- | :-- |
 | 3-identity decision (>= 3, outside volunteers dropped) | DECIDED | plan, `config.toml` `min_eval_identities`, protocols |
 | ESP32 holder corrected (DQK, not KR) | DONE | plan, `CLAUDE.md`, memory |
-| r_det, 3 people (`data/rdet/kr_2`, `hnhl_1`, `dqk_1`) | DONE (provisional) | cross-scored: single threshold 4.2 / 2.4 / 4.2 m (DQK / KR / HNHL); `week-09/rdet_cross.md`; `detection_radius_m` NOT changed (waits for the lock threshold) |
+| r_det, 3 people (`data/rdet/kr_2`, `hnhl_1`, `dqk_1`) | DONE (provisional) | cross-scored: single threshold 4.2 / 2.4 / 4.2 m (DQK / KR / HNHL); `week-09/rdet_cross.md`; `detection_radius_m` NOT changed (waits for the lock threshold; decision in issue #157) |
 | Offline improvements: pooling, far-view gallery, per-distance threshold, encoders, face by distance | DONE | `week-09/session-1205.md`, `rdet_*.py` |
 | Public-pool threshold (step 1) | DONE | flat 0.60-0.64, teammates false-accept close up; floor only |
 | PRCC fine-tune retrain (step 2) | DONE, no gain | checkpoint `data/reid_work/ft/osnet_x0_25_prcc_ft.pth`; worse than osnet_ain_x1_0 on the 12-05 frames (r_det 1.2/1.8/1.8 m at one threshold), no clothes-change gain on a full outfit change; `week-09/session-1205.md` |
@@ -71,7 +71,7 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 | HNHL r_det re-run (`data/rdet/hnhl_2`) | DONE, same frame-rate drop | 13.1 to 4.3 fps over 120 s (first run 19.3 to 4.4); gallery 121 vectors; r_det 3.0 m at 0.70 (first run 4.2 m); cause unproven (leftover recorder was running, Wi-Fi -56 dBm); report 3.0-4.2 m with the caveat |
 | C2 link-loss stop | PARTIAL, rechecked 12-05 | 11-23 video bound 0.49-0.60 s (includes video delay), 11-12 watchdog seen 0.28-0.30 s, R1 release 7 ms; missing: robot-log measurement with Wi-Fi off |
 | C5 uplink / min_pwm | OPEN, rechecked 12-05 | only `latency_1111` (old robot, p95 128 ms); `min_pwm` 0.12 is the old robot's value and zeroed the new right wheel on 11-28; no new-robot data |
-| 360 deg in-place scan | OPEN | no tool and no data |
+| 360 deg in-place scan, path following on the saved map, 3 m path error (issue #158) | OPEN | no tool and no data |
 | D3b crossing HNHL+KR | OPEN | `tools.reid_passes d3b_1205 --person HNHL --session s1 --passes cross:KR` (60 s) |
 | Door head-and-chest person model (find a suitable detector + re-ID for ESP32 crops that show only head and chest at 2 m) | OPEN | decided 2026-12-05 (DQK): the ESP32 sees only head+chest at 2 m (full body would need a vertical FOV of about 47 deg); first data on 3 frames (`data/esp_view_1205d/e/f.jpg`, conf 0.05): yolov8n 0.42 / 0.05 / 0.17, yolov8s 0.67 / 0.55 / 0.90, yolov8n-pose 0.59 / 0.79 / 0.80; the deployed threshold is not checked against these; then OSNet/face on such crops vs robot full-body crops (C3b) |
 | Live strike detection (LungeDetector to STRIKE to EVADE in the live loop) | OPEN, BLOCKED | no live runner produces STRIKE from the camera: `pursue_live --evade` is keypress `e` only, `deploy_live` has no strike code; detector (HNHL, `sentry/perception/pose.py`, on `origin/main` only; this branch is behind) and EVADE (KR) exist; issue #155 assigned to KR, HNHL reviews, DQK runs trials; found 2026-12-05 |

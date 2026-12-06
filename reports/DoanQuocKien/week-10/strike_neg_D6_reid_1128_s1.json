@@ -1,0 +1,23 @@
+{
+ "recording": "D6_reid_1128_s1",
+ "frames": 11743,
+ "seconds": 587.3,
+ "frames_with_person": 7024,
+ "strikes": 10,
+ "per_5min": 5.11,
+ "strike_t_cap": [
+  1199.67,
+  1225.68,
+  1225.73,
+  1246.33,
+  1247.03,
+  1424.86,
+  1475.11,
+  1587.68,
+  1684.38,
+  1712.47
+ ],
+ "events_1s": 8,
+ "events_per_5min": 4.09,
+ "multi_person_frame_share": 0.023
+}
