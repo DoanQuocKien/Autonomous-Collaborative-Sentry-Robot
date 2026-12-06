@@ -42,13 +42,14 @@ class OSNetAppearanceExtractor(BaseAppearanceExtractor):
     def __init__(
         self,
         weights_path: Optional[Union[str, Path]] = None,
-        arch: str = "osnet_ain_x1_0",
+        arch: Optional[str] = None,
         device: str = "cpu",
         config_path=None,
     ):
         from sentry.config import DEFAULT_PATH, load
         from sentry.perception.reid import OSNetEncoder
         config_path = DEFAULT_PATH if config_path is None else config_path
+        arch = arch or load(config_path)['reid']['model']
         self.encoder = (OSNetEncoder(arch, weights_path, load(config_path)['reid'], device)
                         if weights_path is not None else
                         OSNetEncoder.from_config(arch, config_path, device))

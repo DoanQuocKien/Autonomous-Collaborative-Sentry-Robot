@@ -1,0 +1,11 @@
+{
+  "kind": "T0_SYNTHETIC_CONTRACT_SMOKE",
+  "phone_sessions": 2,
+  "frames_per_session": 60,
+  "conversion_pose_summary_and_metadata_hashes_validated": true,
+  "insufficient_negative_duration_never_selects_threshold": true,
+  "reused_calibration_images_in_evaluation_rejected": true,
+  "model_used": "synthetic test double",
+  "t1_passed": false,
+  "motor_commands_sent": 0
+}

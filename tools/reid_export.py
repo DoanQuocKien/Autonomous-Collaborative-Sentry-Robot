@@ -7,10 +7,12 @@ python -m tools.reid_export --recording data/D4 --pose data/D4/pose-neg --labels
 """
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 FIELDS = ['sample_id', 'identity', 'image', 'session', 'entry_id', 'camera', 'partition', 'role']
 
@@ -30,12 +32,36 @@ def border_clear(bb, size, margin=4):
     return bb[0] > margin and bb[1] > margin and bb[2] < w - margin and bb[3] < h - margin
 
 
-def export(recording, pose, labels, out, every=4):
-    recording, out = Path(recording), Path(out)
+def read_meta(recording):
+    """Metadata rows keyed by t_local (strictly increasing in tools.record). seq is NOT a key: it resets when the camera restarts."""
     meta = {}
     for line in open(recording / 'jetbot_meta.jsonl', encoding='utf-8'):
+        if not line.strip():
+            continue
         r = json.loads(line)
-        meta[r['seq']] = r['file']
+        if r.get('t_local') in meta:
+            raise ValueError('duplicate t_local %r in jetbot_meta.jsonl' % r.get('t_local'))
+        meta[r.get('t_local')] = r
+    return meta
+
+
+def load_frame(recording, meta, r):
+    """The exact image of pose row r: same t_local, t_cap and seq in the metadata, and the image hash the pose pass saw."""
+    m = meta.get(r.get('t'))
+    if m is None or m.get('seq') != r.get('seq') or m.get('t_cap') != r.get('t_cap'):
+        raise ValueError('pose row t=%r seq=%r has no matching metadata row (t_local, t_cap, seq)' % (r.get('t'), r.get('seq')))
+    data = (recording / 'jetbot' / m['file']).read_bytes()
+    if not r.get('image_sha256') or hashlib.sha256(data).hexdigest() != r['image_sha256']:
+        raise ValueError('image %s does not match the pose row hash (t=%r)' % (m['file'], r['t']))
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        raise ValueError('image %s is unreadable' % m['file'])
+    return m, img
+
+
+def export(recording, pose, labels, out, every=4):
+    recording, out = Path(recording), Path(out)
+    meta = read_meta(recording)
     out.mkdir(parents=True, exist_ok=False)          # never overwrite a previous export
     rows, counts = [], {}
     for line in open(Path(pose) / 'strikes.jsonl', encoding='utf-8'):
@@ -48,9 +74,9 @@ def export(recording, pose, labels, out, every=4):
                 counts[key] = counts.get(key, 0) + 1
                 if counts[key] % every:
                     break
-                img = cv2.imread(str(recording / 'jetbot' / meta[r['seq']]))
+                m, img = load_frame(recording, meta, r)
                 x0, y0, x1, y1 = [int(round(v)) for v in r['bbox']]
-                name = '%s_%s_%06d.jpg' % (lab['identity'], lab['entry_id'], r['seq'])
+                name = '%s_%s_%s.jpg' % (lab['identity'], lab['entry_id'], Path(m['file']).stem)   # recording file name: unique, unlike seq
                 cv2.imwrite(str(out / name), img[y0:y1, x0:x1])
                 rows.append({'sample_id': name[:-4], 'identity': lab['identity'], 'image': name, 'session': lab['session'],
                              'entry_id': lab['entry_id'], 'camera': lab['camera'], 'partition': lab['partition'], 'role': lab['role']})
