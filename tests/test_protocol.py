@@ -80,3 +80,17 @@ def test_seq_filter_refuses_a_huge_jump_while_the_stream_is_live():
     assert not f.accept(10 ** 9, 0.1)  # one stray packet must not lock the real sender out
     assert f.accept(6, 0.2) and f.accept(3006, 0.3)
     assert f.accept(10 ** 9, 2.0)      # after a quiet second anything is a restart
+
+
+def test_session_id_stops_a_recorded_earlier_run_from_taking_over_a_live_stream():
+    """Audit 2026-12-09 S3: session 1 packets (seq up to 5000) replayed while session 2 is at seq 100 are refused; a restart after quiet is obeyed."""
+    from common.protocol import SeqFilter, decode_control, encode_control
+    key = b"k" * 16
+    f = SeqFilter()
+    old = [decode_control(encode_control(s, 0.5, 0.0, key, sid=111), key) for s in (101, 102)]
+    assert f.accept(100, 10.0, 222) and f.accept(101, 10.03, 222)       # the live run (sid 222)
+    assert not f.accept(old[0]["seq"] + 1, 10.04, old[0]["sid"])        # replay of run sid 111, MAC valid, refused
+    assert f.accept(102, 10.06, 222)                                      # the live run is not locked out
+    assert f.accept(5, 12.0, 333)                                         # a restarted laptop after 1 s of quiet
+    with pytest.raises(ValueError):
+        decode_control(encode_control(1, 0.5, 0.0, key, sid=1).replace(b'"sid": 1', b'"sid": 2'), key)   # the sid is covered by the MAC

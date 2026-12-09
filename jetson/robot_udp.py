@@ -56,7 +56,7 @@ class Controller(object):
         if src is not None and live and self.peer is not None and src != self.peer:
             self.stats["foreign"] += 1
             return None
-        if not self.seq.accept(msg["seq"], now):
+        if not self.seq.accept(msg["seq"], now, msg.get("sid")):
             self.stats["stale"] += 1
             return None
         self.stats["accepted"] += 1
