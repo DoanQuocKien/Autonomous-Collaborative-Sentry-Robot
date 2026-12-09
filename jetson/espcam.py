@@ -145,11 +145,11 @@ class TileReceiver(object):
         """(BGR frame, frame id, seconds since completed); frame is None until the first frame arrives."""
         with self._out_lock:
             with self._lock:
-                if self.header is None:
+                if self.complete is None:
                     return None, -1, float("inf")
                 version, fid, t = self.version, self.last_frame_id, self.last_t
                 if self._cache[0] != version or self._cache[1] is None:
-                    raw = self.complete if self.complete is not None else self.raw.copy()
+                    raw = self.complete
                 else:
                     raw = None
             if raw is not None:
@@ -193,7 +193,8 @@ class TileReceiver(object):
         payload = data[HDR.size:]
         self.bytes += len(data)
         if typ == T_HDR:
-            self.header = payload[:p1]
+            if 0 < p1 <= len(payload):
+                self.header = payload[:p1]
         elif typ == T_TILES and self.header:
             pos = 0
             for _ in range(p1):
@@ -201,6 +202,8 @@ class TileReceiver(object):
                     break
                 idx, ln = struct.unpack_from("<HH", payload, pos)
                 pos += 4
+                if pos + ln > len(payload):
+                    break
                 if self._paste(idx, self.header + payload[pos:pos + ln]):
                     self._count(fid)
                 pos += ln
@@ -220,7 +223,10 @@ class TileReceiver(object):
                 self.version += 1
                 self.last_frame_id, self.last_t = fid, self._clock()
             if sock is not None and src is not None:
-                sock.sendto(b"ACK " + struct.pack("<II", fid, esp_ms), src)
+                try:
+                    sock.sendto(b"ACK " + struct.pack("<II", fid, esp_ms), src)
+                except OSError:
+                    pass
 
     def _count(self, fid):
         self.tiles += 1
@@ -253,11 +259,17 @@ class TileReceiver(object):
             self.handle(data, src, sock)
 
     def start(self):
+        if self._thread is not None or self._stop.is_set():
+            raise RuntimeError("TileReceiver can only be started once")
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 << 20)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-        s.bind(("0.0.0.0", self.port))
-        s.settimeout(0.1)
+        try:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 << 20)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            s.bind(("0.0.0.0", self.port))
+            s.settimeout(0.1)
+        except Exception:
+            s.close()
+            raise
         self._sock = s
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
