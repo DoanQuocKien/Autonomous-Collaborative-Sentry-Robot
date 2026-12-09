@@ -6,7 +6,7 @@ from sentry.config import DATA_DIR, frames_allowed, load
 def test_spec_constants_have_not_drifted():
     t = load()["thresholds"]
     assert (t["obstacle_explore_m"], t["obstacle_pursuit_m"]) == (0.6, 0.5)
-    assert t["whitelist_cosine"] == 0.45
+    assert t["whitelist_cosine"] == 0.38   # lowered from 0.45 on 2026-12-09 (DQK), docs/Task Status.md
     assert (t["entrance_min_m"], t["entrance_max_m"]) == (1.5, 3.0)
     assert t["standoff_m"] == 1.2
     assert "orbit_radius_m" not in t   # orbiting was replaced by hold-and-re-center

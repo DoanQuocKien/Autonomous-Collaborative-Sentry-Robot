@@ -44,7 +44,7 @@ min_battery_live_v = 11.4        # live tools (deploy_live, pursue_live, scan_bo
 [thresholds]                     # from the spec; change only with a documented reason
 obstacle_explore_m = 0.6
 obstacle_pursuit_m = 0.5
-whitelist_cosine = 0.45
+whitelist_cosine = 0.38          # 2026-12-09 (DQK): 12-05 walk-ins, threshold from the 11-14 door session at FAR 1 % (buffalo_s 0.381, TAR 0.943); was 0.45 (TAR 0.909) - week-10/face_thr_transfer.json
 entrance_min_m = 1.5
 entrance_max_m = 3.0
 standoff_m = 1.2
@@ -84,7 +84,7 @@ enter_frames = 3                 # EntranceFilter: ENTRANCE_FOUND after this man
 exit_frames = 5                  # ENTRANCE_LOST after this many without
 
 [search]                        # map-based coverage search after the active intruder exits
-detection_radius_m = 3.0         # PLACEHOLDER r_det; DQK measures it in W9
+detection_radius_m = 2.4         # 2026-12-09 (DQK): r_det of the 3 people at one threshold (DQK 4.2, KR 2.4, HNHL 4.2 m): the worst identity sets it; issue #157
 coverage_target = 0.90           # fraction of known-free cells the planned viewpoints must cover
 
 [state_machine]                 # sentry/app/state_machine.py StateMachineConfig (spec values stay in [thresholds]); normalised commands, seconds
