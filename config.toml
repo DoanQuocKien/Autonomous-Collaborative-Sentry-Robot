@@ -204,7 +204,7 @@ person_weights = "data/models/yolov8n.pt"
 person_device = "0"
 pilot_face_overlap_min = 0.80    # D2 face/person association; ambiguous proposals abstain
 rank1_target = 0.85
-min_eval_identities = 5
+min_eval_identities = 3        # was 5; 3 team identities only, no outside volunteers (DQK, 2026-12-05): reported as a limit, see reports/DoanQuocKien/week-09/session-1205.md
 far_target = 0.01
 verification_tar_target = 0.85   # avoid selecting a reject-all lock threshold
 

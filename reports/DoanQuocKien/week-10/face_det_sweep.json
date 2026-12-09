@@ -1,0 +1,51 @@
+{
+ "det640_thr0.5_up1": {
+  "found": 715,
+  "found_rate": 0.886,
+  "tar_045": 0.805,
+  "far_045": 0.0,
+  "max_imp": 0.409
+ },
+ "det640_thr0.3_up1": {
+  "found": 719,
+  "found_rate": 0.891,
+  "tar_045": 0.805,
+  "far_045": 0.0,
+  "max_imp": 0.409
+ },
+ "det640_thr0.2_up1": {
+  "found": 725,
+  "found_rate": 0.898,
+  "tar_045": 0.805,
+  "far_045": 0.0,
+  "max_imp": 0.409
+ },
+ "det320_thr0.5_up1": {
+  "found": 709,
+  "found_rate": 0.879,
+  "tar_045": 0.809,
+  "far_045": 0.0,
+  "max_imp": 0.435
+ },
+ "det960_thr0.5_up1": {
+  "found": 705,
+  "found_rate": 0.874,
+  "tar_045": 0.809,
+  "far_045": 0.0,
+  "max_imp": 0.444
+ },
+ "det640_thr0.5_up2": {
+  "found": 715,
+  "found_rate": 0.886,
+  "tar_045": 0.8,
+  "far_045": 0.0,
+  "max_imp": 0.397
+ },
+ "det640_thr0.3_up2": {
+  "found": 719,
+  "found_rate": 0.891,
+  "tar_045": 0.8,
+  "far_045": 0.0,
+  "max_imp": 0.397
+ }
+}

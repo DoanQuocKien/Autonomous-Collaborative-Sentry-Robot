@@ -141,6 +141,11 @@ Record the outputs in `reports/DoanQuocKien/week-01/`.
 - **Rules:** shut down with `sudo shutdown now` and wait for the lights to go out before removing the card or the power; do not repair or write the card through the laptop reader; read-only inspection (`debugfs`, `dumpe2fs`, `e2fsck -n`) is fine. A second card flashed from the same JetBot image showed far more filesystem errors (check before use, re-flash with verification).
 - **Edge deployment results** (TensorRT engines, bench, parity): `docs/Edge Deployment.md`.
 
+## Camera pose at the start of every session (decided 2026-11-27, confirmed 2026-12-02)
+
+- Run `python -m tools.sentry_ui` (key T), register the four tower faces (ids 10-13, tower level with the robot, on a desk or the floor); it writes `calib/camera_pose_tower_<date>_<n>.json` (pitch with H fixed at 0.100 m; roll not measured, stored 0.0). Pass that file to `--camera-pose` of `tools.pursue_live`, `tools.deploy_live` and the other tools. `tools.self_pose` with a board is no longer the default.
+- The board-based `tools.motion_check` fit stays stopped (2026-11-23); see carry-over C5 in `docs/Implementation Plan.md`.
+
 ## Notice for the supervisor (draft of 2026-11-23, NOT sent yet; the robot is school property)
 
 > Hello, a few things about the JetBot we borrowed. (1) On 2026-11-23 the camera gave no images when plugged into the Jetson's CAM0 connector (also after reseating it and rebooting). The same camera works on the CAM1 connector, so we use that one; we do not know whether the CAM0 connector or the cable end is damaged. (2) The camera board's flat-cable socket tore off on 2026-11-05 (details in the return checklist above). (3) The robot rebooted by itself several times on 2026-11-23, with no motor running; the 6-pin cable and the battery voltage tested fine, and we are logging it to find the cause. We list all of this in our return checklist and will hand the robot back in working order, or tell you what is broken. Please tell us if you want to inspect it.
