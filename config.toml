@@ -71,6 +71,9 @@ aruco_marker_m = 0.15                 # the 150 mm prints (assets/print/*150mm.p
 aruco_square_above_page_m = 0.132     # black square lower edge above the A4 page bottom: fixed by tools/make_markers.py (tests/test_camera_pose.py checks it)
 aruco_page_bottom_h_m = 0.0           # pages stand on the floor against the wall; raise if a page is mounted higher (square lower edge = this + the line above)
 
+[face]                          # perception/face.py InsightFaceEncoder; the 0.38 threshold in [thresholds] was measured on buffalo_s only: re-measure it if the model changes
+model = "buffalo_s"
+
 [entrance]                      # perception/entrance.py: XFeat (+ DINOv2); defaults from the D1 bake-off 2026-10-12, one entrance door per room
 policy = "auto"                  # auto (XFeat with a robot-eye reference, else DINOv2) | xfeat | dino | and | or
 xfeat_top_k = 2048
