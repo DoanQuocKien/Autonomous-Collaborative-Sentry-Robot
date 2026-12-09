@@ -8,7 +8,7 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 | # | Task | Status | Evidence / what is left |
 | :-- | :-- | :-- | :-- |
 | C1 | Week 7 package leftovers | DONE | closed before 2026-11-24 |
-| C2 | Laptop-path link-loss stop <= 350 ms | OPEN | only the upper bound 0.48-0.52 s is recorded (R1 release 35 ms); no new measurement in the plan or reports |
+| C2 | Laptop-path link-loss stop <= 350 ms | PARTIAL (2026-12-10: robot watchdog fired 307-316 ms after the last packet in 10 of 10 valid trials; video upper bound 0.51-0.85 s, median 0.63 s, includes video delay; wheels on a table, spin in place, laptop path only, `week-10/c2_1210_summary.json`) | only the upper bound 0.48-0.52 s is recorded (R1 release 35 ms); no new measurement in the plan or reports |
 | C3 | D3 (re-ID gallery, ID switches, re-lock) | PARTIAL | not recorded as a following run; stand-ins: D4 11-27 (DQK+HNHL crossing 3.0 min, 0 switches), D6 11-28 (DQK+KR, 2 outfits). Missing pair: HNHL+KR |
 | C3b | Door-to-robot handoff, same person, same outfit | PARTIAL | done 2026-12-05: door walk-ins, rank-1 0.80 (DQK 0.99, KR 0.77, HNHL 0.42), lock replay negative (see the 12-05 rows below); floor value was 0.47 on mismatched days |
 | C4 | Re-ID model choice, real-data re-runs | PARTIAL | encoders compared on real crops (week-08) and on the 12-05 r_det frames: no encoder beats osnet_ain_x1_0 on this data; model not formally frozen; KR's re-runs of sector logging / Phase 2 replay / ByteTrack on real data UNVERIFIED |
@@ -28,7 +28,7 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 | Feature | Status | Evidence |
 | :-- | :-- | :-- |
 | Video uplink (p95 < 50 ms) | NOT MET | 128 ms measured 11-11 (plan C5, old robot); new robot: clocks not synced, timing spread alone has p95 18-91 ms, above 50 ms in 3 of 5 recordings (HINT, `week-09/codebase_audit.md`) |
-| Control link (stop <= 350 ms) | PARTIAL | see C2 |
+| Control link (stop <= 350 ms) | PARTIAL | see C2: watchdog 307-316 ms in the robot log (stop command issued, not mechanical braking); video bound 0.51-0.85 s |
 | Fisheye calibration (RMS < 1.0 px) | DONE (old robot) | `calib/camera.json` rms_px 0.829, 52 views, 2026-10-11; new robot recalibration UNVERIFIED |
 | Camera tilt self-calibration | DONE | 2026-10-14 numbers in the row |
 | Obstacle distance | NOT MET | `week-06/experiment_B/results/judge_org_ft.json`: fine-tuned median relative error 6.6 % but 8 of 24 objects found (worst errors 42-58 %); deployed detector 1 of 24 |
@@ -92,3 +92,4 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 | G3 (Stage B) | NOT PASSED (accepted by DQK 2026-12-09) | needs G2 (not met 11-29) and the pursuit, hold and strike rows; keep pursuit on the laptop; record at the 12-07 decision; `week-10/gap_analysis.md` |
 | Thursday 12-10 robot session plan | READY | `docs/Session Plan 2026-12-10.md` (solo, no floor, 2026-12-09: C2 10 trials, C5 uplink and min_pwm, handshake references, Jetson load; no pursuit) |
 | Decisions 2026-12-09 (DQK) | DECIDED | face threshold `whitelist_cosine` 0.38; `detection_radius_m` 2.4 m (issue #157); G3 not passed; C7 abandoned (no more pursuit runs, the standoff hysteresis stays built and untested) |
+| Link problem 2026-12-09/10 | RESOLVED | laptop Wi-Fi 'Leisure Power Save' Auto -> Low (Realtek RTL8852BE) took the video from 2.4 fps to 20.0 fps, ping 11 ms; cause was the laptop receive side, not the robot or our code (raw TCP, old code restored, `week-10/uplink_diagnosis_1209.md`); the setting may revert after a Windows or driver update |
