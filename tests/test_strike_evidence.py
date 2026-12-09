@@ -24,6 +24,20 @@ def test_low_cadence_does_not_validate_a_100ms_detector_window():
     assert r['duration_s'] == 3 and not r['cadence_supports_strike_window'] and not r['t1_passed']
 
 
+def test_cadence_uses_capture_clock_and_reports_person_present_time():
+    rows = [dict(t=1000+t, t_cap=10+cap, people_count=people, strike=hit)
+            for t, cap, people, hit in [(0, 0, 0, False), (.14, .05, 1, False),
+                                        (.16, .10, 1, True), (.22, .15, 0, False)]]
+    result = evaluate_false_triggers(rows)
+    assert result['cadence_supports_strike_window']
+    assert result['person_detected_negative_s'] == pytest.approx(.02)
+    assert result['person_detected_false_triggers'] == 1
+    rows[-1]['t_cap'] += .15
+    result = evaluate_false_triggers(rows)
+    assert not result['cadence_supports_strike_window']
+    assert result['negative_s_over_capture_window'] == pytest.approx(.06)
+
+
 def test_one_trigger_cannot_match_two_onsets_and_sustained_flags_form_one_event():
     r = evaluate_onsets([dict(t=1, strike=True)], [1, 1.1])
     assert r['matched_onsets'] == 1 and r['recall'] == .5
