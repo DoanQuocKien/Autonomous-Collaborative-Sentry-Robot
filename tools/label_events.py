@@ -159,6 +159,8 @@ class EventRecorder:
 
     def _reconcile_segment_flags(self) -> None:
         for row in self.rows:
+            if not row.valid:
+                continue
             if row.label == "neg_start":
                 self._in_neg = True
             elif row.label == "neg_end":
@@ -303,8 +305,10 @@ def load_meta_frames(meta_path: Path) -> List[Dict]:
             if not line:
                 continue
             item = json.loads(line)
-            if "t_local" in item:
-                frames.append(item)
+            raw_t = item.get("t_local")
+            if raw_t is not None and not isinstance(raw_t, bool) and isinstance(raw_t, (int, float)):
+                if math.isfinite(float(raw_t)):
+                    frames.append(item)
     frames.sort(key=lambda m: float(m["t_local"]))
     return frames
 
@@ -356,11 +360,16 @@ def _read_key_nonblocking_or_blocking() -> str:
         ch = msvcrt.getwch()
         if ch == "\x03":
             raise KeyboardInterrupt
+        if ch in ("\x00", "\xe0"):
+            msvcrt.getwch()
+            return ""
         return ch
     except ImportError:
         pass
 
     if sys.stdin is not None and sys.stdin.isatty():
+        import os
+        import select
         import termios
         import tty
         fd = sys.stdin.fileno()
@@ -368,6 +377,11 @@ def _read_key_nonblocking_or_blocking() -> str:
         try:
             tty.setcbreak(fd)
             ch = sys.stdin.read(1)
+            if ch == "\x1b":
+                while select.select([fd], [], [], 0.01)[0]:
+                    if not os.read(fd, 16):
+                        break
+                return ""
             return ch
         finally:
             termios.tcsetattr(fd, termios.TCSADRAIN, old)
@@ -439,14 +453,34 @@ def run_review_ui(out_path: Path, data_dir: Path) -> None:
             return len(frame_times) - 1
         return pos if abs(frame_times[pos] - t_val) < abs(frame_times[pos - 1] - t_val) else pos - 1
 
+    def _load_frame_img(idx: int):
+        rel = str(frames[idx].get("file", ""))
+        for cand in (data_dir / "jetbot" / rel, data_dir / rel):
+            if cand.is_file():
+                im = cv2.imread(str(cand))
+                if im is not None:
+                    return im
+        return None
+
     f_idx = nearest_frame(rows[ev_idx].effective_t())
     win = "D4 Event Review (a/d=+/-1, j/k=+/-10, p/n=prev/next event, Space=set refined, x=toggle valid, s=save, q=quit)"
     while True:
-        meta = frames[f_idx]
-        img = cv2.imread(str(data_dir / "jetbot" / meta["file"]))
+        img = _load_frame_img(f_idx)
         if img is None:
-            f_idx = min(f_idx + 1, len(frames) - 1)
-            continue
+            found = None
+            for step in range(1, len(frames)):
+                for cand_idx in (f_idx + step, f_idx - step):
+                    if 0 <= cand_idx < len(frames) and _load_frame_img(cand_idx) is not None:
+                        found = cand_idx
+                        break
+                if found is not None:
+                    break
+            if found is None:
+                cv2.destroyAllWindows()
+                raise SystemExit(f"no readable frame images found under {data_dir}")
+            f_idx = found
+            img = _load_frame_img(f_idx)
+        meta = frames[f_idx]
         ev = rows[ev_idx]
         dt_ms = (float(meta["t_local"]) - ev.effective_t()) * 1000.0
         hud = (

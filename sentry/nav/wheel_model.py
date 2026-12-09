@@ -13,7 +13,7 @@ CAVEATS: one floor, one battery state (the offset was 0.044 motor units at 10.97
 import json
 from pathlib import Path
 
-from common.mixing import deadzone, mix
+from common.mixing import deadzone_pair, mix
 
 
 def robot_motor_limits(path=Path(__file__).resolve().parents[2] / "calib" / "motion.json"):
@@ -66,7 +66,7 @@ class WheelModel:
 
     def body_speeds(self, v, w):
         """(forward speed m/s, turn rate rad/s left +) the robot makes for a normalised command (v, w)."""
-        left, right = (deadzone(x * self.max_speed, self.min_pwm) for x in mix(v, w, self.k_mix))
+        left, right = deadzone_pair(*(x * self.max_speed for x in mix(v, w, self.k_mix)), self.min_pwm)
         vl, vr = self.wheel_speed(left), self.wheel_speed(right)
         v_m, w_r = (vl + vr) / 2.0, (vr - vl) / self.track
         w_r *= self.w_scale_left if w_r > 0 else self.w_scale_right

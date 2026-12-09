@@ -1,0 +1,13 @@
+data/
+logs/
+.venv/
+.serena/
+graphify-out/
+assets/
+*.pdf
+*.zip
+*.png
+*.jpg
+*.jpeg
+*.wav
+calib/*.json

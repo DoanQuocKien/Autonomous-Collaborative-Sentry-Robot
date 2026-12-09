@@ -230,24 +230,35 @@ def evaluate_false_triggers(
     # time between two isolated rows is not ten minutes of observed walking.
     observed = []
     person_present_observed = []
+    observed_with_person = []
+    cadence_over_window = []
     gaps = 0
     cadence_ok = True
-    time_above_window_s = 0.0
     for previous, current in zip(norm, norm[1:]):
         dt = current['t']-previous['t']
         if dt <= 0:
             continue
-        if current.get('epoch', 0) != previous.get('epoch', 0) or dt > cfg.max_sample_gap_s+1e-6:
+        cap_before = previous.get('t_cap')
+        cap_after = current.get('t_cap')
+        if cap_before is None and cap_after is None:
+            capture_dt = dt
+        elif (
+            cap_before is not None
+            and cap_after is not None
+            and not isinstance(cap_before, bool)
+            and not isinstance(cap_after, bool)
+            and isinstance(cap_before, (int, float))
+            and isinstance(cap_after, (int, float))
+            and math.isfinite(cap_before)
+            and math.isfinite(cap_after)
+        ):
+            capture_dt = float(cap_after) - float(cap_before)
+        else:
+            capture_dt = math.nan
+        if (current.get('epoch', 0) != previous.get('epoch', 0) or dt > cfg.max_sample_gap_s+1e-6
+                or not 0 < capture_dt <= cfg.max_sample_gap_s+1e-6):
             gaps += 1
             continue
-        # Prefer JetBot capture clock `t_cap` for cadence diagnostics when present (tools.detect_lunges)
-        prev_cap, cur_cap = previous.get('t_cap'), current.get('t_cap')
-        if (not isinstance(prev_cap, bool) and not isinstance(cur_cap, bool)
-                and isinstance(prev_cap, (int, float)) and isinstance(cur_cap, (int, float))
-                and math.isfinite(prev_cap) and math.isfinite(cur_cap) and cur_cap >= prev_cap):
-            dt_cadence = float(cur_cap) - float(prev_cap)
-        else:
-            dt_cadence = dt
         both_person_present = (
             ("bbox" not in previous or bbox_area(previous.get("bbox")) > 0.0)
             and ("bbox" not in current or bbox_area(current.get("bbox")) > 0.0)
@@ -261,11 +272,16 @@ def evaluate_false_triggers(
                 observed.append((left, right))
                 if both_person_present:
                     person_present_observed.append((left, right))
-                if dt_cadence > cfg.strike_window_s + 1e-6:
+                if capture_dt > cfg.strike_window_s + 1e-6:
                     cadence_ok = False
-                    time_above_window_s += seg_len
+                    cadence_over_window.append(seg_len)
+                people = (previous.get('people_count'), current.get('people_count'))
+                if all(type(n) is int and n > 0 for n in people):
+                    observed_with_person.append(seg_len)
     duration_s = sum(b-a for a, b in observed)
     person_present_s = sum(b-a for a, b in person_present_observed)
+    person_s = sum(observed_with_person)
+    time_above_window_s = sum(cadence_over_window)
 
     # Shift machine start slightly before t_start to avoid exact-zero boundary issues
     sm = StateMachine(sm_cfg, initial_state=State.PURSUE, t0=t_start)
@@ -281,6 +297,7 @@ def evaluate_false_triggers(
     evaluated_samples = 0
     gating_disagreements = 0
     cur_epoch = norm[0].get("epoch", 0)
+    person_triggers = 0
 
     for s in norm:
         t = s["t"]
@@ -322,6 +339,7 @@ def evaluate_false_triggers(
         gating_disagreements += int(sm_accepted != ov_accepted)
         if ov_accepted:
             evade_entries += 1
+            person_triggers += int(type(s.get('people_count')) is int and s['people_count'] > 0)
             evade_timestamps.append(round(t, 6))
         else:
             cooldown_suppressed += 1
@@ -354,6 +372,9 @@ def evaluate_false_triggers(
         "unobserved_gap_count": gaps,
         "time_above_strike_window_s": round(time_above_window_s, 3),
         "cadence_supports_strike_window": bool(cadence_ok and duration_s > 0),
+        "negative_s_over_capture_window": round(sum(cadence_over_window), 6),
+        "person_detected_negative_s": person_s,
+        "person_detected_false_triggers": person_triggers,
         "max_sample_gap_s": cfg.max_sample_gap_s,
         "gating_disagreements": gating_disagreements,
         "max_allowed_per_5min": cfg.max_false_triggers_per_5min,
@@ -401,7 +422,7 @@ def evaluate_onsets(
         if hit:
             if last_hit is None or t - last_hit > cfg.evade_duration_s:
                 triggers.append(t)
-                last_hit = t
+            last_hit = t
 
     onsets = sorted(float(o) for o in onset_times)
     if any(not math.isfinite(t) for t in onsets) or len(set(onsets)) != len(onsets):

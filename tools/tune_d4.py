@@ -44,6 +44,30 @@ def command_latencies(path, rows, data_root=None):
     return values, {str(path): digest(path), str(sync_path): digest(sync_path)}
 
 
+def _labels_on_recording(events, first_t, last_t):
+    if any(event.valid and not math.isfinite(event.effective_t()) for event in events):
+        raise ValueError('finite label timestamps required')
+    onsets = [e for e in events if e.label == 'lunge' and e.valid]
+    if any(not first_t-1e-6 <= e.effective_t() <= last_t+1e-6 for e in onsets):
+        raise ValueError('event outside prediction timeline; align the clocks first')
+
+    intervals, clipped_s = [], 0.0
+    for start, end in (('neg_start', 'neg_end'), ('hard_neg_start', 'hard_neg_end')):
+        pairs = extract_intervals(events, start, end)
+        endpoints = sum(e.valid and e.label in (start, end) for e in events)
+        if endpoints != 2*len(pairs):
+            raise ValueError('negative start/end labels must form complete pairs')
+        for a, b in pairs:
+            left, right = max(a, first_t), min(b, last_t)
+            if right <= left:
+                raise ValueError('negative interval has no recording overlap; align the clocks first')
+            intervals.append((left, right))
+            clipped_s += (b-a)-(right-left)
+    if not intervals and not onsets:
+        raise ValueError('session needs a positive onset or a complete negative interval')
+    return intervals, clipped_s, onsets
+
+
 def load_sessions(manifest_path, data_root=None):
     manifest_path = private(manifest_path, data_root)
     manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
@@ -83,20 +107,15 @@ def load_sessions(manifest_path, data_root=None):
         events = load_events(labels)
         if not events:
             raise ValueError('reviewed nonempty labels required')
-        for event in events:
-            if event.valid and (not math.isfinite(event.effective_t()) or not rows[0]['t']-1e-6 <= event.effective_t() <= rows[-1]['t']+1e-6):
-                raise ValueError('event outside prediction timeline; align the clocks first')
-        intervals = extract_intervals(events, 'neg_start', 'neg_end')+extract_intervals(events, 'hard_neg_start', 'hard_neg_end')
-        if not intervals:
-            raise ValueError('explicit complete negative intervals required')
+        intervals, clipped_s, onsets = _labels_on_recording(events, rows[0]['t'], rows[-1]['t'])
         commands, command_hashes = {}, {}
         if item.get('commands'):
             if source != 'jetbot':
                 raise ValueError('phone timestamps cannot certify JetBot frame-to-command latency')
             commands, command_hashes = command_latencies(manifest_path.parent/item['commands'], rows, data_root)
         sessions.append(dict(id=sid, split=split, source=source, rows=rows, intervals=intervals, commands=commands,
-            onsets=[e.effective_t() for e in events if e.label == 'lunge' and e.valid],
-            onset_reference='raw_keypress' if any(e.refined_t_local is None for e in events if e.label == 'lunge' and e.valid) else 'refined',
+            onsets=[e.effective_t() for e in onsets], clipped_negative_label_s=clipped_s,
+            onset_reference=('raw_keypress' if any(e.refined_t_local is None for e in onsets) else 'refined') if onsets else None,
             hashes={**{str(p): digest(p) for p in (prediction, labels, metadata, summary_path)}, **command_hashes}))
         ids.add(sid)
     if not sessions:
@@ -108,6 +127,8 @@ def score(sessions, settings):
     total, matched, false, duration = 0, 0, 0, 0.0
     cadence, disagreements, sources, delays = True, 0, set(), []
     latencies = []
+    clipped_s = over_window_s = person_s = 0.0
+    person_triggers = 0
     for session in sessions:
         detector = LungeDetector(settings)
         cfg = replace(StrikeEvalConfig.from_toml(), strike_area_growth=settings.area_growth,
@@ -119,7 +140,12 @@ def score(sessions, settings):
         matched += pos['matched_onsets']
         false += neg['evade_entries']
         duration += neg['duration_s']
-        cadence &= neg['cadence_supports_strike_window']
+        if session['intervals']:
+            cadence &= neg['cadence_supports_strike_window']
+        clipped_s += session.get('clipped_negative_label_s', 0.0)
+        over_window_s += neg['negative_s_over_capture_window']
+        person_s += neg['person_detected_negative_s']
+        person_triggers += neg['person_detected_false_triggers']
         disagreements += neg['gating_disagreements']
         sources.add(session['source'])
         delays.extend(pos['delays_ms'])
@@ -129,8 +155,11 @@ def score(sessions, settings):
     rate = 300*false/duration if duration > 0 else None
     return dict(positive_onsets=total, matched_onsets=matched, recall=matched/total if total else None,
         false_triggers=false, observed_negative_s=duration, false_triggers_per_5min=rate,
+        clipped_negative_label_s=round(clipped_s, 6), negative_s_over_capture_window=over_window_s,
+        person_detected_negative_s=round(person_s, 6), person_detected_false_triggers=person_triggers,
+        person_detected_false_triggers_per_5min=300*person_triggers/person_s if person_s else None,
         cadence_ok=bool(cadence), gating_disagreements=disagreements, camera_sources=sorted(sources),
-        onset_reference=sorted({s['onset_reference'] for s in sessions}),
+        onset_reference=sorted({s['onset_reference'] for s in sessions if s['onset_reference'] is not None}),
         median_onset_delay_ms=float(np.median(delays)) if delays else None,
         p95_onset_delay_ms=float(np.percentile(delays, 95)) if delays else None,
         command_latency_samples=len(latencies), command_latency_complete=bool(matched and len(latencies) == matched),

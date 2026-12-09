@@ -1,0 +1,98 @@
+{
+ "ain_dg": {
+  "xview_market": {
+   "rank1_100": 0.071,
+   "rank1_5ids": 0.427
+  },
+  "xview_market_sev": {
+   "rank1_100": 0.018,
+   "rank1_5ids": 0.298
+  },
+  "xview_msmt": {
+   "rank1_100": 0.086,
+   "rank1_5ids": 0.507
+  },
+  "xview_msmt_sev": {
+   "rank1_100": 0.028,
+   "rank1_5ids": 0.32
+  }
+ },
+ "x025_market": {
+  "xview_market": {
+   "rank1_100": 0.105,
+   "rank1_5ids": 0.514
+  },
+  "xview_market_sev": {
+   "rank1_100": 0.021,
+   "rank1_5ids": 0.282
+  },
+  "xview_msmt": {
+   "rank1_100": 0.028,
+   "rank1_5ids": 0.331
+  },
+  "xview_msmt_sev": {
+   "rank1_100": 0.024,
+   "rank1_5ids": 0.289
+  }
+ },
+ "x025_emul_ft": {
+  "xview_market": {
+   "rank1_100": 0.634,
+   "rank1_5ids": 0.918
+  },
+  "xview_market_sev": {
+   "rank1_100": 0.224,
+   "rank1_5ids": 0.708
+  },
+  "xview_msmt": {
+   "rank1_100": 0.055,
+   "rank1_5ids": 0.394
+  },
+  "xview_msmt_sev": {
+   "rank1_100": 0.032,
+   "rank1_5ids": 0.318
+  }
+ },
+ "x025_emul_ft2": {
+  "xview_market": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "xview_market_sev": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "xview_msmt": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "xview_msmt_sev": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl"
+ },
+ "x10_msmt17": {
+  "xview_market": {
+   "rank1_100": 0.04,
+   "rank1_5ids": 0.369
+  },
+  "xview_market_sev": {
+   "rank1_100": 0.024,
+   "rank1_5ids": 0.267
+  },
+  "xview_msmt": {
+   "rank1_100": 0.094,
+   "rank1_5ids": 0.556
+  },
+  "xview_msmt_sev": {
+   "rank1_100": 0.037,
+   "rank1_5ids": 0.393
+  }
+ },
+ "x10_ms_d_c": {
+  "xview_market": {
+   "rank1_100": 0.061,
+   "rank1_5ids": 0.413
+  },
+  "xview_market_sev": {
+   "rank1_100": 0.021,
+   "rank1_5ids": 0.277
+  },
+  "xview_msmt": {
+   "rank1_100": 0.095,
+   "rank1_5ids": 0.564
+  },
+  "xview_msmt_sev": {
+   "rank1_100": 0.031,
+   "rank1_5ids": 0.374
+  }
+ }
+}

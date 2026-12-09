@@ -1,0 +1,124 @@
+{
+ "s1b|KR|DQK+KR s1 crossing|per_frame": {
+  "frames": 301,
+  "locked_frac": 0.9667774086378738,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 2,
+   "LOCKED": 291,
+   "LOST": 8
+  }
+ },
+ "s1b|KR|DQK+KR s1 crossing|hold": {
+  "frames": 301,
+  "locked_frac": 0.9966777408637874,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 1,
+   "LOCKED": 292,
+   "RELOOK": 8
+  }
+ },
+ "s1b|KR|KR s1 query|per_frame": {
+  "frames": 600,
+  "locked_frac": 0.9816666666666667,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 4,
+   "LOCKED": 589,
+   "LOST": 7
+  }
+ },
+ "s1b|KR|KR s1 query|hold": {
+  "frames": 600,
+  "locked_frac": 0.9983333333333333,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 1,
+   "LOCKED": 592,
+   "RELOOK": 7
+  }
+ },
+ "s2|DQK|DQK s2 query|per_frame": {
+  "frames": 600,
+  "locked_frac": 0.8433333333333334,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 15,
+   "LOCKED": 506,
+   "LOST": 79
+  }
+ },
+ "s2|DQK|DQK s2 query|hold": {
+  "frames": 600,
+  "locked_frac": 0.9983333333333333,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 1,
+   "LOCKED": 520,
+   "RELOOK": 79
+  }
+ },
+ "s2|DQK|DQK+KR s2 crossing|per_frame": {
+  "frames": 300,
+  "locked_frac": 0.8533333333333334,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 5,
+   "LOCKED": 256,
+   "LOST": 39
+  }
+ },
+ "s2|DQK|DQK+KR s2 crossing|hold": {
+  "frames": 300,
+  "locked_frac": 0.9966666666666667,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 1,
+   "LOCKED": 260,
+   "RELOOK": 39
+  }
+ },
+ "s2|KR|DQK+KR s2 crossing|per_frame": {
+  "frames": 300,
+  "locked_frac": 0.88,
+  "id_switches": 0,
+  "states": {
+   "SEARCHING": 2,
+   "CONFIRMING": 7,
+   "LOCKED": 264,
+   "LOST": 27
+  }
+ },
+ "s2|KR|DQK+KR s2 crossing|hold": {
+  "frames": 300,
+  "locked_frac": 0.9866666666666667,
+  "id_switches": 0,
+  "states": {
+   "SEARCHING": 2,
+   "CONFIRMING": 2,
+   "LOCKED": 269,
+   "RELOOK": 27
+  }
+ },
+ "s2|KR|KR s2 query|per_frame": {
+  "frames": 597,
+  "locked_frac": 0.9195979899497487,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 10,
+   "LOCKED": 549,
+   "LOST": 38
+  }
+ },
+ "s2|KR|KR s2 query|hold": {
+  "frames": 597,
+  "locked_frac": 0.998324958123953,
+  "id_switches": 0,
+  "states": {
+   "CONFIRMING": 1,
+   "LOCKED": 558,
+   "RELOOK": 38
+  }
+ }
+}

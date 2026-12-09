@@ -1,0 +1,58 @@
+{
+ "K1": {
+  "rank1": 1.0,
+  "per_identity": {
+   "DQK": 1.0,
+   "HNHL": 1.0,
+   "KR": 0.998
+  },
+  "queries": 2454,
+  "gallery_sizes": {
+   "DQK": 67,
+   "HNHL": 200,
+   "KR": 200
+  }
+ },
+ "K4": {
+  "rank1": 1.0,
+  "per_identity": {
+   "DQK": 1.0,
+   "HNHL": 1.0,
+   "KR": 1.0
+  },
+  "queries": 613,
+  "gallery_sizes": {
+   "DQK": 16,
+   "HNHL": 50,
+   "KR": 50
+  }
+ },
+ "K8": {
+  "rank1": 1.0,
+  "per_identity": {
+   "DQK": 1.0,
+   "HNHL": 1.0,
+   "KR": 1.0
+  },
+  "queries": 306,
+  "gallery_sizes": {
+   "DQK": 8,
+   "HNHL": 25,
+   "KR": 25
+  }
+ },
+ "K16": {
+  "rank1": 1.0,
+  "per_identity": {
+   "DQK": 1.0,
+   "HNHL": 1.0,
+   "KR": 1.0
+  },
+  "queries": 152,
+  "gallery_sizes": {
+   "DQK": 4,
+   "HNHL": 12,
+   "KR": 12
+  }
+ }
+}

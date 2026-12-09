@@ -12,6 +12,7 @@ shared D2 cafe pilot, use tools.evaluate_d2_pilot; neither tool approves T1.
 import argparse
 import json
 import logging
+import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
@@ -112,7 +113,9 @@ def run_phase2_replay(
     snapshot_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Execute Phase 2 replay end-to-end and evaluate acceptance criteria."""
-    verifier = FaceVerifier(whitelist=whitelist, threshold=cosine_threshold)
+    if isinstance(cosine_threshold, bool) or not math.isfinite(float(cosine_threshold)) or not (-1.0 <= float(cosine_threshold) <= 1.0):
+        raise ValueError(f"cosine_threshold must be finite in [-1.0, 1.0], got {cosine_threshold!r}")
+    verifier = FaceVerifier(whitelist=whitelist, threshold=float(cosine_threshold))
     extractor = MockAppearanceExtractor(seed=532)
     queue = TargetQueue()
     sm = StateMachine(initial_state=State.STANDBY, t0=90.0)
@@ -130,9 +133,11 @@ def run_phase2_replay(
     # Evaluate sector classification accuracy against ground-truth labels
     correct_sectors = 0
     total_sector_eval = 0
-    confusion = {"left": {"left": 0, "center": 0, "right": 0},
-                 "center": {"left": 0, "center": 0, "right": 0},
-                 "right": {"left": 0, "center": 0, "right": 0}}
+    confusion = {
+        "left": {"left": 0, "center": 0, "right": 0, "unknown": 0},
+        "center": {"left": 0, "center": 0, "right": 0, "unknown": 0},
+        "right": {"left": 0, "center": 0, "right": 0, "unknown": 0},
+    }
 
     for entry, result in zip(entries, summary.event_results):
         exp = entry.get("expected_sector")
@@ -210,7 +215,7 @@ def main():
     res = run_phase2_replay(entries, whitelist, cosine_threshold=args.threshold)
 
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(res, f, indent=2)
+        json.dump(res, f, indent=2, allow_nan=False)
 
     logger.info("Saved replay summary to %s", out_path)
     logger.info("Results:")
@@ -223,7 +228,8 @@ def main():
         "PASS" if res["sector_evaluation"]["passed"] else "FAIL",
     )
     logger.info("  State machine active target: %s", res["queue_metrics"]["active_target_id"])
+    return 0 if res["status"] == "SIMULATION_PASS" else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

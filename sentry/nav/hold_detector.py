@@ -19,6 +19,10 @@ from typing import Any, Deque, Optional, Tuple, Union
 from sentry.config import DEFAULT_PATH, load
 
 
+def _is_finite_real(v: Any) -> bool:
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(float(v))
+
+
 @dataclass(frozen=True)
 class HoldConfig:
     """Tunable thresholds for hold detection and hysteresis."""
@@ -31,16 +35,20 @@ class HoldConfig:
     max_observation_gap_s: float = 1.0        # Reset velocity history and hold state if gap exceeds this
 
     def __post_init__(self):
+        if not (_is_finite_real(self.speed_threshold_mps) and _is_finite_real(self.exit_speed_mps)):
+            raise ValueError("speed thresholds must be finite numbers")
         if not (0.0 < self.speed_threshold_mps < self.exit_speed_mps):
             raise ValueError("speed_threshold_mps must be positive and strictly less than exit_speed_mps")
-        if not (self.dwell_time_s > 0.0 and math.isfinite(self.dwell_time_s)):
+        if not (_is_finite_real(self.dwell_time_s) and self.dwell_time_s > 0.0):
             raise ValueError("dwell_time_s must be positive and finite")
-        if not (self.window_s > 0.0 and math.isfinite(self.window_s)):
+        if not (_is_finite_real(self.window_s) and self.window_s > 0.0):
             raise ValueError("window_s must be positive and finite")
-        if self.min_samples < 2:
-            raise ValueError("min_samples must be at least 2")
-        if not (self.min_window_span_s > 0.0 and math.isfinite(self.min_window_span_s)):
-            raise ValueError("min_window_span_s must be positive and finite")
+        if isinstance(self.min_samples, bool) or not isinstance(self.min_samples, int) or self.min_samples < 2:
+            raise ValueError("min_samples must be an integer >= 2")
+        if not (_is_finite_real(self.min_window_span_s) and 0.0 < self.min_window_span_s <= self.window_s):
+            raise ValueError("min_window_span_s must be in (0, window_s]")
+        if not (_is_finite_real(self.max_observation_gap_s) and self.max_observation_gap_s > 0.0):
+            raise ValueError("max_observation_gap_s must be positive and finite")
 
     @classmethod
     def from_toml(cls, config_path=DEFAULT_PATH) -> HoldConfig:
@@ -82,15 +90,21 @@ def local_to_world_coords(
     `robot_pose` can be a 3-tuple (x, y, theta) or any object with attributes
     (x, y, theta) or (x_m, y_m, yaw_rad) like sentry.nav.localization.RobotPose.
     """
-    if hasattr(robot_pose, "x_m") and robot_pose.x_m is not None:
-        rx, ry, rtheta = float(robot_pose.x_m), float(robot_pose.y_m), float(robot_pose.yaw_rad)
-    elif hasattr(robot_pose, "x"):
-        rx, ry, rtheta = float(robot_pose.x), float(robot_pose.y), float(robot_pose.theta)
-    else:
-        rx, ry, rtheta = float(robot_pose[0]), float(robot_pose[1]), float(robot_pose[2])
-
-    if not all(math.isfinite(v) for v in (rx, ry, rtheta, forward_m, left_m)):
+    if not (_is_finite_real(forward_m) and _is_finite_real(left_m)):
         raise ValueError("robot pose and target local coordinates must be finite")
+    forward_m = float(forward_m)
+    left_m = float(left_m)
+
+    if hasattr(robot_pose, "x_m") and robot_pose.x_m is not None:
+        raw_pose = (robot_pose.x_m, robot_pose.y_m, robot_pose.yaw_rad)
+    elif hasattr(robot_pose, "x"):
+        raw_pose = (robot_pose.x, robot_pose.y, robot_pose.theta)
+    else:
+        raw_pose = (robot_pose[0], robot_pose[1], robot_pose[2])
+
+    if not all(_is_finite_real(v) for v in raw_pose):
+        raise ValueError("robot pose and target local coordinates must be finite")
+    rx, ry, rtheta = float(raw_pose[0]), float(raw_pose[1]), float(raw_pose[2])
 
     cos_th = math.cos(rtheta)
     sin_th = math.sin(rtheta)
@@ -110,6 +124,7 @@ class HoldDetector:
     def __init__(self, config: Optional[HoldConfig] = None):
         self.cfg = config or HoldConfig()
         self._history: Deque[Tuple[float, float, float]] = deque()
+        self._recent_samples: Deque[Tuple[float, float, float]] = deque(maxlen=self.cfg.min_samples)
         self._in_hold: bool = False
         self._stationary_start_t: Optional[float] = None
         self._last_t: Optional[float] = None
@@ -122,14 +137,16 @@ class HoldDetector:
     def reset(self) -> None:
         """Reset internal filter history and hold state (e.g. when changing targets or new stream)."""
         self._history.clear()
+        self._recent_samples.clear()
         self._in_hold = False
         self._stationary_start_t = None
         self._last_t = None
 
     def update_world(self, t: float, wx: float, wy: float) -> HoldState:
         """Update detector directly with target world coordinates (meters) at time t (seconds)."""
-        if not all(math.isfinite(v) for v in (t, wx, wy)):
+        if not all(_is_finite_real(v) for v in (t, wx, wy)):
             raise ValueError("timestamp and world coordinates must be finite")
+        t, wx, wy = float(t), float(wx), float(wy)
         if self._last_t is not None and t <= self._last_t:
             raise ValueError(f"timestamp t={t} must be strictly greater than last_t={self._last_t}")
 
@@ -138,12 +155,14 @@ class HoldDetector:
         gap_reset = False
         if self._last_t is not None and (t - self._last_t) > self.cfg.max_observation_gap_s:
             self._history.clear()
+            self._recent_samples.clear()
             self._stationary_start_t = None
             self._in_hold = False
             gap_reset = True
 
         self._last_t = t
         self._history.append((t, wx, wy))
+        self._recent_samples.append((t, wx, wy))
 
         # Evict samples outside sliding window
         cutoff = t - self.cfg.window_s
@@ -172,8 +191,16 @@ class HoldDetector:
                 self._stationary_start_t = None
                 dwell_progress = 0.0
         else:
+            # If FPS temporarily dropped while in HOLD (gap <= max_observation_gap_s, < min_samples in window_s),
+            # fall back to recent continuous samples so a departing target cannot deadlock in HOLD.
+            eval_speed = speed
+            if eval_speed is None and len(self._recent_samples) >= self.cfg.min_samples:
+                fb_vx, fb_vy, fb_speed = self._estimate_velocity(self._recent_samples)
+                if fb_speed is not None and fb_speed > self.cfg.exit_speed_mps:
+                    vx, vy, speed = fb_vx, fb_vy, fb_speed
+                    eval_speed = fb_speed
             # Currently in HOLD: exit only if speed is valid and exceeds exit threshold (hysteresis)
-            if speed is not None and speed > self.cfg.exit_speed_mps:
+            if eval_speed is not None and eval_speed > self.cfg.exit_speed_mps:
                 self._in_hold = False
                 self._stationary_start_t = None
                 dwell_progress = 0.0
@@ -207,28 +234,35 @@ class HoldDetector:
         - Any object with forward_m and left_m attributes (e.g. GroundPoint)
         """
         if hasattr(target_local_pos, "forward_m") and hasattr(target_local_pos, "left_m"):
-            fwd, left = float(target_local_pos.forward_m), float(target_local_pos.left_m)
+            raw_fwd, raw_left = target_local_pos.forward_m, target_local_pos.left_m
         else:
-            fwd, left = float(target_local_pos[0]), float(target_local_pos[1])
+            raw_fwd, raw_left = target_local_pos[0], target_local_pos[1]
+        if not (_is_finite_real(raw_fwd) and _is_finite_real(raw_left)):
+            raise ValueError("target local coordinates must be finite numbers")
+        fwd, left = float(raw_fwd), float(raw_left)
 
         wx, wy = local_to_world_coords(robot_pose, fwd, left)
         return self.update_world(t, wx, wy)
 
-    def _estimate_velocity(self) -> Tuple[Optional[float], Optional[float], Optional[float]]:
+    def _estimate_velocity(
+        self,
+        samples: Optional[Deque[Tuple[float, float, float]]] = None,
+    ) -> Tuple[Optional[float], Optional[float], Optional[float]]:
         """Estimate (vx, vy, speed) in m/s using linear regression over the window.
 
         Returns (None, None, None) if sample count or window time span is insufficient.
         """
-        n = len(self._history)
+        buf = self._history if samples is None else samples
+        n = len(buf)
         if n < self.cfg.min_samples:
             return None, None, None
 
-        span = self._history[-1][0] - self._history[0][0]
+        span = buf[-1][0] - buf[0][0]
         if span < self.cfg.min_window_span_s:
             return None, None, None
 
         sum_t = sum_x = sum_y = 0.0
-        for ti, xi, yi in self._history:
+        for ti, xi, yi in buf:
             sum_t += ti
             sum_x += xi
             sum_y += yi
@@ -239,7 +273,7 @@ class HoldDetector:
         denom = 0.0
         cov_tx = 0.0
         cov_ty = 0.0
-        for ti, xi, yi in self._history:
+        for ti, xi, yi in buf:
             dt = ti - mean_t
             denom += dt * dt
             cov_tx += dt * (xi - mean_x)
@@ -247,8 +281,8 @@ class HoldDetector:
 
         if denom < 1e-9:
             # Fallback to simple finite difference across endpoints
-            t0, x0, y0 = self._history[0]
-            t1, x1, y1 = self._history[-1]
+            t0, x0, y0 = buf[0]
+            t1, x1, y1 = buf[-1]
             dt = t1 - t0
             if dt > 1e-6:
                 vx = (x1 - x0) / dt

@@ -78,12 +78,28 @@ def test_loader_validates_real_files_and_allows_csv_microsecond_rounding(tmp_pat
     prediction.write_text('\n'.join(map(json.dumps, rows))+'\n')
     (recording/'summary.json').write_text(json.dumps(dict(complete=True, frames=2,
         metadata_sha256=tune_d4.digest(metadata), outputs={'pose.jsonl': tune_d4.digest(prediction)})))
-    save_events(recording/'events.csv', [EventRow(1, 'neg_start', '', 1000, '', 0),
-                                        EventRow(2, 'neg_end', '', rows[-1]['t'], '', 1)])
+    save_events(recording/'events.csv', [EventRow(1, 'neg_start', '', 999.75, '', 0),
+                                        EventRow(2, 'neg_end', '', rows[-1]['t']+.25, '', 1)])
     manifest = tmp_path/'manifest.json'
     manifest.write_text(json.dumps(dict(kind='D4', reviewed=True, sessions=[dict(id='p1', split='calibration', source='phone',
         labels_reviewed=True, recording='recording', predictions='recording/pose.jsonl', events='recording/events.csv')])))
-    assert len(tune_d4.load_sessions(manifest, tmp_path)) == 1
+    (loaded,) = tune_d4.load_sessions(manifest, tmp_path)
+    assert loaded['intervals'] == [(1000, rows[-1]['t'])]
+    assert loaded['clipped_negative_label_s'] == pytest.approx(.5, abs=1e-6)
     (recording/'jetbot/0.jpg').write_bytes(b'changed')
     with pytest.raises(ValueError, match='provenance'):
         tune_d4.load_sessions(manifest, tmp_path)
+
+
+def test_negative_only_and_positive_only_labels_and_bad_clock():
+    from tools.label_events import EventRow
+    onset = EventRow(1, 'lunge', 'A', 10, '', 0)
+    assert tune_d4._labels_on_recording([onset], 9, 11) == ([], 0.0, [onset])
+    with pytest.raises(ValueError, match='outside'):
+        tune_d4._labels_on_recording([onset], 11, 12)
+    start = EventRow(1, 'neg_start', '', 10, '', 0)
+    end = EventRow(2, 'neg_end', '', 20, '', 0)
+    with pytest.raises(ValueError, match='no recording overlap'):
+        tune_d4._labels_on_recording([start, end], 25, 30)
+    with pytest.raises(ValueError, match='complete pairs'):
+        tune_d4._labels_on_recording([start], 9, 11)

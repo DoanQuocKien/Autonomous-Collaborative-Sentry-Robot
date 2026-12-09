@@ -1,0 +1,198 @@
+{
+ "ain_dg": {
+  "market_emul_k1": {
+   "rank1_100": 0.072,
+   "rank1_5ids": 0.535
+  },
+  "market_severe_k1": {
+   "rank1_100": 0.061,
+   "rank1_5ids": 0.48
+  },
+  "msmt_emul_k1": {
+   "rank1_100": 0.039,
+   "rank1_5ids": 0.366
+  },
+  "msmt_severe_k1": {
+   "rank1_100": 0.02,
+   "rank1_5ids": 0.344
+  },
+  "market_emul_k2": {
+   "rank1_100": 0.063,
+   "rank1_5ids": 0.487
+  },
+  "market_severe_k2": {
+   "rank1_100": 0.048,
+   "rank1_5ids": 0.434
+  },
+  "msmt_emul_k2": {
+   "rank1_100": 0.018,
+   "rank1_5ids": 0.321
+  },
+  "msmt_severe_k2": {
+   "rank1_100": 0.027,
+   "rank1_5ids": 0.311
+  }
+ },
+ "x025_market": {
+  "market_emul_k1": {
+   "rank1_100": 0.11,
+   "rank1_5ids": 0.555
+  },
+  "market_severe_k1": {
+   "rank1_100": 0.081,
+   "rank1_5ids": 0.468
+  },
+  "msmt_emul_k1": {
+   "rank1_100": 0.023,
+   "rank1_5ids": 0.324
+  },
+  "msmt_severe_k1": {
+   "rank1_100": 0.018,
+   "rank1_5ids": 0.319
+  },
+  "market_emul_k2": {
+   "rank1_100": 0.087,
+   "rank1_5ids": 0.493
+  },
+  "market_severe_k2": {
+   "rank1_100": 0.063,
+   "rank1_5ids": 0.424
+  },
+  "msmt_emul_k2": {
+   "rank1_100": 0.022,
+   "rank1_5ids": 0.305
+  },
+  "msmt_severe_k2": {
+   "rank1_100": 0.016,
+   "rank1_5ids": 0.305
+  }
+ },
+ "x025_emul_ft": {
+  "market_emul_k1": {
+   "rank1_100": 0.304,
+   "rank1_5ids": 0.754
+  },
+  "market_severe_k1": {
+   "rank1_100": 0.225,
+   "rank1_5ids": 0.692
+  },
+  "msmt_emul_k1": {
+   "rank1_100": 0.022,
+   "rank1_5ids": 0.315
+  },
+  "msmt_severe_k1": {
+   "rank1_100": 0.014,
+   "rank1_5ids": 0.282
+  },
+  "market_emul_k2": {
+   "rank1_100": 0.229,
+   "rank1_5ids": 0.673
+  },
+  "market_severe_k2": {
+   "rank1_100": 0.135,
+   "rank1_5ids": 0.621
+  },
+  "msmt_emul_k2": {
+   "rank1_100": 0.027,
+   "rank1_5ids": 0.299
+  },
+  "msmt_severe_k2": {
+   "rank1_100": 0.019,
+   "rank1_5ids": 0.263
+  }
+ },
+ "x025_emul_ft2": {
+  "market_emul_k1": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "market_severe_k1": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "msmt_emul_k1": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "msmt_severe_k1": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "market_emul_k2": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "market_severe_k2": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "msmt_emul_k2": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "msmt_severe_k2": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl"
+ },
+ "x025_cloth_indep": {
+  "market_emul_k1": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "market_severe_k1": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "msmt_emul_k1": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "msmt_severe_k1": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "market_emul_k2": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "market_severe_k2": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "msmt_emul_k2": {
+   "rank1_100": 0.015,
+   "rank1_5ids": 0.306
+  },
+  "msmt_severe_k2": {
+   "rank1_100": 0.02,
+   "rank1_5ids": 0.317
+  }
+ },
+ "x10_msmt17": {
+  "market_emul_k1": {
+   "rank1_100": 0.055,
+   "rank1_5ids": 0.431
+  },
+  "market_severe_k1": {
+   "rank1_100": 0.042,
+   "rank1_5ids": 0.399
+  },
+  "msmt_emul_k1": {
+   "rank1_100": 0.044,
+   "rank1_5ids": 0.373
+  },
+  "msmt_severe_k1": {
+   "rank1_100": 0.03,
+   "rank1_5ids": 0.335
+  },
+  "market_emul_k2": {
+   "rank1_100": 0.052,
+   "rank1_5ids": 0.413
+  },
+  "market_severe_k2": {
+   "rank1_100": 0.045,
+   "rank1_5ids": 0.381
+  },
+  "msmt_emul_k2": {
+   "rank1_100": 0.021,
+   "rank1_5ids": 0.338
+  },
+  "msmt_severe_k2": {
+   "rank1_100": 0.014,
+   "rank1_5ids": 0.304
+  }
+ },
+ "x10_ms_d_c": {
+  "market_emul_k1": {
+   "rank1_100": 0.097,
+   "rank1_5ids": 0.511
+  },
+  "market_severe_k1": {
+   "rank1_100": 0.048,
+   "rank1_5ids": 0.401
+  },
+  "msmt_emul_k1": {
+   "rank1_100": 0.049,
+   "rank1_5ids": 0.388
+  },
+  "msmt_severe_k1": {
+   "rank1_100": 0.036,
+   "rank1_5ids": 0.36
+  },
+  "market_emul_k2": {
+   "rank1_100": 0.064,
+   "rank1_5ids": 0.463
+  },
+  "market_severe_k2": {
+   "rank1_100": 0.04,
+   "rank1_5ids": 0.385
+  },
+  "msmt_emul_k2": {
+   "rank1_100": 0.025,
+   "rank1_5ids": 0.35
+  },
+  "msmt_severe_k2": {
+   "rank1_100": 0.026,
+   "rank1_5ids": 0.344
+  }
+ }
+}

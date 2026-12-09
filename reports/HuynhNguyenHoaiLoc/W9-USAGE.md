@@ -23,7 +23,7 @@ Tạo `data/D4/w9/manifest.json` từ [template](week-09/d4-manifest.example.jso
 
 Mặc định chỉ đánh giá ngưỡng 0,40, cửa sổ 100 ms; lệnh trên là lựa chọn khảo sát rõ ràng. Tool không sửa config hoặc bật motor. Chỉ calibration tham gia chọn ngưỡng: đủ 600 s negative được quan sát, nhịp mẫu hỗ trợ cửa sổ detector, ≤1 false trigger/5 phút; ưu tiên recall, rồi false-trigger rate, rồi gần ngưỡng mặc định. Sau đó đóng băng lựa chọn và chạy evaluation một lần. Không dùng kết quả held-out để chọn lại ngưỡng.
 
-Đánh giá held-out cần ≥20 onset, ≥600 s negative quan sát được, recall ≥90% và ≤1 false trigger/5 phút. Đây là policy đủ bằng chứng của tool, không phải kết quả đã đạt. Khoảng trống recording và đoạn nối epoch không cộng vào thời lượng; cadence quá thưa không được nghiệm thu. Hai frame cách nhau 600 s không tạo 10 phút negative. Trigger kéo dài được gom thành event; một trigger không được chấm đúng cho hai onset. Override và state machine bất đồng gating sẽ chặn nghiệm thu.
+Đánh giá held-out cần ≥20 onset, ≥600 s negative quan sát được, recall ≥90% và ≤1 false trigger/5 phút. Khoảng negative có đủ cặp nhãn được cắt tại biên recording. Onset ngoài biên vẫn báo lỗi. Khoảng trống recording và đoạn nối epoch không cộng vào thời lượng. Cadence kiểm tra chênh lệch `t_cap` khi có timestamp camera. Xem `negative_s_over_capture_window` để định lượng đoạn ảnh đến thưa hơn cửa sổ detector. `person_detected_false_triggers_per_5min` là số đo bổ sung dựa trên những đoạn có người ở cả hai frame lân cận. Phép tính nghiệm thu vẫn dùng thời gian quan sát trong các khoảng negative. Trigger kéo dài được gom thành event. Mỗi trigger ghép tối đa một onset. Override và state machine bất đồng gating sẽ chặn nghiệm thu.
 
 Phone fallback được nhận với `source: "phone"`, giữ provenance của `tools.phone_to_session`; chỉ là khảo sát trên góc nhìn điện thoại. Không thay T1 từ camera JetBot ở độ cao/góc nhìn của robot. Nếu calibration thiếu dữ liệu hoặc thiếu evaluation, report giữ selection/metrics tương ứng ở null. Exit code 1 thể hiện chưa đạt toàn bộ T1, cần đọc report.
 
@@ -54,7 +54,7 @@ Các số trên chỉ minh họa. DQK phải cung cấp offset/uncertainty đo �
 
 `sentry.perception.exit.ExitDetector` dùng appearance vector OSNet **cùng architecture và weights hash** với target T1. Bbox ID không đủ chứng minh danh tính. Không dùng face-whitelist vector làm body appearance vector.
 
-Gate là đoạn thẳng trong tọa độ normalized **ảnh raw ESP32**, có một điểm chỉ phía trong phòng. Nó không dùng pose hay calibration JetBot và không đo ground distance. [Gate ví dụ](week-09/exit-gate.example.json) phải được thay bằng đo/label trên camera ESP32 hiện tại. Anchor là bbox centre; box bị cắt biên, thiếu embedding, identity mơ hồ, mất người, đổi track/epoch/kích thước, gap/reconnect hoặc frame lặp đều không tạo exit.
+Gate là đoạn thẳng trong tọa độ chuẩn hóa của **ảnh raw ESP32**, có một điểm chỉ phía trong phòng. Đo trực tiếp trên camera hiện tại theo [gate ví dụ](week-09/exit-gate.example.json). Mặc định dùng `bbox_center`. Nếu camera cắt thân dưới, đặt `"anchor": "top_center"` trong `settings` và đo gate theo quỹ đạo điểm giữa mép trên bbox. Khi đó detector chỉ chấp nhận cắt đáy, vẫn bỏ box cắt mép trên hoặc hai bên. Hộp người cạnh tranh vẫn tham gia kiểm tra độ mơ hồ danh tính. `summary.json` có số frame theo lý do để xem mất bao nhiêu quan sát vì crop, diện mạo hoặc vị trí gate.
 
 Detector cần ≥3 quan sát re-ID xác nhận, xuất phát phía trong, chuyển qua phía ngoài với hysteresis và displacement tối thiểu trong window. Các giới hạn motion dùng **fraction ảnh** hoặc fraction ảnh/giây, không phải mét hay m/s. Similarity/margin và gate motion đều provisional cho đến khi chấm genuine/impostor và các lượt ra/vào thật. Tower chỉ thấy đầu/ngực có thể không cung cấp bbox ổn định: phải kiểm tra framing, không đổi gate chỉ để tạo event.
 
@@ -86,7 +86,7 @@ Callback có thể gọi `sentry.app.exit_monitor.dispatch_target_exit(event, ph
 
 ## Carry-over C4 và C7
 
-Đồng bộ default fallback theo kế hoạch: `[reid].model = "osnet_x0_25"`; Phase 2 adapter đọc cùng config, AIN còn dùng được khi chọn explicit. Chưa có so sánh D3 đủ điều kiện nên đây không phải kết luận model accuracy. Reference cũ khác model/hash sẽ bị từ chối; không đổi tên/hash của embedding để ép dùng model khác.
+Laptop dùng `[reid].model = "osnet_ain_x1_0"`, khớp replay của DQK. Phase 2 và tracker đọc cùng cấu hình. Đường Nano dùng x0.25 khi chọn engine rõ ràng. Với reference cũ, chọn đúng encoder và file weights đã tạo embedding. Phép chọn encoder cuối cùng còn chờ D3 đủ điều kiện.
 
 [Audit range](week-09/range_source_audit.json) trên ba log thật 16/11 và 20/11 chỉ thấy foot range, không có paired foot/trunk truth. Thời gian trong band của toàn run: 32,23%, 9,39%, 18,06%; không đổi sang trunk tự động. Tool dùng khoảng giữa các perception rows, không ngoại suy phần đuôi sau row cuối, nên duration có thể khác summary control-loop. Không lấy in-band fraction làm range accuracy. Cần ghi cả hai nguồn cùng independent tape/marker truth, feet visibility, row offset và camera pose đúng session trước khi chọn. Robot/camera mới cần calibration riêng.
 

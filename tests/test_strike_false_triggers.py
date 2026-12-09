@@ -220,8 +220,13 @@ def test_audit_regressions_bbox_baseline_boundary_sm_cooldown_alignment_and_onse
     )
     assert res_cd["evade_entries"] == 1 and res_cd["gating_disagreements"] == 0
 
-    # Dense strike stream every 0.25 s emits new trigger at t=0.50 (> 0.40 s evade_duration_s), matching onset at 0.50
-    dense = [{"t": round(i * 0.25, 2), "strike": True} for i in range(5)]
-    on_res = evaluate_onsets(dense, [0.0, 0.50])
+    # Sustained flags <= 0.40 s apart form one episode, while a quiet gap > 0.40 s starts a second episode
+    two_ep = [
+        {"t": 0.00, "strike": True},
+        {"t": 0.05, "strike": True},
+        {"t": 0.25, "strike": False},
+        {"t": 0.50, "strike": True},
+    ]
+    on_res = evaluate_onsets(two_ep, [0.0, 0.50])
     assert on_res["matched_onsets"] == 2 and on_res["recall"] == 1.0
 

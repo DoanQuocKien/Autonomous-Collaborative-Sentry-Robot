@@ -1,0 +1,56 @@
+{
+ "seg2|per_frame": {
+  "minutes": 2.09,
+  "frames": 1254,
+  "frames_two_or_more_tracks": 0.0,
+  "locked_frac": 0.999,
+  "id_switches": 0,
+  "id_switches_per_min": 0.0,
+  "lost_episodes": 0,
+  "states": {
+   "CONFIRMING": 1,
+   "LOCKED": 1253
+  }
+ },
+ "seg2|hold": {
+  "minutes": 2.09,
+  "frames": 1254,
+  "frames_two_or_more_tracks": 0.0,
+  "locked_frac": 0.999,
+  "id_switches": 0,
+  "id_switches_per_min": 0.0,
+  "lost_episodes": 0,
+  "states": {
+   "CONFIRMING": 1,
+   "LOCKED": 1253
+  }
+ },
+ "seg4|per_frame": {
+  "minutes": 3.02,
+  "frames": 1809,
+  "frames_two_or_more_tracks": 1.0,
+  "locked_frac": 0.998,
+  "id_switches": 0,
+  "id_switches_per_min": 0.0,
+  "lost_episodes": 1,
+  "states": {
+   "CONFIRMING": 2,
+   "LOCKED": 1806,
+   "LOST": 1
+  }
+ },
+ "seg4|hold": {
+  "minutes": 3.02,
+  "frames": 1809,
+  "frames_two_or_more_tracks": 1.0,
+  "locked_frac": 0.999,
+  "id_switches": 0,
+  "id_switches_per_min": 0.0,
+  "lost_episodes": 0,
+  "states": {
+   "CONFIRMING": 1,
+   "LOCKED": 1807,
+   "RELOOK": 1
+  }
+ }
+}

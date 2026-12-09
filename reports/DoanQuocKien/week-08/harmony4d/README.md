@@ -1,0 +1,3 @@
+# Harmony4D sword2 (test split) as synthetic lunge data (2026-11-28)
+`synth.py <out> <v_lunge>` projects the 3D joints of one fencer through the calibrated fisheye from a virtual camera 0.3 m in front of the other, 0.10 m high, into D4-style pose records; lunge label = peak hip speed toward the opponent above v_lunge (1.0 m/s gives 27 events in about 100 s; 20 fps ASSUMED). `explore.py` prints the data layout.
+Leave-two-sets-out on D4 (`../lunge_pixels/scripts/cv_h4d.py`): D4 only 25/120, Harmony4D only 13/120, both 16/120 caught; false triggers 20 / 7 / 8 per 5 min. Too few events and heuristic labels; no help for the keypoint features. Data licence: research use, no redistribution.

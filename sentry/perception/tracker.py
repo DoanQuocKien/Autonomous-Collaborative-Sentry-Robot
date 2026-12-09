@@ -65,10 +65,22 @@ class TargetLock:
         self.reset_tracking()
 
     def update(self, tracks, t):
+        if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(float(t)):
+            raise ValueError('finite numeric timestamp required')
+        t = float(t)
         if self.reference is None:
             return None, 'UNSET'
         scored = sorted(((float(np.clip(self.reference @ normalize(p.embedding), -1, 1)), p)
                          for p in tracks if p.embedding is not None), key=lambda pair: pair[0], reverse=True)
+        hold = self.s.get('hold_similarity')
+        if hold is not None and self.key is not None:
+            # Three-way decision for the already-locked ByteTrack id: accept (>= lock_similarity), RELOOK (>= hold_similarity,
+            # keep following but do not re-acquire), give up (below hold, or another track beats it by a margin at lock level).
+            mine = next((s for s, p in scored if p.key == self.key), None)
+            rival = max((s for s, p in scored if p.key != self.key), default=-1.0)
+            if mine is not None and mine >= hold and not (rival >= self.s['lock_similarity'] and rival - mine >= self.s['lock_margin']):
+                self.last_seen = t
+                return next(p for s, p in scored if p.key == self.key), ('LOCKED' if mine >= self.s['lock_similarity'] else 'RELOOK')
         good = bool(scored and scored[0][0] >= self.s['lock_similarity'] and
                     (len(scored) < 2 or (scored[0][0] - scored[1][0] >= self.s['lock_margin']
                                         and scored[0][0] - scored[1][0] > 1e-7)))
@@ -172,8 +184,9 @@ class PersonTracker:
 
     def __call__(self, frame_bgr, t):
         validate_image(frame_bgr)
-        if not math.isfinite(t) or (self.last_t is not None and t <= self.last_t):
+        if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(float(t)) or (self.last_t is not None and t <= self.last_t):
             raise ValueError('strictly increasing finite frame timestamps required; reset on replay/stream restart')
+        t = float(t)
         if self.last_t is not None and t - self.last_t > self.s['max_frame_gap_s']:
             self.reset()
         self.last_t = t
@@ -197,7 +210,10 @@ class PersonTracker:
             # Only observed rows are returned; lost Kalman predictions stay internal.
             if len(row) != 8 or not np.isfinite(row).all():
                 raise ValueError('invalid ByteTrack output')
-            crop = crop_person(frame_bgr, row[:4], self.rs['min_crop_height'], self.rs['min_crop_width'])
+            try:
+                crop = crop_person(frame_bgr, row[:4], self.rs['min_crop_height'], self.rs['min_crop_width'])
+            except (ValueError, TypeError):
+                crop = None
             tracks.append(PersonTrack(int(row[4]), self.epoch, tuple(map(float, row[:4])), float(row[5]), None))
             if crop is not None:
                 crops.append(crop)

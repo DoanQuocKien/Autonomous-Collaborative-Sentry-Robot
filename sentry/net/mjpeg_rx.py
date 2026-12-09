@@ -33,7 +33,11 @@ def split_jpegs(buf):
         a = buf.find(b"\xff\xd8", pos)
         b = buf.find(b"\xff\xd9", a + 2) if a >= 0 else -1
         if b < 0:
-            rest = buf[a:] if a >= 0 else b""
+            if a >= 0:
+                rest = buf[a:]
+            else:
+                tail = buf[pos:]
+                rest = b"\xff" if tail.endswith(b"\xff") else b""
             return out, (rest if len(rest) <= MAX_JPEG else b"")
         out.append(buf[a:b + 2])
         pos = b + 2
@@ -41,15 +45,17 @@ def split_jpegs(buf):
 
 def decode_jpeg(jpeg_bytes, seq, t_rx, *, clock=time.perf_counter):
     """Decode one JPEG payload into a VideoFrame."""
-    if seq < 0:
-        raise ValueError("seq must be nonnegative")
+    if isinstance(seq, bool) or not isinstance(seq, int) or seq < 0:
+        raise ValueError("seq must be a nonnegative integer")
+    if isinstance(t_rx, bool) or not isinstance(t_rx, (int, float)) or not math.isfinite(float(t_rx)):
+        raise ValueError("t_rx must be finite")
     if not jpeg_bytes:
         raise ValueError("empty JPEG")
     image = cv2.imdecode(np.frombuffer(jpeg_bytes, np.uint8), cv2.IMREAD_COLOR)
     if image is None or image.ndim != 3 or image.shape[2] != 3:
         raise ValueError("invalid JPEG bytes")
     t_decode = clock()
-    return VideoFrame(seq, t_rx, t_rx, t_decode, image, bytes(jpeg_bytes))
+    return VideoFrame(seq, float(t_rx), float(t_rx), t_decode, image, bytes(jpeg_bytes))
 
 
 class MJPEGReceiver:
@@ -76,14 +82,16 @@ class MJPEGReceiver:
         cfg = load()["net"]
         if join_timeout_s is None:
             join_timeout_s = cfg["video_join_timeout_s"]
-        if not math.isfinite(reconnect_s) or reconnect_s < 0:
+        if isinstance(reconnect_s, bool) or not isinstance(reconnect_s, (int, float)) or not math.isfinite(reconnect_s) or reconnect_s < 0:
             raise ValueError("reconnect_s must be nonnegative and finite")
-        if not math.isfinite(request_timeout_s) or request_timeout_s <= 0:
+        if isinstance(request_timeout_s, bool) or not isinstance(request_timeout_s, (int, float)) or not math.isfinite(request_timeout_s) or request_timeout_s <= 0:
             raise ValueError("request_timeout_s must be positive and finite")
-        if int(chunk_size) <= 0:
-            raise ValueError("chunk_size must be positive")
-        if not math.isfinite(join_timeout_s) or join_timeout_s <= 0:
+        if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or int(chunk_size) <= 0:
+            raise ValueError("chunk_size must be a positive integer")
+        if isinstance(join_timeout_s, bool) or not isinstance(join_timeout_s, (int, float)) or not math.isfinite(join_timeout_s) or join_timeout_s <= 0:
             raise ValueError("join_timeout_s must be positive and finite")
+        if url is None and (isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65535)):
+            raise ValueError("port must be an integer in [1, 65535]")
 
         if url is None:
             host = resolve_esp32(cfg["esp32_ip"] if ip is None else ip)
@@ -99,6 +107,8 @@ class MJPEGReceiver:
         self._clock = clock
 
         self._condition = threading.Condition()
+        self._stream_lock = threading.Lock()
+        self._active_stream = None
         self._stop = threading.Event()
         self._ready = threading.Event()
         self._thread = None
@@ -151,19 +161,28 @@ class MJPEGReceiver:
                 try:
                     req = urllib.request.Request(self.url)
                     with self._urlopen(req, timeout=self.request_timeout_s) as stream:
+                        with self._stream_lock:
+                            self._active_stream = stream
+                        if self._stop.is_set():
+                            break
                         buf = b""
-                        while not self._stop.is_set():
-                            chunk = stream.read(self.chunk_size)
-                            if not chunk:
-                                raise EOFError("MJPEG stream ended")
-                            jpegs, buf = split_jpegs(buf + chunk)
-                            if not jpegs:
-                                continue
-                            t_rx = self._clock()
-                            self.received += len(jpegs)
-                            if len(jpegs) > 1:
-                                self.skipped += len(jpegs) - 1
-                            self._store_frame(jpegs[-1], t_rx)
+                        try:
+                            while not self._stop.is_set():
+                                chunk = stream.read(self.chunk_size)
+                                if not chunk:
+                                    raise EOFError("MJPEG stream ended")
+                                jpegs, buf = split_jpegs(buf + chunk)
+                                if not jpegs:
+                                    continue
+                                t_rx = self._clock()
+                                self.received += len(jpegs)
+                                if len(jpegs) > 1:
+                                    self.skipped += len(jpegs) - 1
+                                self._store_frame(jpegs[-1], t_rx)
+                        finally:
+                            with self._stream_lock:
+                                if self._active_stream is stream:
+                                    self._active_stream = None
                 except (OSError, urllib.error.URLError, http.client.HTTPException, EOFError, ValueError) as exc:
                     if self._stop.is_set():
                         break
@@ -181,7 +200,7 @@ class MJPEGReceiver:
         """Wait for and consume the latest VideoFrame, or return None on timeout / stop."""
         if self._thread is None:
             raise RuntimeError("start the receiver before reading")
-        if timeout is not None and (not np.isfinite(timeout) or timeout < 0):
+        if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not np.isfinite(timeout) or timeout < 0):
             raise ValueError("timeout must be nonnegative and finite")
         with self._condition:
             self._condition.wait_for(
@@ -201,6 +220,25 @@ class MJPEGReceiver:
     def close(self):
         self._closed = True
         self._stop.set()
+        with self._stream_lock:
+            stream = self._active_stream
+            self._active_stream = None
+        if stream is not None:
+            for obj in (getattr(getattr(stream, "fp", None), "raw", None), getattr(stream, "fp", None), stream):
+                sock = getattr(obj, "_sock", None)
+                if sock is not None:
+                    try:
+                        sock.shutdown(2)
+                    except OSError:
+                        pass
+                    try:
+                        sock.close()
+                    except OSError:
+                        pass
+            try:
+                stream.close()
+            except Exception:
+                pass
         with self._condition:
             self._latest = None
             self._condition.notify_all()
