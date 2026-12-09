@@ -39,6 +39,7 @@ def main():
     ap.add_argument("--stand-off", type=float, default=None, help="deploy stage stand-off (default: [find_door] stand_off_m of config.toml)")
     ap.add_argument("--no-pursuit", action="store_true")
     ap.add_argument("--pursuit-seconds", type=float, default=90.0)
+    ap.add_argument("--evade", action="store_true", help="enable live strike detection and evasion override in stage 2 (tools.pursue_live --evade)")
     ap.add_argument("deploy_args", nargs=argparse.REMAINDER, help="after `--`: passed to tools.deploy_live")
     a = ap.parse_args()
     extra = [x for x in a.deploy_args if x != "--"]
@@ -58,7 +59,7 @@ def main():
         return
     if wait_key("STANDBY reached. Press p for the PURSUIT (any other key ends the session)") != "p":
         return
-    p = PY + ["tools.pursue_live", "--label", a.label + "_b", "--camera-pose", a.camera_pose, "--tower-avoid", "--search", "--seconds", str(a.pursuit_seconds)]
+    p = PY + ["tools.pursue_live", "--label", a.label + "_b", "--camera-pose", a.camera_pose, "--tower-avoid", "--search", "--seconds", str(a.pursuit_seconds)] + (["--evade"] if a.evade else [])
     print("STAGE 2:", " ".join(p), flush=True)
     raise SystemExit(subprocess.call(p))
 
