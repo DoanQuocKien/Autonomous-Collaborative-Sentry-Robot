@@ -229,13 +229,9 @@ class TargetQueue:
                 else:
                     self.complete_active(t=t)
             while self._active_target is None and any(r.id == want for r in self._queue):   # an id with no record (e.g. a has_next placeholder) pops nothing
-                while self._queue[0].id != want and self._queue[0].id not in sm.queue:
-                    self.pop(t=t)               # the machine dropped it (e.g. an unfound search target): keep the record's outcome
+                rec = self.pop(t=t)
+                if rec.id != want:              # the machine skipped it (e.g. a dropped search target): keep the record's outcome
                     self.drop_active(reason="skipped_by_state_machine", t=t)
-                rec = next(r for r in self._queue if r.id == want)
-                self._queue.remove(rec)         # explicit next_target: the ones it jumped keep their place, as in sm.queue
-                self._queue.appendleft(rec)
-                self.pop(t=t)
 
     def get_by_id(self, target_id: str) -> Optional[IntruderRecord]:
         """Find intruder record by ID across active, queued, and historical targets."""
