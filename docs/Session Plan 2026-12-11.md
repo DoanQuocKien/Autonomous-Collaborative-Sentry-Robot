@@ -12,12 +12,11 @@ Robot state: new code deployed 2026-12-10 (session id, watchdog log), `min_pwm` 
 | 3 | **C6 leftovers**: stuck-detector hug test (robot driven into a wall), map against tape (KR's script, tape on the floor), sweet-spot 5/5 on a map the robot builds | DQK robot, KR tape and script, HNHL observer | 40 | stuck detector fires on a real hug; map error against tape recorded; sweet-spot 5 of 5 | `python -m tools.explore_live`, KR's map-vs-tape script | #160, C6 |
 | 4 | **C8 handshake 10/10 + 10/10 and find-door** at the final tower position | DQK, KR | 30 | 10 of 10 accepts and 10 of 10 rejects (best so far 9/10 and 7/10) | `python -m tools.handshake_test` (ref, sweep, trials, eval), then `tools.deploy_live --find-door` | C8 |
 | 5 | **C9 exploration T2 with obstacle repulsion**, 5 runs of 3 min, furniture placed by HNHL and KR | DQK, HNHL, KR | 25 | 0 collisions in 5 x 3 min (never run on the robot; wires stay a known miss) | `python -m tools.explore_live` | C9 |
-| 6 | **Edge load with a person in view** (feeds the G4 decision, Sun 12-13): HNHL stands in front of the robot, MAXN bench | HNHL, DQK | 10 | p95 capture to result with a person in view (nobody-in-view figure: 73 ms, 2026-12-10) | `bash bench_1113.sh <tag> 120 --mode stageC --door-thread` on the robot | Edge latency row |
 
-Order on the day: 1 and 2 while everyone is there, then 3 to 5 as people free up, 6 at the end. No recalibration or other setup block: it is the same robot and camera (DQK, 2026-12-10).
+Order on the day: 1 and 2 while everyone is there, then 3 to 5 as people free up. No recalibration or other setup block: it is the same robot and camera (DQK, 2026-12-10).
 
 ## Cut order (if the slot is short)
-6, then 5, then 4. Keep 1, 2 and 3.
+5, then 4. Keep 1, 2 and 3.
 
 ## Not classroom tasks yet (no tool or runner exists)
 Search and re-acquire on the robot, the two-intruder full loop, path following and the 360 deg scan (#158). They need code first; a team session cannot run them.
