@@ -44,7 +44,7 @@ def test_real_model_failure_is_propagated(monkeypatch):
         OSNetAppearanceExtractor()
 
 
-def test_phase2_default_model_matches_the_plan_fallback_and_tracker_config(monkeypatch):
+def test_phase2_uses_the_laptop_model_and_accepts_explicit_nano_model(monkeypatch):
     from sentry.config import load
     from sentry.perception.reid import OSNetEncoder
     seen = []
@@ -55,6 +55,6 @@ def test_phase2_default_model_matches_the_plan_fallback_and_tracker_config(monke
         return Encoder()
     monkeypatch.setattr(OSNetEncoder, 'from_config', build)
     OSNetAppearanceExtractor()
-    OSNetAppearanceExtractor(arch='osnet_ain_x1_0')
-    assert seen == [load()['reid']['model'], 'osnet_ain_x1_0']
-    assert seen[0] == 'osnet_x0_25'
+    OSNetAppearanceExtractor(arch='osnet_x0_25')
+    assert seen == [load()['reid']['model'], 'osnet_x0_25']
+    assert seen[0] == 'osnet_ain_x1_0'

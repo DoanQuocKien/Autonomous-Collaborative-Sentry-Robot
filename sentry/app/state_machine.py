@@ -195,6 +195,23 @@ class TransitionResult:
     search_step: str | None = None
 
 
+def _require_finite_float(val, name="timestamp"):
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError("%s must be a real number, got %r" % (name, val))
+    f = float(val)
+    if not math.isfinite(f):
+        raise ValueError("%s must be finite, got %r" % (name, val))
+    return f
+
+
+def _is_valid_target_id(val):
+    if val is None or isinstance(val, bool):
+        return False
+    if isinstance(val, str):
+        return bool(val.strip())
+    return isinstance(val, int)
+
+
 def _normalize_event(event, data=None, t=None, fallback_t=0.0):
     if isinstance(event, Event):
         raw_name = event.name
@@ -212,19 +229,19 @@ def _normalize_event(event, data=None, t=None, fallback_t=0.0):
     if not isinstance(raw_name, str) or not raw_name:
         raise ValueError("event name must be a non-empty string")
     canonical = EVENT_ALIASES.get(raw_name, raw_name)
-    return canonical, ev_data, float(ev_t)
+    return canonical, ev_data, _require_finite_float(ev_t, "timestamp")
 
 
 def _extract_target_id(data, fallback_seq):
     if isinstance(data, dict):
         for k in ("id", "target_id", "intruder_id"):
-            if k in data and data[k] is not None:
+            if k in data and _is_valid_target_id(data[k]):
                 return data[k]
-    elif hasattr(data, "id") and getattr(data, "id") is not None:
+    elif hasattr(data, "id") and _is_valid_target_id(getattr(data, "id")):
         return getattr(data, "id")
-    elif hasattr(data, "target_id") and getattr(data, "target_id") is not None:
+    elif hasattr(data, "target_id") and _is_valid_target_id(getattr(data, "target_id")):
         return getattr(data, "target_id")
-    elif isinstance(data, (str, int)):
+    elif _is_valid_target_id(data):
         return data
     return "intruder_%d" % fallback_seq
 
@@ -232,17 +249,34 @@ def _extract_target_id(data, fallback_seq):
 def _evade_turn_sign(data):
     """Choose +1 (turn left) or -1 (turn right) away from the nearer obstacle side."""
     if isinstance(data, dict):
-        if "turn_sign" in data:
-            return 1.0 if float(data["turn_sign"]) >= 0 else -1.0
+        ts_raw = data.get("turn_sign")
+        if ts_raw is not None and not isinstance(ts_raw, bool) and isinstance(ts_raw, (int, float)):
+            ts = float(ts_raw)
+            if math.isfinite(ts):
+                return 1.0 if ts >= 0 else -1.0
         side = data.get("nearer_obstacle_side") or data.get("obstacle_side")
         if side == "right":
             return 1.0   # obstacle on right -> yaw left (+w)
         if side == "left":
             return -1.0  # obstacle on left -> yaw right (-w)
-        left_d = data.get("left_obstacle_m")
-        right_d = data.get("right_obstacle_m")
+        left_raw = data.get("left_obstacle_m")
+        right_raw = data.get("right_obstacle_m")
+        left_d = (
+            float(left_raw)
+            if left_raw is not None and not isinstance(left_raw, bool) and isinstance(left_raw, (int, float)) and math.isfinite(float(left_raw))
+            else None
+        )
+        right_d = (
+            float(right_raw)
+            if right_raw is not None and not isinstance(right_raw, bool) and isinstance(right_raw, (int, float)) and math.isfinite(float(right_raw))
+            else None
+        )
         if left_d is not None and right_d is not None:
-            return 1.0 if float(right_d) <= float(left_d) else -1.0
+            return 1.0 if right_d <= left_d else -1.0
+        if right_d is not None:
+            return 1.0
+        if left_d is not None:
+            return -1.0
     return 1.0
 
 
@@ -259,8 +293,9 @@ class StateMachine:
     ):
         self.cfg = StateMachineConfig.from_toml() if config is None else config
         self.state = State(initial_state)
-        self.t = float(t0)
-        self.state_entered_t = float(t0)
+        t0_val = _require_finite_float(t0, "t0")
+        self.t = t0_val
+        self.state_entered_t = t0_val
         self.entrance_bearing_rad = None
         self.queue = deque(queued_targets)
         self.active_target = None
@@ -268,6 +303,7 @@ class StateMachine:
         self.completed_targets = []
         self.search_step = "PLAN" if self.state == State.SEARCH else None
         self.last_evade_end_t = None
+        self._evade_turn_sign = 1.0
         self._target_seq = len(self.queue)
         self.standby_reached = self.state == State.STANDBY   # once deployed, a camera re-check returns to STANDBY without a second retract
         self.history = deque(maxlen=HISTORY_LEN)        # one entry per tick (30 Hz): bounded so a long run cannot grow without limit
@@ -278,13 +314,13 @@ class StateMachine:
         return STATE_PHASE[self.state]
 
     def time_in_state(self, now=None):
-        now = self.t if now is None else float(now)
+        now = self.t if now is None else _require_finite_float(now, "now")
         return max(0.0, now - self.state_entered_t)
 
     def in_evade_cooldown(self, now=None):
         if self.last_evade_end_t is None:
             return False
-        now = self.t if now is None else float(now)
+        now = self.t if now is None else _require_finite_float(now, "now")
         return (now - self.last_evade_end_t) + _TIME_EPS < self.cfg.evade_cooldown_s
 
     def _enter(self, new_state, now, *, search_step=None):
@@ -355,7 +391,12 @@ class StateMachine:
         if self.state == State.HOLD:
             return Command(v=0.0, w=0.0, actions=("hold_recenter",), target_id=self.active_target)
         if self.state == State.EVADE:
-            return Command(v=self.cfg.evade_v, w=self.cfg.evade_w, actions=("evade_pulse",), target_id=self.active_target)
+            return Command(
+                v=self.cfg.evade_v,
+                w=self._evade_turn_sign * abs(self.cfg.evade_w),
+                actions=("evade_pulse",),
+                target_id=self.active_target,
+            )
         if self.state == State.SEARCH:
             if self.search_step == "SCAN":
                 return Command(v=0.0, w=self.cfg.scan_w, actions=("scan_360",), target_id=self.active_target)
@@ -367,9 +408,7 @@ class StateMachine:
     def _advance_time(self, t):
         if t is None:
             return self.t
-        t = float(t)
-        if not math.isfinite(t):
-            raise ValueError("timestamp must be finite, got %r" % (t,))
+        t = _require_finite_float(t, "timestamp")
         if t < self.t:
             raise ValueError("timestamp cannot move backwards: %.3f < %.3f" % (t, self.t))
         self.t = t
@@ -388,7 +427,11 @@ class StateMachine:
         if self.state == State.EXPLORE:
             if name == "ENTRANCE_FOUND":
                 bearing = ev_data.get("bearing_rad") if isinstance(ev_data, dict) else ev_data
-                self.entrance_bearing_rad = None if bearing is None else float(bearing)
+                if bearing is not None:
+                    if isinstance(bearing, bool) or not isinstance(bearing, (int, float)) or not math.isfinite(float(bearing)):
+                        return self._ignore(name, now, "invalid entrance bearing %r" % (bearing,))
+                    bearing = float(bearing)
+                self.entrance_bearing_rad = bearing
                 self._enter(State.APPROACH_VANTAGE, now)
                 w = 0.0 if self.entrance_bearing_rad is None else max(-1.0, min(1.0, self.entrance_bearing_rad))
                 cmd = Command(v=self.cfg.approach_v, w=w, actions=("select_vantage", "approach_vantage"))
@@ -542,8 +585,10 @@ class StateMachine:
                 return self._record(prev, name, now, cmd)
             if name == "TARGET_EXITED":
                 # Intruder left the room during the evasion pulse (Week 11 edge case)
-                self.last_evade_end_t = now
-                return self._handle_target_exited(prev, name, ev_data, now)
+                res = self._handle_target_exited(prev, name, ev_data, now)
+                if not res.ignored:
+                    self.last_evade_end_t = now
+                return res
             return self._ignore(name, now, "event %s not valid in EVADE" % name)
 
         if self.state == State.SEARCH:
@@ -575,7 +620,7 @@ class StateMachine:
                 )
                 return self._record(prev, name, now, cmd)
             if name == "TARGET_FOUND":
-                if isinstance(ev_data, dict) and "target_id" in ev_data:
+                if isinstance(ev_data, dict) and _is_valid_target_id(ev_data.get("target_id")):
                     self.active_target = ev_data["target_id"]
                 self._enter(State.PURSUE, now)
                 cmd = Command(
@@ -595,6 +640,7 @@ class StateMachine:
         if self.in_evade_cooldown(now):
             return self._ignore(name, now, "STRIKE within evade cooldown (%.2f s)" % self.cfg.evade_cooldown_s)
         sign = _evade_turn_sign(ev_data)
+        self._evade_turn_sign = sign
         self._enter(State.EVADE, now)
         cmd = Command(
             v=self.cfg.evade_v,
@@ -606,6 +652,17 @@ class StateMachine:
         return self._record(prev, name, now, cmd)
 
     def _handle_target_exited(self, prev, name, ev_data, now):
+        if isinstance(ev_data, dict):
+            for key in ("id", "target_id", "intruder_id"):
+                if key in ev_data and ev_data[key] is not None:
+                    if self.active_target is not None and ev_data[key] != self.active_target:
+                        return self._ignore(
+                            name,
+                            now,
+                            "TARGET_EXITED id %r does not match active target %r" % (ev_data[key], self.active_target),
+                        )
+                    break
+
         if self.active_target is not None:
             self.completed_targets.append((now, self.active_target))
 
@@ -613,7 +670,7 @@ class StateMachine:
         explicit_next = None
         has_next = bool(self.queue)
         if isinstance(ev_data, dict):
-            if "next_target" in ev_data and ev_data["next_target"] is not None:
+            if "next_target" in ev_data and _is_valid_target_id(ev_data["next_target"]):
                 explicit_next = ev_data["next_target"]
                 has_next = True
             elif "has_next" in ev_data:
@@ -622,6 +679,8 @@ class StateMachine:
 
         if has_next:
             if explicit_next is not None:
+                if explicit_next in self.queue:
+                    self.queue.remove(explicit_next)
                 self.active_target = explicit_next
             elif self.queue:
                 self.active_target = self.queue.popleft()

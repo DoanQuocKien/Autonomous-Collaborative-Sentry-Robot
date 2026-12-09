@@ -1,0 +1,25 @@
+{
+ "KR s1 gallery": {
+  "seconds": 20.01200008392334,
+  "frames": 400,
+  "triggers": 0,
+  "trigger_t_rel": []
+ },
+ "KR s1 query": {
+  "seconds": 60.003000020980835,
+  "frames": 1200,
+  "triggers": 0,
+  "trigger_t_rel": []
+ },
+ "DQK+KR s1 crossing": {
+  "seconds": 30.032999992370605,
+  "frames": 601,
+  "triggers": 0,
+  "trigger_t_rel": []
+ },
+ "_total": {
+  "seconds": 110.04800009727478,
+  "triggers": 0,
+  "per_5min": 0.0
+ }
+}

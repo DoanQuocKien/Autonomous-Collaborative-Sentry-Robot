@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import wave
 
 
@@ -241,6 +242,9 @@ def render_prompt_wav(text, out_path, *, clip_name=None, backend="auto", sample_
     """
     if not text or not isinstance(text, str):
         raise ValueError("prompt text must be a non-empty string")
+    if isinstance(sample_rate, bool) or not isinstance(sample_rate, (int, float)) or not math.isfinite(float(sample_rate)) or sample_rate <= 0:
+        raise ValueError("sample_rate must be a positive finite number")
+    sample_rate = int(round(float(sample_rate)))
     if sample_rate <= 0:
         raise ValueError("sample_rate must be positive")
     if clip_name is not None:
@@ -323,7 +327,17 @@ def _default_backend():
     for exe in ("aplay", "afplay", "paplay"):
         found = shutil.which(exe)
         if found:
-            return lambda path, exe=found: subprocess.Popen([exe, path])
+            def _play_cli(path, cmd=found):
+                proc = subprocess.Popen(
+                    [cmd, path],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                threading.Thread(target=proc.wait, daemon=True).start()
+                return proc
+
+            return _play_cli
 
     def no_player(path):
         raise RuntimeError("no audio player found (winsound, aplay, afplay, paplay)")

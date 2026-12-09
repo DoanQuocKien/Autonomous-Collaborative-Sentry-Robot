@@ -44,10 +44,10 @@ class STrack(BaseTrack):
                 stracks[i].mean = mean
                 stracks[i].covariance = cov
 
-    def activate(self, kalman_filter, frame_id):
+    def activate(self, kalman_filter, frame_id, track_id=None):
         """Start a new tracklet."""
         self.kalman_filter = kalman_filter
-        self.track_id = self.next_id()
+        self.track_id = self.next_id() if track_id is None else int(track_id)
         self.mean, self.covariance = self.kalman_filter.initiate(
             self.tlwh_to_xyah(self._tlwh)
         )
@@ -59,7 +59,7 @@ class STrack(BaseTrack):
         self.frame_id = frame_id
         self.start_frame = frame_id
 
-    def re_activate(self, new_track, frame_id, new_id=False):
+    def re_activate(self, new_track, frame_id, new_id=False, track_id=None):
         self.mean, self.covariance = self.kalman_filter.update(
             self.mean, self.covariance, self.tlwh_to_xyah(new_track.tlwh)
         )
@@ -68,7 +68,7 @@ class STrack(BaseTrack):
         self.is_activated = True
         self.frame_id = frame_id
         if new_id:
-            self.track_id = self.next_id()
+            self.track_id = self.next_id() if track_id is None else int(track_id)
         self.score = new_track.score
         self.cls = new_track.cls
         self.idx = new_track.idx
@@ -175,19 +175,24 @@ class BYTETracker(object):
         self.fuse_score = bool(cfg.get("fuse_score", False))
 
         self.frame_id = 0
-        self.max_time_lost = int(frame_rate / 30.0 * self.track_buffer)
+        self._next_track_id = 0
+        self.max_time_lost = max(1, int(round(frame_rate / 30.0 * self.track_buffer))) if self.track_buffer > 0 else 0
         self.kalman_filter = KalmanFilter()
 
         self.tracked_stracks = []  # type: list[STrack]
         self.lost_stracks = []  # type: list[STrack]
         self.removed_stracks = []  # type: list[STrack]
 
+    def _alloc_id(self):
+        self._next_track_id += 1
+        return self._next_track_id
+
     def reset(self):
         self.frame_id = 0
+        self._next_track_id = 0
         self.tracked_stracks = []
         self.lost_stracks = []
         self.removed_stracks = []
-        BaseTrack.reset_counter()
 
     def update(self, output_results, img_info=None, img_size=None):
         """Update tracker with detections and advance frame.
@@ -203,16 +208,29 @@ class BYTETracker(object):
         if not isinstance(output_results, np.ndarray):
             output_results = np.asarray(output_results, dtype=np.float32)
 
-        if output_results.size == 0 or len(output_results.shape) != 2:
+        if output_results.ndim == 1 and output_results.size >= 5:
+            output_results = output_results.reshape(1, -1)
+
+        if output_results.size == 0 or len(output_results.shape) != 2 or output_results.shape[1] < 5:
             scores = np.empty((0,), dtype=np.float32)
             bboxes = np.empty((0, 4), dtype=np.float32)
             classes = np.empty((0,), dtype=int)
             indices = np.empty((0,), dtype=int)
         else:
-            bboxes = output_results[:, :4]
-            scores = output_results[:, 4]
-            classes = output_results[:, 5].astype(int) if output_results.shape[1] > 5 else np.zeros(len(scores), dtype=int)
-            indices = np.arange(len(scores), dtype=int)
+            raw_bboxes = output_results[:, :4]
+            raw_scores = output_results[:, 4]
+            raw_classes = output_results[:, 5].astype(int) if output_results.shape[1] > 5 else np.zeros(len(raw_scores), dtype=int)
+            raw_indices = np.arange(len(raw_scores), dtype=int)
+            valid = (
+                np.isfinite(raw_bboxes).all(axis=1)
+                & np.isfinite(raw_scores)
+                & (raw_bboxes[:, 2] > raw_bboxes[:, 0])
+                & (raw_bboxes[:, 3] > raw_bboxes[:, 1])
+            )
+            bboxes = raw_bboxes[valid]
+            scores = raw_scores[valid]
+            classes = raw_classes[valid]
+            indices = raw_indices[valid]
 
         remain_inds = scores >= self.track_thresh
         inds_low = scores >= self.track_low_thresh
@@ -313,7 +331,7 @@ class BYTETracker(object):
             track = detections[inew]
             if track.score < self.new_track_thresh:
                 continue
-            track.activate(self.kalman_filter, self.frame_id)
+            track.activate(self.kalman_filter, self.frame_id, track_id=self._alloc_id())
             activated_stracks.append(track)
 
         # Step 5: Update state
@@ -329,8 +347,10 @@ class BYTETracker(object):
         self.tracked_stracks = joint_stracks(self.tracked_stracks, refind_stracks)
         self.lost_stracks = sub_stracks(self.lost_stracks, self.tracked_stracks)
         self.lost_stracks.extend(lost_stracks)
-        self.lost_stracks = sub_stracks(self.lost_stracks, self.removed_stracks)
+        self.lost_stracks = sub_stracks(self.lost_stracks, removed_stracks)
         self.removed_stracks.extend(removed_stracks)
+        if len(self.removed_stracks) > 512:
+            del self.removed_stracks[:-512]
         self.tracked_stracks, self.lost_stracks = remove_duplicate_stracks(
             self.tracked_stracks, self.lost_stracks
         )

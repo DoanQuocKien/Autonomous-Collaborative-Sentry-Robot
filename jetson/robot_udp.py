@@ -7,7 +7,7 @@ Try it without touching hardware:   python3 jetson/robot_udp.py --dry-run
 
 Safety: motors stop if no valid command arrives for --watchdog seconds, on exit, on SIGTERM (a handler turns it into an exit so the finally runs), on any exception, and whenever
 jetson/estop.py is not running, not armed, or R1 is released. --max-speed caps every wheel value; a wheel value below
-min_pwm after the cap is sent as 0 (common.mixing.deadzone). Out-of-range settings refuse to start.
+min_pwm after the cap is sent as 0 (common.mixing.deadzone_pair; a reverse arc lifts the slow wheel to min_pwm). Out-of-range settings refuse to start.
 """
 import argparse
 import json
@@ -20,7 +20,7 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from common.mixing import apply_trim, check_drive, deadzone, mix  # noqa: E402
+from common.mixing import apply_trim, check_drive, deadzone_pair, mix  # noqa: E402
 from common.protocol import (PORT_CLOCK, PORT_CONTROL, SeqFilter, decode_clock_request,  # noqa: E402
                              decode_control, encode_clock_reply)
 
@@ -66,7 +66,7 @@ class Controller(object):
         self.last_cmd = now
         left, right = apply_trim(*mix(msg["v"], msg["w"], self.k), trim=self.trim)
         left, right = left * self.max_speed, right * self.max_speed
-        return ("motors", (deadzone(left, self.min_pwm), deadzone(right, self.min_pwm)))
+        return ("motors", deadzone_pair(left, right, self.min_pwm))
 
     def on_tick(self, now, estop=False):
         """While estop is engaged: send a stop right away and repeat it every 0.25 s. Otherwise the watchdog:

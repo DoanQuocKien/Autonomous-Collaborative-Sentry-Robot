@@ -1,0 +1,24 @@
+C:\Users\admin\miniconda3\envs\sentry\Lib\site-packages\torchreid\reid\metrics\rank.py:11: UserWarning: Cython evaluation (very fast so highly recommended) is unavailable, now use python evaluation.
+  warnings.warn(
+parsed 0
+parsed 3200
+parsed 6400
+parsed 9600
+parsed 12800
+parsed 16000
+parsed 19200
+parsed 22400
+train images 50186 classes 1792 build 1122s
+load _IncompatibleKeys(missing_keys=['classifier.weight', 'classifier.bias'], unexpected_keys=[])
+C:\Users\admin\AppData\Local\Temp\claude\7d42f4b8484190a4\4f2f325c-0570-4315-a36f-d2b20551fba5\scratchpad\reid_emul\finetune3.py:111: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:837.)
+  tot += float(loss); n += 1
+epoch 1 loss 7.278 t 2833s
+epoch 2 loss 6.203 t 4111s
+epoch 3 loss 4.934 t 5010s
+epoch 4 loss 4.109 t 5871s
+epoch 5 loss 3.596 t 6674s
+epoch 6 loss 3.246 t 7696s
+epoch 7 loss 3.021 t 8963s
+epoch 8 loss 2.911 t 9767s
+saved

@@ -590,6 +590,7 @@ def main():
     ap.add_argument("--floor", choices=("glossy", "matte", "unknown"), default="unknown", help="floor type for the obstacle detector; unknown -> every obstacle is unresolved (then low boxes only stop forward motion)")
     ap.add_argument("--search", action="store_true", help="target lost for 0.6 s: spin on the spot (pulses, towards the side it was last seen) until a person within the lock range is found; --lost-end-s then counts the whole search (set 30). It also spins from the start and after a tower avoid until a person is found")
     ap.add_argument("--evade", action="store_true", help="strike evasion override (sentry/perception/pose.py + sentry/nav/evasion.py): LungeDetector feeds STRIKE into StateMachine and EvasionOverride (key e also injects a manual STRIKE)")
+    ap.add_argument("--evade-only", action="store_true", help="implies --evade with manual-only trigger (no automatic LungeDetector); the pursuit and hold commands are replaced by zero, so only the strike pulse (key e) moves the robot (floor/wheel strike measurements with people in view)")
     ap.add_argument("--no-auto-strike", action="store_true", help="with --evade: disable automatic LungeDetector so only key e injects STRIKE (wheels-off manual T2 check)")
     ap.add_argument("--evade-pose", action="store_true", help="with --evade: also run YOLOv8-pose on each frame so LungeDetector receives ankle/hip keypoints even when [strike] ankle_rise_fraction == 0")
     ap.add_argument("--no-audio", action="store_true", help="do not play local laptop WAV prompts (e.g. alarm.wav on STRIKE)")
@@ -619,7 +620,7 @@ def main():
     feet_off = a.feet_row_offset_px if a.feet_row_offset_px is not None else float(load()["pursuit"].get("feet_row_offset_px", 0.0))
     validate_session_params(a, feet_off, trunk_m, trunk_conf, pcfg.target_distance_m)
     evasion, sm, lunge_detector, audio_player, last_bearing = None, None, None, None, {"v": None}
-    if a.evade:
+    if a.evade or a.evade_only:
         from sentry.app.audio import AudioPromptPlayer, LocalSpeaker
         from sentry.app.state_machine import State, StateMachine
         from sentry.nav.evasion import EvasionOverride
@@ -627,16 +628,16 @@ def main():
         evasion = EvasionOverride.from_toml()
         sm = StateMachine(initial_state=State.PURSUE, t0=0.0)
         sm.active_target = "pursuit_target"
-        if not a.no_auto_strike:
+        if not a.no_auto_strike and not a.evade_only:
             lunge_detector = LungeDetector()
             effective_config["lunge_detector"] = dataclasses.asdict(lunge_detector.settings)
         if not a.no_audio:
             audio_player = AudioPromptPlayer(sender=None if a.dry_run else LocalSpeaker())
-        print("strike evasion override ON (auto_strike=%s, key e = inject a STRIKE): v=%s w=+-%s for %.2f s, cooldown %.1f s"
-              % (lunge_detector is not None, evasion.v, evasion.w, evasion.duration_s, evasion.cooldown_s), flush=True)
+        print("strike evasion override ON (auto_strike=%s, evade_only=%s, key e = inject a STRIKE): v=%s w=+-%s for %.2f s, cooldown %.1f s"
+              % (lunge_detector is not None, bool(a.evade_only), evasion.v, evasion.w, evasion.duration_s, evasion.cooldown_s), flush=True)
     strike_lock = threading.RLock()
     pursuit = Pursuit(ctl, model, ground_point, geom.undistort_points, geom.size, a.lock_range, lost_end_s=a.lost_end_s, feet_row_offset_px=feet_off,
-                      integrate=not a.dry_run, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock)
+                      integrate=not a.dry_run and not a.evade_only, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock)
     pursuit.search_w = 0.5 if a.search else 0.0
     tower_ta = tower_obj = look = None
     tower_state = {"pending": False}
@@ -653,8 +654,7 @@ def main():
     pose_fn = None
     need_pose = (
         a.range_source == "trunk"
-        or (a.evade and a.evade_pose)
-        or (lunge_detector is not None and lunge_detector.settings.ankle_rise_fraction > 0.0)
+        or (lunge_detector is not None and (a.evade_pose or lunge_detector.settings.ankle_rise_fraction > 0.0))
     )
     if need_pose:
         pose_fn = make_pose(a.pose_weights, load())
@@ -753,6 +753,7 @@ def main():
             duration_s=evasion.duration_s,
             cooldown_s=evasion.cooldown_s,
             auto_strike=lunge_detector is not None,
+            evade_only=bool(a.evade_only),
             detector_settings=None if lunge_detector is None else dataclasses.asdict(lunge_detector.settings),
             state_machine_state=None if sm is None else sm.state.value,
             detector_strikes_accepted=len(accepted_det),
@@ -859,7 +860,7 @@ def main():
         if volts0 < a.min_battery:
             raise SystemExit("ABORT: battery %.2f V < %.1f V: charge first" % (volts0, a.min_battery))
         control_port = load()["net"]["control_port"]
-        if a.evade:
+        if a.evade or a.evade_only:
             try:
                 from sentry.net.clock_sync import synchronize
                 clock_est = synchronize(ip=a.ip)
@@ -926,7 +927,7 @@ def main():
                             else:
                                 s.send(*ov)
                         else:
-                            s.send(*command_to_send(cmd, now_s))
+                            s.send(*((0.0, 0.0) if a.evade_only else command_to_send(cmd, now_s)))
                     strike_wakeup.wait(1 / 30.0)
             finally:
                 if s is not None:

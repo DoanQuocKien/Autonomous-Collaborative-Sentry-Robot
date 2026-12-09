@@ -616,3 +616,123 @@ def test_clock_sync_is_bound_to_epoch_zero_and_new_epoch_leaves_capture_fields_n
     rec = {"epoch": 1, "t_cap": 0.4}
     pl._stamp_wire_send(rec, 1.0, 1.0, pl._clock_for(rec, est))
     assert rec.get("capture_to_cmd_ms") is None and rec.get("capture_to_cmd_upper_ms") is None and rec["sent_wire"]
+
+
+def test_evade_only_keeps_manual_only_trigger_and_suppresses_pursuit_commands(monkeypatch, tmp_path):
+    """PR #151 + #162 reconciliation: --evade-only suppresses pursuit/hold driving to (0, 0) and disables automatic LungeDetector so only key e moves the robot."""
+    import types
+
+    boxes_live = [
+        [(1, person_box_at_range(2.0))],
+        [(1, person_box_at_range(2.0))],
+        [(1, person_box_at_range(2.0))],
+        [(1, person_box_at_range(2.0))],
+        [(1, person_box_at_range(2.0))],
+        [(1, person_box_at_range(1.75))],
+        [(1, person_box_at_range(1.45))],  # would trigger automatic LungeDetector if not disabled by --evade-only
+    ]
+    state = {"perceive": 0, "frames": 0, "key_sent": False, "urgent_seen": False}
+
+    class LiveRx:
+        def __init__(self, ip=None):
+            self.seq = 0
+
+        def start(self):
+            pass
+
+        def read(self, timeout=0.5):
+            time.sleep(0.015)
+            now_p = time.perf_counter()
+            f = VideoFrame(
+                seq=self.seq,
+                t_cap=now_p - 0.005,
+                t_rx=now_p - 0.001,
+                t_decode=now_p,
+                frame_bgr=_encode_seq_frame(self.seq),
+                jpeg=b"\xff\xd8\xff\xd9",
+            )
+            self.seq += 1
+            state["frames"] += 1
+            return f
+
+        def close(self):
+            pass
+
+    class SpySender:
+        instances = []
+
+        def __init__(self, ip, port, hz):
+            self.pre_manual_sent = []
+            self.sent = []
+            self.urgent = []
+            self.stopped = False
+            SpySender.instances.append(self)
+
+        def send(self, v, w):
+            if not state["key_sent"]:
+                self.pre_manual_sent.append((v, w))
+            self.sent.append((v, w))
+            return True
+
+        def send_urgent(self, v, w):
+            self.urgent.append((v, w))
+            state["urgent_seen"] = True
+            return True
+
+        def close(self, stop=False):
+            self.stopped = bool(stop)
+
+    class EmptyObs:
+        geometry = FakeGeom()
+
+        @classmethod
+        def from_config(cls, **kw):
+            return cls()
+
+        def __call__(self, frame, t, mode="pursuit"):
+            return ObstacleResult(t, (), 0.0, None)
+
+    fake_msvcrt = types.SimpleNamespace(
+        kbhit=lambda: (state["frames"] >= 6 and not state["key_sent"]) or state["urgent_seen"],
+        getwch=lambda: ("q" if state["urgent_seen"] else (state.__setitem__("key_sent", True) or "e")),
+    )
+    monkeypatch.setitem(sys.modules, "msvcrt", fake_msvcrt)
+
+    def make_perception(device_cfg=None):
+        def run(frame):
+            idx = state["perceive"]
+            state["perceive"] += 1
+            return boxes_live[idx] if idx < len(boxes_live) else [(1, person_box_at_range(2.0))]
+        return run
+
+    monkeypatch.setattr(pl, "make_perception", make_perception)
+    monkeypatch.setattr("sentry.perception.camera.CameraGeometry.from_files", FakeGeom.from_files)
+    monkeypatch.setattr("sentry.net.zmq_rx.ZMQReceiver", LiveRx)
+    monkeypatch.setattr("sentry.perception.obstacle.ObstacleDetector.from_config", EmptyObs.from_config)
+    monkeypatch.setattr("sentry.net.udp_tx.UDPSender", SpySender)
+    monkeypatch.setattr("sentry.net.discover.resolve", lambda ip: "127.0.0.1")
+    monkeypatch.setattr(
+        "sentry.net.clock_sync.synchronize",
+        lambda ip=None: ClockEstimate(offset_s=0.0, rtt_s=0.005, samples=5, t_sync=time.perf_counter()),
+    )
+    monkeypatch.setattr("tools.jetbot_ssh.password", lambda p: "x")
+    monkeypatch.setattr("tools.jetbot_ssh.connect", lambda *a, **k: object())
+    monkeypatch.setattr("tools.jetbot_ssh.sudo", lambda *a, **k: "raw")
+    monkeypatch.setattr("tools.calibrate_motion._sh", lambda ssh, cmd: "yes")
+    monkeypatch.setattr("tools.jetbot_status.ina219_bus_volts", lambda _raw: 12.1)
+    monkeypatch.setattr(
+        sys, "argv",
+        ["pursue_live", "--label", "ev_only", "--camera-pose", "pose.json", "--seconds", "3.0", "--wait", "5", "--evade", "--evade-only", "--no-audio", "--out", str(tmp_path)],
+    )
+    pl.main()
+
+    sender = SpySender.instances[0]
+    assert sender.pre_manual_sent and all(cmd == (0.0, 0.0) for cmd in sender.pre_manual_sent)
+    assert sender.urgent == [(-1.0, 0.8)]
+    assert sender.stopped is True
+
+    summary = json.loads((tmp_path / "ev_only_1" / "summary.json").read_text())
+    assert summary["evasion"]["auto_strike"] is False
+    assert summary["evasion"]["evade_only"] is True
+    assert summary["evasion"]["detector_strikes_accepted"] == 0
+    assert summary["evasion"]["manual_strikes_accepted"] == 1

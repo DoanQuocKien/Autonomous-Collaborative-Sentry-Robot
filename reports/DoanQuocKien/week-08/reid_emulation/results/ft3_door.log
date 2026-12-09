@@ -1,0 +1,10 @@
+C:\Users\admin\miniconda3\envs\sentry\Lib\site-packages\torchreid\reid\metrics\rank.py:11: UserWarning: Cython evaluation (very fast so highly recommended) is unavailable, now use python evaluation.
+  warnings.warn(
+crops 417 median crop h 283
+ain_dg         cal r1 0.986 test r1 1.000 | AUC cal 0.989 test 1.000 | thr 0.863 test TAR 0.985 FAR 0.000 | gen med 0.95 imp med 0.66
+x025_market    cal r1 0.957 test r1 1.000 | AUC cal 0.989 test 1.000 | thr 0.944 test TAR 1.000 FAR 0.000 | gen med 0.97 imp med 0.84
+x025_emul_ft   cal r1 0.943 test r1 1.000 | AUC cal 0.987 test 1.000 | thr 0.935 test TAR 1.000 FAR 0.000 | gen med 0.98 imp med 0.81
+x025_emul_ft2  cal r1 0.979 test r1 1.000 | AUC cal 0.994 test 1.000 | thr 0.924 test TAR 0.910 FAR 0.000 | gen med 0.97 imp med 0.75
+x025_cloth_indep cal r1 0.964 test r1 1.000 | AUC cal 0.981 test 1.000 | thr 0.943 test TAR 0.746 FAR 0.000 | gen med 0.96 imp med 0.80
+x10_msmt17     cal r1 0.993 test r1 1.000 | AUC cal 0.991 test 1.000 | thr 0.863 test TAR 1.000 FAR 0.000 | gen med 0.93 imp med 0.61
+x10_ms_d_c     cal r1 0.993 test r1 1.000 | AUC cal 0.995 test 1.000 | thr 0.845 test TAR 1.000 FAR 0.000 | gen med 0.95 imp med 0.65

@@ -26,6 +26,15 @@ from sentry.app.state_machine import Event
 from sentry.perception.sector import DepartureSector, normalize_sector
 
 
+def _coerce_finite_ts(val: Any, name: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"{name} must be a finite number, got {val!r}")
+    f = float(val)
+    if not math.isfinite(f):
+        raise ValueError(f"{name} must be finite, got {val!r}")
+    return f
+
+
 def _normalize_vector_512(vec: Any, name: str) -> Optional[np.ndarray]:
     """Validate and normalize a 512-dimensional feature embedding."""
     if vec is None:
@@ -60,19 +69,19 @@ class IntruderRecord:
     metadata: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
-        if not self.id or not isinstance(self.id, str):
+        if not isinstance(self.id, str) or not self.id.strip():
             raise ValueError(f"Intruder id must be a non-empty string, got {self.id!r}")
         self.sector = normalize_sector(self.sector)
         if self.face_embedding is not None:
             self.face_embedding = _normalize_vector_512(self.face_embedding, "face_embedding")
         if self.appearance_vector is not None:
             self.appearance_vector = _normalize_vector_512(self.appearance_vector, "appearance_vector")
-        if self.timestamp is not None and not math.isfinite(self.timestamp):
-            raise ValueError(f"timestamp must be finite, got {self.timestamp}")
-        if self.enqueued_at is not None and not math.isfinite(self.enqueued_at):
-            raise ValueError(f"enqueued_at must be finite, got {self.enqueued_at}")
-        if self.dequeued_at is not None and not math.isfinite(self.dequeued_at):
-            raise ValueError(f"dequeued_at must be finite, got {self.dequeued_at}")
+        if self.timestamp is not None:
+            self.timestamp = _coerce_finite_ts(self.timestamp, "timestamp")
+        if self.enqueued_at is not None:
+            self.enqueued_at = _coerce_finite_ts(self.enqueued_at, "enqueued_at")
+        if self.dequeued_at is not None:
+            self.dequeued_at = _coerce_finite_ts(self.dequeued_at, "dequeued_at")
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert record to a JSON-serializable dictionary."""
@@ -92,17 +101,20 @@ class IntruderRecord:
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "IntruderRecord":
         """Reconstruct IntruderRecord from a dictionary."""
+        raw_id = d.get("id")
+        if raw_id is None or isinstance(raw_id, bool):
+            raise ValueError(f"Intruder id must be a non-empty string, got {raw_id!r}")
         face_emb = np.asarray(d["face_embedding"], dtype=np.float32) if d.get("face_embedding") is not None else None
         app_vec = np.asarray(d["appearance_vector"], dtype=np.float32) if d.get("appearance_vector") is not None else None
         return cls(
-            id=str(d["id"]),
+            id=str(raw_id),
             face_embedding=face_emb,
             appearance_vector=app_vec,
             sector=d.get("sector", DepartureSector.UNKNOWN.value),
             snapshot_path=d.get("snapshot_path"),
-            timestamp=None if d.get("timestamp") is None else float(d["timestamp"]),
-            enqueued_at=None if d.get("enqueued_at") is None else float(d["enqueued_at"]),
-            dequeued_at=float(d["dequeued_at"]) if d.get("dequeued_at") is not None else None,
+            timestamp=None if d.get("timestamp") is None else _coerce_finite_ts(d["timestamp"], "timestamp"),
+            enqueued_at=None if d.get("enqueued_at") is None else _coerce_finite_ts(d["enqueued_at"], "enqueued_at"),
+            dequeued_at=None if d.get("dequeued_at") is None else _coerce_finite_ts(d["dequeued_at"], "dequeued_at"),
             status=str(d.get("status", "queued")),
             metadata=dict(d.get("metadata", {})),
         )
@@ -118,6 +130,8 @@ class TargetQueue:
         self._history: List[IntruderRecord] = []
         self._completed: List[IntruderRecord] = []
         self._dropped: List[IntruderRecord] = []
+        self._sync_sm_id: Optional[int] = None
+        self._sync_drop_idx: int = 0
 
         for item in initial_records:
             self.push(item)
@@ -129,9 +143,7 @@ class TargetQueue:
     ) -> IntruderRecord:
         """Push a new intruder to the back of the FIFO queue."""
         with self._lock:
-            now = float(time.time() if t is None else t)
-            if not math.isfinite(now):
-                raise ValueError("queue timestamp must be finite")
+            now = _coerce_finite_ts(time.time() if t is None else t, "queue timestamp")
             if isinstance(record, dict):
                 rec = IntruderRecord.from_dict(record)
             elif isinstance(record, IntruderRecord):
@@ -153,9 +165,9 @@ class TargetQueue:
     def pop(self, t: Optional[float] = None) -> Optional[IntruderRecord]:
         """Pop the oldest intruder from the front of the FIFO queue and mark as active."""
         with self._lock:
+            now = _coerce_finite_ts(time.time() if t is None else t, "queue timestamp")
             if not self._queue:
                 return None
-            now = float(time.time() if t is None else t)
             if self._active_target is not None:     # never lose a target silently: record that it ended without an outcome
                 self.drop_active(reason="superseded_without_outcome", t=now)
             rec = self._queue.popleft()
@@ -187,9 +199,9 @@ class TargetQueue:
     ) -> Optional[IntruderRecord]:
         """Mark active target as successfully intercepted or handled."""
         with self._lock:
+            now = _coerce_finite_ts(time.time() if t is None else t, "queue timestamp")
             if self._active_target is None:
                 return None
-            now = float(time.time() if t is None else t)
             target = self._active_target
             target.status = "completed"
             target.metadata["completion_reason"] = reason
@@ -205,9 +217,9 @@ class TargetQueue:
     ) -> Optional[IntruderRecord]:
         """Drop active target (e.g. coverage search exhausted without re-acquisition, Spec §4.6)."""
         with self._lock:
+            now = _coerce_finite_ts(time.time() if t is None else t, "queue timestamp")
             if self._active_target is None:
                 return None
-            now = float(time.time() if t is None else t)
             target = self._active_target
             target.status = "dropped"
             target.metadata["drop_reason"] = reason
@@ -221,17 +233,28 @@ class TargetQueue:
         record when the machine moved on (dropped if the machine dropped it, else completed) and pop until the active record
         is the machine's active target. Call after every StateMachine event or tick that may have changed `sm.active_target`."""
         with self._lock:
+            if self._sync_sm_id != id(sm) or len(sm.dropped_targets) < self._sync_drop_idx:
+                self._sync_sm_id = id(sm)
+                self._sync_drop_idx = 0
+            new_drops = [tid for _, tid in sm.dropped_targets[self._sync_drop_idx:]]
+            self._sync_drop_idx = len(sm.dropped_targets)
+
             want = sm.active_target
             act = self._active_target
             if act is not None and act.id != want:
-                if any(tid == act.id for _, tid in sm.dropped_targets):
+                if act.id in new_drops:
+                    new_drops.remove(act.id)
                     self.drop_active(t=t)
                 else:
                     self.complete_active(t=t)
             while self._active_target is None and any(r.id == want for r in self._queue):   # an id with no record (e.g. a has_next placeholder) pops nothing
-                rec = self.pop(t=t)
-                if rec.id != want:              # the machine skipped it (e.g. a dropped search target): keep the record's outcome
+                while self._queue[0].id != want and self._queue[0].id not in sm.queue:
+                    self.pop(t=t)               # the machine dropped it (e.g. an unfound search target): keep the record's outcome
                     self.drop_active(reason="skipped_by_state_machine", t=t)
+                rec = next(r for r in self._queue if r.id == want)
+                self._queue.remove(rec)         # explicit next_target: the ones it jumped keep their place, as in sm.queue
+                self._queue.appendleft(rec)
+                self.pop(t=t)
 
     def get_by_id(self, target_id: str) -> Optional[IntruderRecord]:
         """Find intruder record by ID across active, queued, and historical targets."""
@@ -288,7 +311,7 @@ class TargetQueue:
             target = record or (self._queue[-1] if self._queue else self._active_target)
             if target is None:
                 raise ValueError("No record provided and queue is empty")
-            ev_t = target.timestamp if t is None else float(t)
+            ev_t = target.timestamp if t is None else _coerce_finite_ts(t, "timestamp")
             return Event(
                 name="INTRUDER_QUEUED",
                 data=target.to_dict(),
@@ -308,7 +331,7 @@ class TargetQueue:
                 "history": [r.to_dict() for r in self._history],
             }
             with open(p, "w", encoding="utf-8") as f:
-                json.dump(payload, f, indent=2)
+                json.dump(payload, f, indent=2, allow_nan=False)
 
     @classmethod
     def load(cls, path: Union[str, Path]) -> "TargetQueue":
@@ -318,11 +341,12 @@ class TargetQueue:
             payload = json.load(f)
 
         tq = cls()
-        by_id = {}                              # one object per record id, so history and the queue stay the same records after a reload
+        by_key = {}                             # deduplicate per record instance so reused IDs do not collide on reload
 
         def rec(item):
             r = IntruderRecord.from_dict(item)
-            return by_id.setdefault(r.id, r)
+            key = (r.id, r.timestamp, r.enqueued_at, r.dequeued_at, r.status)
+            return by_key.setdefault(key, r)
         if payload.get("active_target"):
             tq._active_target = rec(payload["active_target"])
         for item in payload.get("queued", []):

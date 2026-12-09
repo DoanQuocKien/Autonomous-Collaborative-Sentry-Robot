@@ -24,6 +24,7 @@ Modes:
 import argparse
 import importlib
 import json
+import math
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -151,6 +152,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         ap.error("pass either --synthetic or --predictions <jsonl>")
 
     if args.synthetic:
+        if not math.isfinite(args.duration) or args.duration <= 0.0:
+            ap.error("--duration must be positive and finite")
         report = run_synthetic_suite(duration_s=args.duration)
         ok = report["t0_harness_passed"]
     else:
@@ -163,7 +166,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             detector=det,
             cfg=cfg,
             negative_intervals=neg_intervals,
-            exclude_onsets=onsets if (onsets and neg_intervals is None) else None,
+            exclude_onsets=onsets or None,
         )
         pos_res = evaluate_onsets(samples, onsets, detector=det, cfg=cfg) if onsets else None
         report = {
