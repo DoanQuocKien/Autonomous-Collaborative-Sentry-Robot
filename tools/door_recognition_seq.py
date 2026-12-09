@@ -18,6 +18,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from sentry.config import require_private
 
 DIST = [1.8, 2.4, 3.0]
 CAP_S, MOVE_S = 8.0, 10.0
@@ -196,6 +197,7 @@ def main():
     s.add_argument("--out", default="data/door_recog")
     s.set_defaults(fn=score)
     a = ap.parse_args()
+    require_private(a.out)
     a.fn(a)
 
 

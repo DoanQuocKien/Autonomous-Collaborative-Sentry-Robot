@@ -1,4 +1,5 @@
 """Load config.toml (repo root by default). Laptop only: tomllib needs Python >= 3.11."""
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -7,8 +8,23 @@ DATA_DIR = DEFAULT_PATH.parent / "data"      # gitignored (data/*): raw frames w
 
 
 def is_private(path):
-    """True when path lies under the repo's gitignored data/ (relative paths resolve against the working directory)."""
-    return Path(path).resolve().is_relative_to(DATA_DIR.resolve())
+    """True when path lies under the repo's gitignored data/ (relative paths resolve against the working directory).
+    Git decides: a folder under data/ that git tracks (data/D5/ is un-ignored in .gitignore) is NOT private."""
+    p = Path(path).resolve()
+    if not p.is_relative_to(DATA_DIR.resolve()):
+        return False
+    try:
+        r = subprocess.run(["git", "check-ignore", "-q", str(p / "x.jpg")], cwd=str(DEFAULT_PATH.parent),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return True                                   # no git on this machine: the data/ rule alone
+    return r.returncode != 1
+
+
+def require_private(path, what="frames"):
+    """Refuse an output folder Git could track: %s of people must stay under the gitignored data/.""" % what
+    if not is_private(path):
+        raise SystemExit("ABORT: %s show people, so --out/--save %s must be under %s (gitignored)" % (what, path, DATA_DIR))
 
 
 def frames_allowed(out, requested):

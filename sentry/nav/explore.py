@@ -56,7 +56,7 @@ def wrap(a):
 def fresh_command(v, w, t_set, now, max_age=0.25):
     """The command to put on the wire: the last one while it is fresh, a stop once the control loop has stalled
     (the robot's own watchdog is 0.3 s, but a repeated stale command would keep it driving; this makes the sender stop first)."""
-    return (v, w) if now - t_set <= max_age else (0.0, 0.0)
+    return (v, w) if 0.0 <= now - t_set <= max_age else (0.0, 0.0)     # a negative age (clock stepped back) is stale
 
 
 def legal(cmd, s):

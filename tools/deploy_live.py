@@ -39,6 +39,7 @@ from sentry.nav.wheel_model import WheelModel
 
 ESTOP_LATCH = "/home/jetbot/sentry/ESTOP"
 from sentry.config import load as _load_cfg
+from sentry.config import is_private
 MIN_BATTERY_V = _load_cfg()["safety"]["min_battery_live_v"]        # config.toml [safety]; graded runs: the speed model is fitted at 11.28-11.70 V and the 2026-10-30 blind runs were all at 11.28-11.36 V
 ESP_FRESH_S = 1.0           # a handshake result older than this counts as "not in view"
 LINK_STALE_S = 0.5          # no robot frame for this long: stop
@@ -294,6 +295,9 @@ def main():
     tp_, fd_ = cfg_["tower_place"], cfg_["find_door"]
     ap.set_defaults(tower_range=tuple(tp_["range_m"]), tower_bearing=tp_["bearing_deg"], tower_hold=tp_["hold_s"], tower_offset=tp_["offset_m"], tower_window=tp_["prompt_window_s"], area_exponent=fd_["area_exponent"])
     a = ap.parse_args()
+    if not a.no_save_frames and not is_private(a.out):
+        print('frames are NOT saved: --out %s is outside the gitignored data/' % a.out, flush=True)
+        a.no_save_frames = True
     if a.find_door and a.stand_off is None and not a.centre_only:
         a.stand_off = fd_["stand_off_m"]
     answers_file = None
@@ -594,7 +598,7 @@ def main():
 
     # the 0.5 s video watchdog guards the OBSTACLE detector; without --camera-pose the robot's video steers nothing, and a weak Wi-Fi link (2.5-5 fps measured in the classroom on 2026-10-30)
     # would abort every run for nothing. The robot's own 0.3 s command watchdog, R1 and the e-stop poll still stop it.
-    get_link = (lambda now: None) if a.no_robot else (lambda now: {"stale": obs_det is not None and now - link["t"] > LINK_STALE_S, "blocked": link["blocked"]})
+    get_link = (lambda now: None) if a.no_robot else (lambda now: {"stale": obs_det is not None and not -(LINK_GRACE_S + 1.0) <= now - link["t"] <= LINK_STALE_S, "blocked": link["blocked"]})
     t_wall = time.time()
     try:
         def key():
