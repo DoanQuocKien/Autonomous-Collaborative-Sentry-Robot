@@ -1,3 +1,4 @@
+from pathlib import Path
 import csv
 import hashlib
 import json
@@ -75,3 +76,12 @@ def test_bad_partition_rejected(tmp_path):
     p.write_text('t_start,t_end,identity,session,entry_id,camera,partition,role\n1,2,A,s,e,c,train,query\n')
     with pytest.raises(ValueError):
         read_labels(p)
+
+
+def test_export_rejects_a_trackable_destination_without_creating_it():
+    import pytest
+    from tools import reid_export
+    out = Path(reid_export.__file__).resolve().parent.parent / 'reports' / 'tmp_reid_export_must_not_exist'
+    with pytest.raises(ValueError, match='git-ignored'):
+        reid_export.export('nowhere', 'nowhere', [], out)
+    assert not out.exists()

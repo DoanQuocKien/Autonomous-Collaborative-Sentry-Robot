@@ -31,6 +31,15 @@ RECOVER_MOVE_M = 0.05                    # provided the views come from 2+ marke
 RECOVER_TURN_RAD = math.radians(5.0)     # between them: one marker seen from a standing robot can repeat the same flipped pose
 
 
+def _require_finite_num(val: Any, name: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"{name} must be a finite number, got {val!r}")
+    f = float(val)
+    if not math.isfinite(f):
+        raise ValueError(f"{name} must be finite, got {val!r}")
+    return f
+
+
 def wrap_angle(rad: float) -> float:
     """Wraps an angle in radians to [-pi, pi)."""
     return (rad + math.pi) % (2.0 * math.pi) - math.pi
@@ -64,10 +73,13 @@ class RobotPose:
         y_m: float | None = None,
         yaw_rad: float | None = None,
     ) -> None:
-        self.x = float(x_m if x_m is not None else x)
-        self.y = float(y_m if y_m is not None else y)
-        self.theta = float(yaw_rad if yaw_rad is not None else theta)
-        self.t = float(t)
+        raw_x = x_m if x_m is not None else x
+        raw_y = y_m if y_m is not None else y
+        raw_th = yaw_rad if yaw_rad is not None else theta
+        self.x = _require_finite_num(raw_x, "x")
+        self.y = _require_finite_num(raw_y, "y")
+        self.theta = _require_finite_num(raw_th, "theta")
+        self.t = _require_finite_num(t, "t")
 
     @property
     def theta_deg(self) -> float:
@@ -96,7 +108,9 @@ class RobotPose:
             bearing_rad: horizontal angle in radians relative to robot heading (positive left).
             distance_m: measured ground range from this pose origin to the door.
         """
-        if (not all(math.isfinite(v) for v in (self.x, self.y, self.theta, bearing_rad, distance_m))
+        bearing_rad = _require_finite_num(bearing_rad, "bearing_rad")
+        distance_m = _require_finite_num(distance_m, "distance_m")
+        if (not all(math.isfinite(v) for v in (self.x, self.y, self.theta))
                 or distance_m <= 0):
             raise ValueError("finite pose/bearing and positive measured door range required")
         target_yaw = self.theta + bearing_rad
@@ -238,6 +252,8 @@ class LocalizationTracker:
 
         if not data:
             return
+        if data.get("usable") is False:
+            raise ValueError(f"withdrawn motion calibration: {calib_source}")
 
         wm = data.get("wheel_model") if isinstance(data.get("wheel_model"), dict) else None
         src = wm if wm is not None else data  # keys in the wheel_model block win, top-level keys are the fallback
@@ -246,8 +262,8 @@ class LocalizationTracker:
         def get(name, default, *aliases):
             for key in (name,) + aliases:
                 if key in src:
-                    return float(src[key])
-            return float(data.get(name, default)) if src is not data else float(default)
+                    return _require_finite_num(src[key], key)
+            return _require_finite_num(data.get(name, default), name) if src is not data else float(default)
 
         self.wheel_model = WheelModel(
             k=get("k_m_per_s_per_motor", d.k, *(("k",) if wm is not None else ())),
@@ -257,9 +273,11 @@ class LocalizationTracker:
             min_pwm=get("min_pwm", d.min_pwm),
             scale=get("scale", d.scale),
             k_mix=get("k_mix", data.get("k", d.k_mix)),
+            w_scale_left=get("w_scale_left", d.w_scale_left),
+            w_scale_right=get("w_scale_right", d.w_scale_right),
         )
         if "drift_rad_per_m" in src:
-            self.drift_rad_per_m = float(src["drift_rad_per_m"])
+            self.drift_rad_per_m = _require_finite_num(src["drift_rad_per_m"], "drift_rad_per_m")
             self.apply_drift_compensation = self.drift_rad_per_m != 0.0
 
     def _load_camera_calib(self, calib_source: dict[str, Any] | str | Path) -> None:
@@ -284,7 +302,11 @@ class LocalizationTracker:
 
     def set_pose(self, x: float, y: float, theta: float, t: float = 0.0) -> None:
         """Explicitly sets current robot pose."""
-        self.pose = RobotPose(x=x, y=y, theta=wrap_angle(theta), t=t)
+        x_f = _require_finite_num(x, "x")
+        y_f = _require_finite_num(y, "y")
+        th_f = _require_finite_num(theta, "theta")
+        t_f = _require_finite_num(t, "t")
+        self.pose = RobotPose(x=x_f, y=y_f, theta=wrap_angle(th_f), t=t_f)
 
     def add_anchor(self, anchor: MarkerAnchor) -> None:
         """Registers a known ArUco marker location."""
@@ -299,18 +321,31 @@ class LocalizationTracker:
         with open(p, "r", encoding="utf-8") as f:
             reader = csv.DictReader(f)
             for row in reader:
-                mid = int(row["marker_id"])
+                mid_raw = (row.get("marker_id") or "").strip()
+                if not mid_raw:
+                    continue
+                mid = int(mid_raw)
                 x = float(row["x_m"])
                 y = float(row["y_m"])
-                z = float(row.get("z_m", 0.15))
-                yaw = math.radians(float(row.get("yaw_deg", 0.0)))
+                z_raw = (row.get("z_m") or "").strip()
+                z = float(z_raw) if z_raw else 0.15
+                yaw_raw = (row.get("yaw_deg") or "").strip()
+                if not yaw_raw:
+                    yaw_raw = (row.get("heading_deg") or "").strip()
+                yaw = math.radians(float(yaw_raw)) if yaw_raw else 0.0
                 self.add_anchor(MarkerAnchor(marker_id=mid, x=x, y=y, z=z, yaw_rad=yaw))
 
     def update_odometry(self, v: float, w: float, dt: float, t: float | None = None) -> RobotPose:
         """Updates robot pose via dead reckoning from commanded normalized (v, w) over duration dt."""
-        if dt <= 0.0:
-            if t is not None:
-                self.pose.t = t
+        v = _require_finite_num(v, "v")
+        w = _require_finite_num(w, "w")
+        dt = _require_finite_num(dt, "dt")
+        t_val = None if t is None else _require_finite_num(t, "t")
+        if dt < 0.0:
+            raise ValueError(f"dt must be nonnegative, got {dt}")
+        if dt == 0.0:
+            if t_val is not None:
+                self.pose.t = t_val
             return self.pose
 
         # Normalize command values
@@ -322,7 +357,7 @@ class LocalizationTracker:
         delta_s = v_mps * dt
 
         delta_theta = w_radps * dt
-        if self.apply_drift_compensation and self.drift_rad_per_m != 0.0:
+        if self.apply_drift_compensation and self.drift_rad_per_m != 0.0 and getattr(self.wheel_model, "drift_rad_per_m", 0.0) == 0.0:
             delta_theta += self.drift_rad_per_m * delta_s
 
         theta = self.pose.theta
@@ -339,7 +374,7 @@ class LocalizationTracker:
         new_x = self.pose.x + dx
         new_y = self.pose.y + dy
         new_theta = wrap_angle(theta + delta_theta)
-        new_t = self.pose.t + dt if t is None else t
+        new_t = self.pose.t + dt if t_val is None else t_val
 
         self.pose = RobotPose(x=new_x, y=new_y, theta=new_theta, t=new_t)
         return self.pose
@@ -465,15 +500,17 @@ class LocalizationTracker:
             alpha: filter gain for correction (0.0 = no update, 1.0 = instant snap)
             t: optional frame timestamp
         """
+        alpha = _require_finite_num(alpha, "alpha")
+        t_val = None if t is None else _require_finite_num(t, "t")
         detections = self.detect_markers(frame_bgr)
-        if t is not None:
-            self.pose.t = t
+        if t_val is not None:
+            self.pose.t = t_val
 
         if not detections or not self.anchors:
             return self.pose, detections
 
-        # Process first known anchor detected
-        for det in detections:
+        # Prefer nearest valid anchor when multiple markers are simultaneously visible
+        for det in sorted(detections, key=lambda d: d.distance_m):
             if det.marker_id in self.anchors:
                 # Reject markers beyond maximum reliable range (noisy beyond 1.5 m)
                 if det.distance_m > self.max_marker_distance_m:

@@ -42,6 +42,12 @@ logger = logging.getLogger("replay_phase3")
 
 def run_phase3_replay(total_time_s: float = 18.0, dt: float = 0.02) -> Dict[str, Any]:
     """Execute end-to-end Phase 3 replay simulation."""
+    if isinstance(total_time_s, bool) or not math.isfinite(float(total_time_s)) or float(total_time_s) <= 0.0:
+        raise ValueError(f"total_time_s must be positive and finite, got {total_time_s!r}")
+    if isinstance(dt, bool) or not math.isfinite(float(dt)) or float(dt) <= 0.0:
+        raise ValueError(f"dt must be positive and finite, got {dt!r}")
+    total_time_s = float(total_time_s)
+    dt = float(dt)
     sim = SimRobot(v_max=0.55, w_max=2.0, watchdog_s=0.3)
     explore_settings = ExploreSettings()
 
@@ -245,7 +251,7 @@ def main():
     res = run_phase3_replay(total_time_s=args.time)
 
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(res, f, indent=2)
+        json.dump(res, f, indent=2, allow_nan=False)
 
     logger.info("Saved Phase 3 replay summary to %s", out_path)
     logger.info("Result: %s", res["status"])
@@ -267,7 +273,8 @@ def main():
     logger.info("  All commands legal: %s (illegal: %d)",
                 res["metrics"]["all_commands_legal"],
                 res["metrics"]["illegal_command_count"])
+    return 0 if res["status"] == "PASS" else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
