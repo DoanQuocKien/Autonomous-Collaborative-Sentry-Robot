@@ -40,7 +40,7 @@ for mk in ("buffalo_s", "ir50"):
             sc = (test[p][mk] @ gal[q][mk].T).max(1) if len(test[p][mk]) else np.array([])
             (gen if p == q else imp).extend(sc.tolist())
     gen, imp = np.array(gen), np.array(imp); n_tot = sum(v[1] for v in found.values())
-    thr = {"fixed_0.45": 0.45, "far0": float(imp.max()) + 1e-6, "far1": float(np.quantile(imp, 0.99))}
+    thr = {"fixed_0.45": 0.45, "fixed_0.38": 0.38, "far0": float(imp.max()) + 1e-6, "far1": float(np.quantile(imp, 0.99))}
     r = {"n_gen": len(gen), "n_imp": len(imp), "median_gen": float(np.median(gen)), "median_imp": float(np.median(imp)), "max_imp": float(imp.max()),
          "auc": float(np.mean(gen[:, None] > imp[None, ::max(1, len(imp) // 500)]))}
     for k, t in thr.items():
