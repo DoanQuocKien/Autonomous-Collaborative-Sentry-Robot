@@ -8,7 +8,7 @@ Pure CPU logic: works offline on synthetic trajectories, recorded JSONL
 predictions, or any pluggable detector callable (e.g. `sentry.perception.pose`).
 """
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -23,6 +23,7 @@ from sentry.nav.evasion import EvasionOverride
 class StrikeEvalConfig:
     strike_area_growth: float = 0.40
     strike_window_s: float = 0.10
+    min_bbox_area_px2: float = 400.0
     evade_duration_s: float = 0.40
     evade_cooldown_s: float = 1.00
     max_false_triggers_per_5min: float = 1.0
@@ -32,13 +33,13 @@ class StrikeEvalConfig:
     max_sample_gap_s: float = 1.0
 
     def __post_init__(self):
-        values = (self.strike_area_growth, self.strike_window_s, self.evade_duration_s,
-                  self.min_neg_duration_s, self.max_latency_ms, self.max_sample_gap_s)
-        if any(not math.isfinite(v) or v <= 0 for v in values):
+        values = (self.strike_area_growth, self.strike_window_s, self.min_bbox_area_px2,
+                  self.evade_duration_s, self.min_neg_duration_s, self.max_latency_ms, self.max_sample_gap_s)
+        if any(isinstance(v, bool) or not math.isfinite(v) or v <= 0 for v in values):
             raise ValueError('positive finite evaluation thresholds required')
-        if (not math.isfinite(self.evade_cooldown_s) or self.evade_cooldown_s < 0
-                or not math.isfinite(self.max_false_triggers_per_5min) or self.max_false_triggers_per_5min < 0
-                or not 0 <= self.min_recall <= 1):
+        if (isinstance(self.evade_cooldown_s, bool) or not math.isfinite(self.evade_cooldown_s) or self.evade_cooldown_s < 0
+                or isinstance(self.max_false_triggers_per_5min, bool) or not math.isfinite(self.max_false_triggers_per_5min) or self.max_false_triggers_per_5min < 0
+                or isinstance(self.min_recall, bool) or not 0 <= self.min_recall <= 1):
             raise ValueError('invalid evaluation limits')
 
     @classmethod
@@ -46,9 +47,11 @@ class StrikeEvalConfig:
         raw = load_config() if cfg is None else cfg
         t = raw.get("thresholds", {})
         sm = raw.get("state_machine", {})
+        st = raw.get("strike", {})
         return cls(
             strike_area_growth=float(t.get("strike_area_growth", 0.40)),
             strike_window_s=float(t.get("strike_window_s", 0.10)),
+            min_bbox_area_px2=float(st.get("min_bbox_area_px2", 400.0)),
             evade_duration_s=float(t.get("evade_duration_s", 0.40)),
             evade_cooldown_s=float(sm.get("evade_cooldown_s", 1.00)),
         )
@@ -85,36 +88,44 @@ class BboxStrikeBaseline:
         self.min_area_px2 = float(min_area_px2)
         self._hist: deque = deque()
         self._last_t: Optional[float] = None
-        self._last_epoch: Optional[Any] = None
+        self._last_key: Optional[Tuple[Any, Any]] = None
 
     def reset(self) -> None:
         self._hist.clear()
         self._last_t = None
-        self._last_epoch = None
+        self._last_key = None
 
     def __call__(self, t: float, sample: Dict[str, Any]) -> bool:
-        epoch = sample.get("epoch", 0)
-        if self._last_epoch is not None and epoch != self._last_epoch:
+        raw_cue = sample.get("t_cap", t)
+        if isinstance(raw_cue, bool) or not isinstance(raw_cue, (int, float)) or not math.isfinite(raw_cue):
+            self.reset()
+            raise ValueError("finite numeric timestamp required")
+        cue_t = float(raw_cue)
+        key = (sample.get("epoch", 0), sample.get("track_id", 0))
+        is_dup = self._last_t is not None and cue_t == self._last_t
+        if self._last_key is not None and key != self._last_key:
             self._hist.clear()
-        if self._last_t is not None and t <= self._last_t:
+        if self._last_t is not None and cue_t <= self._last_t:
             self._hist.clear()
-        self._last_t = t
-        self._last_epoch = epoch
+        self._last_t = cue_t
+        self._last_key = key
+        if is_dup:
+            return False
 
         area = bbox_area(sample.get("bbox"))
         if area < self.min_area_px2:
             self._hist.clear()
             return False
-        cutoff = t - self.window_s
+        cutoff = cue_t - (self.window_s + 1e-6)
         while self._hist and self._hist[0][0] < cutoff:
             self._hist.popleft()
         triggered = False
         for t_prev, a_prev in self._hist:
-            if t > t_prev and a_prev >= self.min_area_px2:
+            if cue_t > t_prev and a_prev >= self.min_area_px2:
                 if (area - a_prev) / a_prev > self.area_growth:
                     triggered = True
                     break
-        self._hist.append((t, area))
+        self._hist.append((cue_t, area))
         return triggered
 
 
@@ -183,8 +194,13 @@ def evaluate_false_triggers(
 ) -> Dict[str, Any]:
     """Evaluate false triggers per minute and per 5 min on normal walking samples."""
     cfg = StrikeEvalConfig.from_toml() if cfg is None else cfg
-    sm_cfg = StateMachineConfig.from_toml() if sm_cfg is None else sm_cfg
-    det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s) if detector is None else detector
+    if sm_cfg is None:
+        sm_cfg = replace(
+            StateMachineConfig.from_toml(),
+            evade_duration_s=cfg.evade_duration_s,
+            evade_cooldown_s=cfg.evade_cooldown_s,
+        )
+    det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s, cfg.min_bbox_area_px2) if detector is None else detector
     if hasattr(det, 'reset'):
         det.reset()
     ep_gap = cfg.evade_duration_s if episode_gap_s is None else float(episode_gap_s)
@@ -213,6 +229,7 @@ def evaluate_false_triggers(
     # Count only adjacent, actually observed samples within one epoch. Wall
     # time between two isolated rows is not ten minutes of observed walking.
     observed = []
+    person_present_observed = []
     observed_with_person = []
     cadence_over_window = []
     gaps = 0
@@ -223,24 +240,48 @@ def evaluate_false_triggers(
             continue
         cap_before = previous.get('t_cap')
         cap_after = current.get('t_cap')
-        capture_dt = dt if cap_before is None and cap_after is None else (
-            cap_after-cap_before if cap_before is not None and cap_after is not None else math.nan)
+        if cap_before is None and cap_after is None:
+            capture_dt = dt
+        elif (
+            cap_before is not None
+            and cap_after is not None
+            and not isinstance(cap_before, bool)
+            and not isinstance(cap_after, bool)
+            and isinstance(cap_before, (int, float))
+            and isinstance(cap_after, (int, float))
+            and math.isfinite(cap_before)
+            and math.isfinite(cap_after)
+        ):
+            capture_dt = float(cap_after) - float(cap_before)
+        else:
+            capture_dt = math.nan
         if (current.get('epoch', 0) != previous.get('epoch', 0) or dt > cfg.max_sample_gap_s+1e-6
                 or not 0 < capture_dt <= cfg.max_sample_gap_s+1e-6):
             gaps += 1
             continue
+        both_person_present = (
+            ("bbox" not in previous or bbox_area(previous.get("bbox")) > 0.0)
+            and ("bbox" not in current or bbox_area(current.get("bbox")) > 0.0)
+            and previous.get("people_count", 1) == 1
+            and current.get("people_count", 1) == 1
+        )
         for a, b in active_intervals:
             left, right = max(a, previous['t']), min(b, current['t'])
             if right > left:
+                seg_len = right - left
                 observed.append((left, right))
-                if capture_dt > cfg.strike_window_s+1e-6:
+                if both_person_present:
+                    person_present_observed.append((left, right))
+                if capture_dt > cfg.strike_window_s + 1e-6:
                     cadence_ok = False
-                    cadence_over_window.append(right-left)
+                    cadence_over_window.append(seg_len)
                 people = (previous.get('people_count'), current.get('people_count'))
                 if all(type(n) is int and n > 0 for n in people):
-                    observed_with_person.append(right-left)
+                    observed_with_person.append(seg_len)
     duration_s = sum(b-a for a, b in observed)
+    person_present_s = sum(b-a for a, b in person_present_observed)
     person_s = sum(observed_with_person)
+    time_above_window_s = sum(cadence_over_window)
 
     # Shift machine start slightly before t_start to avoid exact-zero boundary issues
     sm = StateMachine(sm_cfg, initial_state=State.PURSUE, t0=t_start)
@@ -255,10 +296,20 @@ def evaluate_false_triggers(
     evade_timestamps: List[float] = []
     evaluated_samples = 0
     gating_disagreements = 0
+    cur_epoch = norm[0].get("epoch", 0)
     person_triggers = 0
 
     for s in norm:
         t = s["t"]
+        s_epoch = s.get("epoch", 0)
+        if s_epoch != cur_epoch:
+            cur_epoch = s_epoch
+            sm = StateMachine(sm_cfg, initial_state=State.PURSUE, t0=t)
+            sm.active_target = "eval_target"
+            evasion = EvasionOverride(sm_cfg.evade_v, sm_cfg.evade_w, sm_cfg.evade_duration_s, sm_cfg.evade_cooldown_s)
+            last_raw_trigger_t = None
+        if sm.state == State.EVADE and t + 1e-9 >= sm.state_entered_t + sm_cfg.evade_duration_s:
+            sm.tick(sm.state_entered_t + sm_cfg.evade_duration_s)
         sm.tick(t)
         if detector is not None:
             is_strike = bool(det(t, s))
@@ -294,8 +345,10 @@ def evaluate_false_triggers(
             cooldown_suppressed += 1
 
     duration_min = duration_s / 60.0
+    person_present_min = person_present_s / 60.0
     rate_per_min = evade_entries / duration_min if duration_min > 0 else None
     rate_per_5min = rate_per_min * 5.0 if rate_per_min is not None else None
+    rate_per_5min_present = (evade_entries / person_present_min * 5.0) if person_present_min > 0 else None
     raw_ep_per_min = false_trigger_episodes / duration_min if duration_min > 0 else None
     limit_met = rate_per_5min is not None and rate_per_5min <= cfg.max_false_triggers_per_5min
     protocol_complete = duration_s+1e-6 >= cfg.min_neg_duration_s and cadence_ok and not gating_disagreements
@@ -305,6 +358,7 @@ def evaluate_false_triggers(
         "samples_evaluated": evaluated_samples,
         "duration_s": round(duration_s, 3),
         "duration_min": round(duration_min, 4),
+        "person_present_duration_s": round(person_present_s, 3),
         "raw_strike_frames": raw_strike_frames,
         "false_trigger_episodes": false_trigger_episodes,
         "evade_entries": evade_entries,
@@ -312,7 +366,11 @@ def evaluate_false_triggers(
         "raw_episodes_per_min": round(raw_ep_per_min, 4) if raw_ep_per_min is not None else None,
         "false_triggers_per_min": round(rate_per_min, 4) if rate_per_min is not None else None,
         "false_triggers_per_5min": round(rate_per_5min, 4) if rate_per_5min is not None else None,
+        "false_triggers_per_5min_person_present": (
+            round(rate_per_5min_present, 4) if rate_per_5min_present is not None else None
+        ),
         "unobserved_gap_count": gaps,
+        "time_above_strike_window_s": round(time_above_window_s, 3),
         "cadence_supports_strike_window": bool(cadence_ok and duration_s > 0),
         "negative_s_over_capture_window": round(sum(cadence_over_window), 6),
         "person_detected_negative_s": person_s,
@@ -338,7 +396,7 @@ def evaluate_onsets(
 ) -> Dict[str, Any]:
     """Match detected strike timestamps against labeled lunge onset timestamps for recall & delay."""
     cfg = StrikeEvalConfig.from_toml() if cfg is None else cfg
-    det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s) if detector is None else detector
+    det = BboxStrikeBaseline(cfg.strike_area_growth, cfg.strike_window_s, cfg.min_bbox_area_px2) if detector is None else detector
     if hasattr(det, 'reset'):
         det.reset()
     if any(not math.isfinite(v) or v < 0 for v in (pre_tol_s, post_tol_s)):
@@ -362,7 +420,7 @@ def evaluate_onsets(
         else:
             hit = bool(det(t, s))
         if hit:
-            if last_hit is None or t-last_hit > cfg.evade_duration_s:
+            if last_hit is None or t - last_hit > cfg.evade_duration_s:
                 triggers.append(t)
             last_hit = t
 

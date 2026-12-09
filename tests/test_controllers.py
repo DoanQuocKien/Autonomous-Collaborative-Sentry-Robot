@@ -345,3 +345,66 @@ def test_pursuit_turns_in_place_before_driving_when_far_off_centre():
     assert ctl.compute(0.1, 2.5, 0.45)[0] == 0.0
     assert ctl.compute(0.2, 2.5, 0.3)[0] >= PursuitConfig().v_min_forward
     assert PursuitController(PursuitConfig()).compute(0.0, 2.5, 0.45)[0] >= PursuitConfig().v_min_forward
+
+
+def test_high_v_max_above_saturated_mixing_boundary_stays_strictly_legal():
+    """Carry-over C7 regression: when v_max > (1 + dead)/2 = 0.70 (e.g. 0.85), steering must respect
+    the saturated mix() bound ((1 - dead)/(1 + dead))*v instead of stalling/dropping to (0, 0).
+    """
+    from common.mixing import mix
+    from sentry.nav.explore import Command, ExploreSettings, legal
+
+    s = ExploreSettings()
+    cfg = PursuitConfig(kp_distance=2.5, kd_distance=0.2, v_max=0.85, v_max_reverse=-0.80)
+    ctl = PursuitController(cfg)
+
+    for dist_m in (1.5, 1.8, 2.4, 3.0):
+        for yaw_err in (-0.45, -0.25, -0.12, 0.0, 0.12, 0.25, 0.45):
+            ctl.reset()
+            v, w, _, _ = ctl.compute(0.0, dist_m, yaw_err)
+            assert v >= 0.45, f"Expected forward drive for dist={dist_m}, yaw={yaw_err}, got v={v}"
+            assert legal(Command(v, w, "", ""), s), f"Illegal command ({v}, {w})"
+            left, right = mix(v, w)
+            assert abs(left) >= 0.40 - 1e-9 and abs(right) >= 0.40 - 1e-9
+
+    # Proportional reverse with v_max_reverse=-0.80 scales beyond -0.45 when intruder steps close
+    ctl.reset()
+    v_close, w_close, _, _ = ctl.compute(0.0, 0.65, 0.05)
+    assert v_close < -0.45 and v_close >= -0.80 and w_close == 0.0
+    assert legal(Command(v_close, w_close, "", ""), s)
+
+
+def test_audit_regressions_pursuit_direction_critical_obstacle_and_derivative_burst():
+    """Audit regressions for PursuitController & HoldController:
+    1. Distant target stepping closer (v_raw < 0 while dist > 1.4 m) brakes to v=0, never reverses.
+    2. Too-close target stepping away (v_raw >= 0 while dist < 1.0 m) brakes to v=0, never drives forward.
+    3. Target at 1.2 m standoff with 0.45 m obstacle turns away at v=0, never drives forward into obstacle.
+    4. Critical obstacle (< 0.35 m) on left with target also on left spins RIGHT (w < 0), away from obstacle.
+    5. Sub-millisecond buffered burst dt (100 us) does not cause derivative spike inverting turn direction.
+    6. Boolean inputs are rejected.
+    """
+    pc = PursuitController()
+    pc.compute(1.00, 2.20, 0.0)
+    v1, _, _, _ = pc.compute(1.02, 1.95, 0.0)
+    assert v1 == 0.0  # never reverse from a 1.95 m target
+
+    pc.reset()
+    pc.compute(1.00, 0.90, 0.0)
+    v2, _, _, _ = pc.compute(1.02, 0.95, 0.0)
+    assert v2 == 0.0  # never drive forward into a 0.95 m target
+
+    pc.reset()
+    v3, w3, _, obs3 = pc.compute(1.00, 1.20, 0.0, obstacle_dist_m=0.45, obstacle_bearing_rad=0.2)
+    assert obs3 is True and v3 == 0.0 and w3 < 0.0
+
+    pc.reset()
+    v4, w4, _, obs4 = pc.compute(1.00, 2.00, 0.5, obstacle_dist_m=0.25, obstacle_bearing_rad=0.2)
+    assert obs4 is True and v4 == 0.0 and w4 < 0.0  # spins right away from left critical obstacle
+
+    hc = HoldController()
+    hc.compute(1.0, 0.25)
+    _, w_burst, _ = hc.compute(1.0001, 0.24)
+    assert w_burst > 0.0  # target on left (+0.24) still turns left (+w)
+
+    with pytest.raises(ValueError):
+        pc.compute(2.0, 2.0, 0.0, obstacle_dist_m=False)

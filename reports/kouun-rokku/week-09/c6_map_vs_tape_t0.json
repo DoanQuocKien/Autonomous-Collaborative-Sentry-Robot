@@ -1,0 +1,335 @@
+{
+  "evaluation_tier": "T0_SYNTHETIC_DEMO",
+  "thresholds": {
+    "min_obstacles": 20,
+    "error_limit_m": 0.2,
+    "min_fraction": 0.8
+  },
+  "map_summary": {
+    "shape": [
+      100,
+      100
+    ],
+    "resolution_m": 0.1,
+    "origin_xy": [
+      -2.0,
+      -4.0
+    ],
+    "occupied_cells_evaluated": 20,
+    "baseline_walls_excluded": true
+  },
+  "eligible_obstacles": 20,
+  "excluded_obstacle_ids": [],
+  "within_limit_count": 18,
+  "within_limit_fraction": 0.9,
+  "median_error_m": 0.0707,
+  "p90_error_m": 0.0941,
+  "max_error_m": 0.3536,
+  "count_gate_met": true,
+  "fraction_gate_met": true,
+  "criteria_met_on_input": true,
+  "t1_passed": false,
+  "obstacles": [
+    {
+      "obstacle_id": "syn_01",
+      "label": "chair",
+      "truth_world_xy": [
+        0.8,
+        -2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        0.75,
+        -2.05
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_02",
+      "label": "backpack",
+      "truth_world_xy": [
+        1.85,
+        -2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        1.85,
+        -2.15
+      ],
+      "error_m": 0.05,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_03",
+      "label": "chair",
+      "truth_world_xy": [
+        2.9,
+        -2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        2.85,
+        -2.15
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_04",
+      "label": "backpack",
+      "truth_world_xy": [
+        3.95,
+        -2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        3.95,
+        -2.05
+      ],
+      "error_m": 0.05,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_05",
+      "label": "chair",
+      "truth_world_xy": [
+        5.0,
+        -2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        4.95,
+        -2.05
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_06",
+      "label": "backpack",
+      "truth_world_xy": [
+        0.8,
+        -0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        0.85,
+        -0.75
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_07",
+      "label": "chair",
+      "truth_world_xy": [
+        1.85,
+        -0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        1.85,
+        -0.65
+      ],
+      "error_m": 0.05,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_08",
+      "label": "backpack",
+      "truth_world_xy": [
+        2.9,
+        -0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        2.85,
+        -0.65
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_09",
+      "label": "chair",
+      "truth_world_xy": [
+        3.95,
+        -0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        3.95,
+        -0.75
+      ],
+      "error_m": 0.05,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_10",
+      "label": "backpack",
+      "truth_world_xy": [
+        5.0,
+        -0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        4.95,
+        -0.75
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_11",
+      "label": "chair",
+      "truth_world_xy": [
+        0.8,
+        0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        0.85,
+        0.75
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_12",
+      "label": "backpack",
+      "truth_world_xy": [
+        1.85,
+        0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        1.85,
+        0.65
+      ],
+      "error_m": 0.05,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_13",
+      "label": "chair",
+      "truth_world_xy": [
+        2.9,
+        0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        2.95,
+        0.65
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_14",
+      "label": "backpack",
+      "truth_world_xy": [
+        3.95,
+        0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        3.95,
+        0.75
+      ],
+      "error_m": 0.05,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_15",
+      "label": "chair",
+      "truth_world_xy": [
+        5.0,
+        0.7
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        4.95,
+        0.65
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_16",
+      "label": "backpack",
+      "truth_world_xy": [
+        0.8,
+        2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        0.85,
+        2.05
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_17",
+      "label": "chair",
+      "truth_world_xy": [
+        1.85,
+        2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        1.85,
+        2.15
+      ],
+      "error_m": 0.05,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_18",
+      "label": "backpack",
+      "truth_world_xy": [
+        2.9,
+        2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        2.95,
+        2.15
+      ],
+      "error_m": 0.0707,
+      "within_limit": true
+    },
+    {
+      "obstacle_id": "syn_19",
+      "label": "chair",
+      "truth_world_xy": [
+        3.95,
+        2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        4.25,
+        2.15
+      ],
+      "error_m": 0.3041,
+      "within_limit": false
+    },
+    {
+      "obstacle_id": "syn_20",
+      "label": "backpack",
+      "truth_world_xy": [
+        5.0,
+        2.1
+      ],
+      "truth_in_map_bounds": true,
+      "nearest_occupied_xy": [
+        5.35,
+        2.15
+      ],
+      "error_m": 0.3536,
+      "within_limit": false
+    }
+  ],
+  "note": "Synthetic T0 verification of tools.evaluate_map_tape only; real C6 T1 acceptance requires a saved OccupancyGrid from a live/D1 Phase 1 run and tape ground truth."
+}

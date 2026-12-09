@@ -1,0 +1,55 @@
+{
+  "timestamp_utc": "2026-12-05T04:22:22.153880+00:00",
+  "cwd": "/home/hl/Documents/+Project-hoc-ky/Autonomous-Collaborative-Sentry-Robot",
+  "commit": "a7014dc54f411787b671b9568ac07c51b034a896",
+  "tree": "b5b8c4b155ab9192a1c20506ec922ce55f61761b",
+  "status": [
+    " M jetson/obstacle_layer.py",
+    " M sentry/app/edge_fallback.py",
+    " M sentry/app/strike_eval.py",
+    " M sentry/nav/controllers.py",
+    " M tests/test_controllers.py",
+    " M tests/test_jetson_obstacle_layer.py",
+    " M tests/test_strike_false_triggers.py",
+    "?? reports/kouun-rokku/week-09.md",
+    "?? reports/kouun-rokku/week-09/",
+    "?? sentry/nav/coverage.py",
+    "?? tests/test_coverage.py",
+    "?? tests/test_map_tape.py",
+    "?? tests/test_retune_pursuit_sim.py",
+    "?? tools/evaluate_coverage.py",
+    "?? tools/evaluate_map_tape.py",
+    "?? tools/retune_pursuit_sim.py"
+  ],
+  "interpreter": "/home/hl/Documents/+Project-hoc-ky/Autonomous-Collaborative-Sentry-Robot/.venv/bin/python",
+  "python": "3.14.4",
+  "packages": {
+    "pytest": "9.1.1",
+    "torch": "2.15.0",
+    "ultralytics": "8.4.198",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "pyzmq": "27.2.0",
+    "opencv-python": "5.0.0.93",
+    "pyzipper": "0.4.0"
+  },
+  "shim": "test-only winsound.Beep no-op on non-Windows",
+  "gpu_hil": false
+}
+..........................................s............................. [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 19%]
+................................ss...................................... [ 25%]
+........................................................................ [ 32%]
+........................................................................ [ 38%]
+........................................................................ [ 45%]
+.....s.................................................................. [ 51%]
+........................................................................ [ 58%]
+........................................................................ [ 64%]
+........................................................................ [ 70%]
+........................................................................ [ 77%]
+........................................................................ [ 83%]
+........................................................................ [ 90%]
+........................................................................ [ 96%]
+.....................................                                    [100%]
+1113 passed, 6 skipped, 4 deselected in 58.01s

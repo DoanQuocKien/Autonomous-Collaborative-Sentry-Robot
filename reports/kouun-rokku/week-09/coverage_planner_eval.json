@@ -1,0 +1,581 @@
+{
+  "evaluation_tier": "T0_SYNTHETIC_ROOMS",
+  "config": {
+    "detection_radius_m": 3.0,
+    "coverage_target": 0.9,
+    "robot_radius_m": 0.15,
+    "candidate_stride_m": 0.3
+  },
+  "acceptance_thresholds": {
+    "min_coverage_fraction": 0.9,
+    "max_plan_time_s": 2.0,
+    "tour_le_lawnmower": true
+  },
+  "rooms": [
+    {
+      "room": "room_1_classroom_clutter",
+      "saved_format": "OccupancyGrid.npz",
+      "grid_shape": [
+        100,
+        100
+      ],
+      "resolution_m": 0.1,
+      "total_free_cells": 3164,
+      "reachable_free_cells": 2332,
+      "num_viewpoints": 3,
+      "coverage_fraction": 0.9121,
+      "verified_los_coverage_fraction": 0.9121,
+      "plan_time_s": 0.2026,
+      "tour_length_m": 5.4426,
+      "lawnmower_viewpoints": 16,
+      "lawnmower_coverage_fraction": 0.9621,
+      "lawnmower_tour_length_m": 34.1841,
+      "tour_reduction_pct": 84.08,
+      "inflated_path_safe": true,
+      "los_parity_exact": true,
+      "passed": true,
+      "plan": {
+        "start_pose": {
+          "x_m": 4.4,
+          "y_m": 0.0,
+          "yaw_rad": 0.0
+        },
+        "viewpoints": [
+          {
+            "index": 0,
+            "cell": [
+              40,
+              67
+            ],
+            "x_m": 4.75,
+            "y_m": 0.04999999999999982,
+            "newly_covered_cells": 1640,
+            "visible_free_cells": 1640,
+            "sector_match": false
+          },
+          {
+            "index": 1,
+            "cell": [
+              58,
+              55
+            ],
+            "x_m": 3.5500000000000007,
+            "y_m": 1.8500000000000005,
+            "newly_covered_cells": 505,
+            "visible_free_cells": 1327,
+            "sector_match": false
+          },
+          {
+            "index": 2,
+            "cell": [
+              40,
+              34
+            ],
+            "x_m": 1.4500000000000002,
+            "y_m": 0.04999999999999982,
+            "newly_covered_cells": 741,
+            "visible_free_cells": 1487,
+            "sector_match": false
+          }
+        ],
+        "legs": [
+          {
+            "start_xy": [
+              4.4,
+              0.0
+            ],
+            "end_xy": [
+              4.75,
+              0.04999999999999982
+            ],
+            "num_cells": 4,
+            "waypoints_xy": [
+              [
+                4.4,
+                0.0
+              ],
+              [
+                4.75,
+                0.04999999999999982
+              ]
+            ],
+            "length_m": 0.3
+          },
+          {
+            "start_xy": [
+              4.75,
+              0.04999999999999982
+            ],
+            "end_xy": [
+              3.5500000000000007,
+              1.8500000000000005
+            ],
+            "num_cells": 19,
+            "waypoints_xy": [
+              [
+                4.75,
+                0.04999999999999982
+              ],
+              [
+                3.5500000000000007,
+                1.8500000000000005
+              ]
+            ],
+            "length_m": 2.2971
+          },
+          {
+            "start_xy": [
+              3.5500000000000007,
+              1.8500000000000005
+            ],
+            "end_xy": [
+              1.4500000000000002,
+              0.04999999999999982
+            ],
+            "num_cells": 22,
+            "waypoints_xy": [
+              [
+                3.5500000000000007,
+                1.8500000000000005
+              ],
+              [
+                1.4500000000000002,
+                0.04999999999999982
+              ]
+            ],
+            "length_m": 2.8456
+          }
+        ],
+        "waypoints_xy": [
+          [
+            4.4,
+            0.0
+          ],
+          [
+            4.75,
+            0.04999999999999982
+          ],
+          [
+            3.5500000000000007,
+            1.8500000000000005
+          ],
+          [
+            1.4500000000000002,
+            0.04999999999999982
+          ]
+        ],
+        "total_free_cells": 3164,
+        "reachable_free_cells": 2332,
+        "covered_free_cells": 2886,
+        "coverage_fraction": 0.912137,
+        "target_met": true,
+        "tour_length_m": 5.4426,
+        "plan_time_s": 0.20255,
+        "sector_requested": "unknown",
+        "sector_applied": false,
+        "sector_world_bearing_rad": null,
+        "detection_radius_m": 3.0,
+        "coverage_target": 0.9,
+        "robot_radius_m": 0.15
+      }
+    },
+    {
+      "room": "room_2_partitioned_l_shape",
+      "saved_format": "OccupancyGrid.npz",
+      "grid_shape": [
+        120,
+        120
+      ],
+      "resolution_m": 0.1,
+      "total_free_cells": 3487,
+      "reachable_free_cells": 2701,
+      "num_viewpoints": 3,
+      "coverage_fraction": 0.9406,
+      "verified_los_coverage_fraction": 0.9406,
+      "plan_time_s": 0.1242,
+      "tour_length_m": 4.9971,
+      "lawnmower_viewpoints": 14,
+      "lawnmower_coverage_fraction": 0.9613,
+      "lawnmower_tour_length_m": 36.9652,
+      "tour_reduction_pct": 86.48,
+      "inflated_path_safe": true,
+      "los_parity_exact": true,
+      "passed": true,
+      "plan": {
+        "start_pose": {
+          "x_m": 5.1,
+          "y_m": -1.2,
+          "yaw_rad": 0.0
+        },
+        "viewpoints": [
+          {
+            "index": 0,
+            "cell": [
+              38,
+              68
+            ],
+            "x_m": 4.8500000000000005,
+            "y_m": -1.15,
+            "newly_covered_cells": 1731,
+            "visible_free_cells": 1731,
+            "sector_match": false
+          },
+          {
+            "index": 1,
+            "cell": [
+              50,
+              44
+            ],
+            "x_m": 2.45,
+            "y_m": 0.05000000000000071,
+            "newly_covered_cells": 1305,
+            "visible_free_cells": 2209,
+            "sector_match": false
+          },
+          {
+            "index": 2,
+            "cell": [
+              50,
+              26
+            ],
+            "x_m": 0.6500000000000004,
+            "y_m": 0.05000000000000071,
+            "newly_covered_cells": 244,
+            "visible_free_cells": 1395,
+            "sector_match": false
+          }
+        ],
+        "legs": [
+          {
+            "start_xy": [
+              5.1,
+              -1.2
+            ],
+            "end_xy": [
+              4.8500000000000005,
+              -1.15
+            ],
+            "num_cells": 4,
+            "waypoints_xy": [
+              [
+                5.1,
+                -1.2
+              ],
+              [
+                4.8500000000000005,
+                -1.15
+              ]
+            ],
+            "length_m": 0.3
+          },
+          {
+            "start_xy": [
+              4.8500000000000005,
+              -1.15
+            ],
+            "end_xy": [
+              2.45,
+              0.05000000000000071
+            ],
+            "num_cells": 25,
+            "waypoints_xy": [
+              [
+                4.8500000000000005,
+                -1.15
+              ],
+              [
+                2.45,
+                0.05000000000000071
+              ]
+            ],
+            "length_m": 2.8971
+          },
+          {
+            "start_xy": [
+              2.45,
+              0.05000000000000071
+            ],
+            "end_xy": [
+              0.6500000000000004,
+              0.05000000000000071
+            ],
+            "num_cells": 19,
+            "waypoints_xy": [
+              [
+                2.45,
+                0.05000000000000071
+              ],
+              [
+                0.6500000000000004,
+                0.05000000000000071
+              ]
+            ],
+            "length_m": 1.8
+          }
+        ],
+        "waypoints_xy": [
+          [
+            5.1,
+            -1.2
+          ],
+          [
+            4.8500000000000005,
+            -1.15
+          ],
+          [
+            2.45,
+            0.05000000000000071
+          ],
+          [
+            0.6500000000000004,
+            0.05000000000000071
+          ]
+        ],
+        "total_free_cells": 3487,
+        "reachable_free_cells": 2701,
+        "covered_free_cells": 3280,
+        "coverage_fraction": 0.940637,
+        "target_met": true,
+        "tour_length_m": 4.9971,
+        "plan_time_s": 0.124154,
+        "sector_requested": "unknown",
+        "sector_applied": false,
+        "sector_world_bearing_rad": null,
+        "detection_radius_m": 3.0,
+        "coverage_target": 0.9,
+        "robot_radius_m": 0.15
+      }
+    },
+    {
+      "room": "room_3_pillars_and_alcoves",
+      "saved_format": "OccupancyGrid.npz",
+      "grid_shape": [
+        120,
+        120
+      ],
+      "resolution_m": 0.1,
+      "total_free_cells": 4916,
+      "reachable_free_cells": 3853,
+      "num_viewpoints": 4,
+      "coverage_fraction": 0.902,
+      "verified_los_coverage_fraction": 0.902,
+      "plan_time_s": 0.1814,
+      "tour_length_m": 9.6213,
+      "lawnmower_viewpoints": 18,
+      "lawnmower_coverage_fraction": 0.9701,
+      "lawnmower_tour_length_m": 47.6936,
+      "tour_reduction_pct": 79.83,
+      "inflated_path_safe": true,
+      "los_parity_exact": true,
+      "passed": true,
+      "plan": {
+        "start_pose": {
+          "x_m": 5.8,
+          "y_m": 0.0,
+          "yaw_rad": 0.0
+        },
+        "viewpoints": [
+          {
+            "index": 0,
+            "cell": [
+              50,
+              90
+            ],
+            "x_m": 7.050000000000001,
+            "y_m": 0.05000000000000071,
+            "newly_covered_cells": 1802,
+            "visible_free_cells": 1802,
+            "sector_match": false
+          },
+          {
+            "index": 1,
+            "cell": [
+              41,
+              57
+            ],
+            "x_m": 3.75,
+            "y_m": -0.8499999999999996,
+            "newly_covered_cells": 1241,
+            "visible_free_cells": 2004,
+            "sector_match": false
+          },
+          {
+            "index": 2,
+            "cell": [
+              59,
+              57
+            ],
+            "x_m": 3.75,
+            "y_m": 0.9500000000000002,
+            "newly_covered_cells": 530,
+            "visible_free_cells": 2006,
+            "sector_match": false
+          },
+          {
+            "index": 3,
+            "cell": [
+              53,
+              30
+            ],
+            "x_m": 1.0500000000000003,
+            "y_m": 0.35000000000000053,
+            "newly_covered_cells": 861,
+            "visible_free_cells": 1618,
+            "sector_match": false
+          }
+        ],
+        "legs": [
+          {
+            "start_xy": [
+              5.8,
+              0.0
+            ],
+            "end_xy": [
+              7.050000000000001,
+              0.05000000000000071
+            ],
+            "num_cells": 13,
+            "waypoints_xy": [
+              [
+                5.8,
+                0.0
+              ],
+              [
+                7.050000000000001,
+                0.05000000000000071
+              ]
+            ],
+            "length_m": 1.2
+          },
+          {
+            "start_xy": [
+              7.050000000000001,
+              0.05000000000000071
+            ],
+            "end_xy": [
+              3.75,
+              -0.8499999999999996
+            ],
+            "num_cells": 34,
+            "waypoints_xy": [
+              [
+                7.050000000000001,
+                0.05000000000000071
+              ],
+              [
+                3.75,
+                -0.8499999999999996
+              ]
+            ],
+            "length_m": 3.6728
+          },
+          {
+            "start_xy": [
+              3.75,
+              -0.8499999999999996
+            ],
+            "end_xy": [
+              3.75,
+              0.9500000000000002
+            ],
+            "num_cells": 19,
+            "waypoints_xy": [
+              [
+                3.75,
+                -0.8499999999999996
+              ],
+              [
+                3.75,
+                0.9500000000000002
+              ]
+            ],
+            "length_m": 1.8
+          },
+          {
+            "start_xy": [
+              3.75,
+              0.9500000000000002
+            ],
+            "end_xy": [
+              1.0500000000000003,
+              0.35000000000000053
+            ],
+            "num_cells": 28,
+            "waypoints_xy": [
+              [
+                3.75,
+                0.9500000000000002
+              ],
+              [
+                2.8500000000000005,
+                0.4500000000000002
+              ],
+              [
+                1.0500000000000003,
+                0.35000000000000053
+              ]
+            ],
+            "length_m": 2.9485
+          }
+        ],
+        "waypoints_xy": [
+          [
+            5.8,
+            0.0
+          ],
+          [
+            7.050000000000001,
+            0.05000000000000071
+          ],
+          [
+            3.75,
+            -0.8499999999999996
+          ],
+          [
+            3.75,
+            0.9500000000000002
+          ],
+          [
+            2.8500000000000005,
+            0.4500000000000002
+          ],
+          [
+            1.0500000000000003,
+            0.35000000000000053
+          ]
+        ],
+        "total_free_cells": 4916,
+        "reachable_free_cells": 3853,
+        "covered_free_cells": 4434,
+        "coverage_fraction": 0.901953,
+        "target_met": true,
+        "tour_length_m": 9.6213,
+        "plan_time_s": 0.181401,
+        "sector_requested": "unknown",
+        "sector_applied": false,
+        "sector_world_bearing_rad": null,
+        "detection_radius_m": 3.0,
+        "coverage_target": 0.9,
+        "robot_radius_m": 0.15
+      }
+    }
+  ],
+  "sector_prior_check": {
+    "room": "room_3_pillars_and_alcoves",
+    "camera_pose": {
+      "x_m": 5.8,
+      "y_m": 0.0,
+      "yaw_rad": 0.0
+    },
+    "left_first_viewpoint_xy": [
+      3.75,
+      0.95
+    ],
+    "right_first_viewpoint_xy": [
+      3.75,
+      -0.85
+    ],
+    "passed": true
+  },
+  "t0_passed": true
+}

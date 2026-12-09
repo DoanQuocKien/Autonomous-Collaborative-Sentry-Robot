@@ -14,9 +14,13 @@ DEFAULT_CLASS_IDS = (56, 57, 58, 59, 60, 62, 72, 28)  # chair, couch, plant, bed
 
 
 def _is_finite_num(x):
-    if isinstance(x, bool) or not isinstance(x, (int, float)):
+    if isinstance(x, (bool, np.bool_)) or not isinstance(x, (int, float, np.number)):
         return False
-    return math.isfinite(float(x))
+    try:
+        val = float(x)
+    except (OverflowError, TypeError, ValueError):
+        return False
+    return math.isfinite(val)
 
 
 def _load_json(path):
@@ -57,9 +61,14 @@ class EdgeCameraModel(object):
         self.K = np.asarray(camera["K"], dtype=np.float64)
         self.D = np.asarray(camera["D"], dtype=np.float64).reshape(-1)
         self.size = tuple(camera["image_size"])
-        self.height_m = float(pose["H_cam_m"])
-        self.pitch = math.radians(float(pose["pitch_down_deg"]))
-        self.roll = math.radians(float(pose.get("camera_roll_deg", 0.0)))
+        raw_h = pose.get("H_cam_m")
+        raw_p = pose.get("pitch_down_deg")
+        raw_r = pose.get("camera_roll_deg", 0.0)
+        if not all(_is_finite_num(v) for v in (raw_h, raw_p, raw_r, max_range_m)):
+            raise ValueError("camera geometry parameters must be finite numbers")
+        self.height_m = float(raw_h)
+        self.pitch = math.radians(float(raw_p))
+        self.roll = math.radians(float(raw_r))
         self.max_range_m = float(max_range_m)
         self.session = pose.get("session", pose.get("tag", "unspecified"))
         self.pose_status = _validate_pose(pose, max_pose_rms_m)
@@ -259,6 +268,18 @@ def decode_raw_yolo(raw, scale, px, py, image_size, conf=0.25, iou=0.7, classes=
     Matches `tools.stage_a_parity.decode` / Ultralytics NMS (unlike legacy `yolo_post.decode`
     which uses class-agnostic NMS). Returns a list of detection dicts for `EdgeObstacleLayer`.
     """
+    if (
+        not all(_is_finite_num(v) for v in (scale, px, py, conf, iou))
+        or float(scale) <= 0.0
+        or not 0.0 <= float(conf) <= 1.0
+        or not 0.0 <= float(iou) <= 1.0
+        or isinstance(max_det, (bool, np.bool_))
+        or not isinstance(max_det, (int, np.integer))
+        or int(max_det) < 0
+        or len(image_size) != 2
+        or any(isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)) or int(n) <= 0 for n in image_size)
+    ):
+        raise ValueError("invalid decode_raw_yolo parameters")
     arr = np.asarray(raw, dtype=np.float64)
     if arr.ndim == 3:
         if arr.shape[0] != 1:
@@ -360,6 +381,31 @@ class EdgeObstacleLayer(object):
         self.camera = camera_model
         s = dict(settings or {})
         self.class_ids = frozenset(s.get("class_ids", DEFAULT_CLASS_IDS))
+        raw_num_keys = (
+            ("confidence", 0.25),
+            ("border_margin_px", 1.0),
+            ("obstacle_explore_m", 0.6),
+            ("obstacle_pursuit_m", 0.5),
+            ("repulsion_gain", 1.0),
+            ("repulsion_max_w", 1.0),
+            ("stop_m", 0.55),
+            ("unresolved_bottom", 0.55),
+            ("v_forward", 0.55),
+            ("w_spin", 0.45),
+            ("max_spin_s", 8.0),
+            ("min_pwm", 0.12),
+            ("max_speed", 0.3),
+        )
+        for k, default in raw_num_keys:
+            if not _is_finite_num(s.get(k, default)):
+                raise ValueError("parameter %s must be a finite number" % (k,))
+        raw_ct = s.get("centre_turn", 1)
+        raw_cf = s.get("clear_frames", 6)
+        if isinstance(raw_ct, (bool, np.bool_)) or not isinstance(raw_ct, (int, np.integer)):
+            raise ValueError("centre_turn must be -1 or 1")
+        if isinstance(raw_cf, (bool, np.bool_)) or not isinstance(raw_cf, (int, np.integer)) or int(raw_cf) < 1:
+            raise ValueError("clear_frames must be an integer >= 1")
+
         self.confidence = float(s.get("confidence", 0.25))
         self.border_margin_px = float(s.get("border_margin_px", 1.0))
         self.floor_type = str(s.get("floor_type", "unknown"))
@@ -367,29 +413,44 @@ class EdgeObstacleLayer(object):
         self.obstacle_pursuit_m = float(s.get("obstacle_pursuit_m", 0.5))
         self.repulsion_gain = float(s.get("repulsion_gain", 1.0))
         self.repulsion_max_w = float(s.get("repulsion_max_w", 1.0))
-        self.centre_turn = int(s.get("centre_turn", 1))
+        self.centre_turn = int(raw_ct)
         self.stop_m = float(s.get("stop_m", 0.55))
         self.unresolved_bottom = float(s.get("unresolved_bottom", 0.55))
         self.v_forward = float(s.get("v_forward", 0.55))
         self.w_spin = float(s.get("w_spin", 0.45))
-        self.clear_frames = int(s.get("clear_frames", 6))
+        self.clear_frames = int(raw_cf)
         self.max_spin_s = float(s.get("max_spin_s", 8.0))
         self.min_pwm = float(s.get("min_pwm", 0.12))
         self.max_speed = float(s.get("max_speed", 0.3))
 
-        if not _is_finite_num(self.confidence) or not 0.0 <= self.confidence <= 1.0:
+        if not 0.0 <= self.confidence <= 1.0:
             raise ValueError("invalid confidence threshold")
-        if not _is_finite_num(self.border_margin_px) or self.border_margin_px < 1.0:
+        if self.border_margin_px < 1.0:
             raise ValueError("border_margin_px must be >= 1.0")
         if self.floor_type not in ("glossy", "matte", "unknown"):
             raise ValueError("invalid floor_type: %r" % (self.floor_type,))
         if not (0.0 <= self.min_pwm < self.max_speed <= 1.0):
             raise ValueError("need 0 <= min_pwm < max_speed <= 1")
+        if self.stop_m <= 0.0:
+            raise ValueError("stop_m must be > 0")
+        if not 0.0 < self.unresolved_bottom <= 1.0:
+            raise ValueError("unresolved_bottom must be in (0, 1]")
+        if not 0.0 <= self.v_forward <= 1.0:
+            raise ValueError("v_forward must be in [0, 1]")
+        if not 0.0 < self.w_spin <= 1.0:
+            raise ValueError("w_spin must be in (0, 1]")
+        if self.max_spin_s <= 0.0:
+            raise ValueError("max_spin_s must be > 0")
         for mode in ("explore", "pursuit"):
             repulsive_w((), self._threshold_for(mode), self.repulsion_gain, self.repulsion_max_w, self.centre_turn)
 
         self._dead = self.min_pwm / self.max_speed
-        self._w_forward_max = max(0.0, self.v_forward - self._dead - 0.01)
+        w_lim = (
+            self.v_forward - self._dead
+            if self.v_forward <= (1.0 + self._dead) / 2.0
+            else ((1.0 - self._dead) / (1.0 + self._dead)) * self.v_forward
+        )
+        self._w_forward_max = max(0.0, w_lim - 0.01)
         self.state = "FORWARD"
         self.spin_dir = 0
         self.clear_count = 0
@@ -470,7 +531,7 @@ class EdgeObstacleLayer(object):
                         best_block = (point["distance_m"], side)
             else:
                 rejected_near = reason in ("bottom_truncated", "border_truncated")
-                if len(box) == 4 and all(_is_finite_num(x) for x in box):
+                if reason != "invalid_box" and len(box) == 4 and all(_is_finite_num(x) for x in box):
                     if rejected_near or box[3] >= self.unresolved_bottom * h_img:
                         side = 1 if (box[0] + box[2]) / 2.0 < w_img / 2.0 else -1
                         if best_block is None or 0.0 < best_block[0]:
@@ -502,6 +563,11 @@ class EdgeObstacleLayer(object):
 
     def step(self, detections, t, dt, mode="explore", rectified=False, floor_type=None):
         """Process frame detections and compute a dead-zone-legal `(v, w)` command."""
+        if not _is_finite_num(t):
+            raise ValueError("finite timestamp required")
+        self._threshold_for(mode)
+        if floor_type is not None and str(floor_type) not in ("glossy", "matte", "unknown"):
+            raise ValueError("invalid floor_type: %r" % (floor_type,))
         if not _is_finite_num(dt) or float(dt) < 0.0:
             raise ValueError("dt must be finite and >= 0")
         dt = float(dt)
@@ -599,7 +665,9 @@ class FallbackSwitch(object):
     """Switch between the on-robot obstacle layer (`edge`) and the `laptop` backup.
 
     Guarantees the laptop takes over within `timeout_s` (<= 1.0 s) when the
-    robot layer is switched off, errors, or goes silent (`Implementation Plan.md` §4.3).
+    robot layer is switched off, errors, replays stale packets, or goes silent
+    (`Implementation Plan.md` §4.3). Requires fresh, strictly increasing producer
+    identity/timestamps within each producer epoch.
     """
 
     def __init__(self, timeout_s=0.5, recovery_frames=3, enabled=True):
@@ -618,11 +686,42 @@ class FallbackSwitch(object):
         self.takeover_latency_s = None
         self.fallback_count = 0 if self.enabled else 1
         self._healthy_streak = 0
+        self._current_epoch = None
+        self._seen_epochs = set()
+        self._last_prod_t = None
+        self._last_prod_seq = None
+        self._has_seq = False
+        self._min_rx_minus_prod = None
+        self._last_rx_now = None
+        self.rejected_replays = 0
 
-    def set_edge_enabled(self, enabled, now):
+    def _check_rx_now(self, now):
         if not _is_finite_num(now):
             raise ValueError("timestamp must be finite")
         now = float(now)
+        if self._last_rx_now is not None and now < self._last_rx_now:
+            raise ValueError("receiver timestamp cannot move backwards: %.6f < %.6f" % (now, self._last_rx_now))
+        self._last_rx_now = now
+        return now
+
+    def notify_edge_restart(self, now, epoch):
+        """Explicitly declare a new producer boot/restart epoch; switches to laptop until recovered."""
+        now = self._check_rx_now(now)
+        if isinstance(epoch, bool) or not isinstance(epoch, (int, str)) or epoch == "":
+            raise ValueError("epoch must be int or non-empty str")
+        if epoch in self._seen_epochs:
+            raise ValueError("cannot reuse previously seen producer epoch %r" % (epoch,))
+        self._current_epoch = epoch
+        self._seen_epochs.add(epoch)
+        self._last_prod_t = None
+        self._last_prod_seq = None
+        self._has_seq = False
+        self._min_rx_minus_prod = None
+        self._healthy_streak = 0
+        self._activate_laptop("edge_restarted", now, ref_t=now)
+
+    def set_edge_enabled(self, enabled, now):
+        now = self._check_rx_now(now)
         enabled = bool(enabled)
         if enabled == self.enabled:
             return
@@ -636,22 +735,94 @@ class FallbackSwitch(object):
             self._healthy_streak = 0
 
     def on_edge_error(self, now, reason="edge_error"):
-        if not _is_finite_num(now):
-            raise ValueError("timestamp must be finite")
-        now = float(now)
+        now = self._check_rx_now(now)
         self._healthy_streak = 0
         self._activate_laptop(str(reason), now, ref_t=now)
 
     def on_edge_result(self, result, now):
-        if not _is_finite_num(now):
-            raise ValueError("timestamp must be finite")
-        now = float(now)
+        now = self._check_rx_now(now)
         if result is None:
             return
-        v, w = float(result["v"]), float(result["w"])
-        if not (math.isfinite(v) and math.isfinite(w)):
+        if not isinstance(result, dict):
+            self.on_edge_error(now, reason="invalid_edge_result")
+            return
+        raw_v = result.get("v")
+        raw_w = result.get("w")
+        if not (_is_finite_num(raw_v) and _is_finite_num(raw_w)):
             self.on_edge_error(now, reason="non_finite_edge_command")
             return
+        if abs(float(raw_v)) > 1.0 + 1e-6 or abs(float(raw_w)) > 1.0 + 1e-6 or result.get("legal", True) is False:
+            self.on_edge_error(now, reason="illegal_edge_command")
+            return
+
+        raw_t = result.get("t")
+        if not _is_finite_num(raw_t):
+            self.on_edge_error(now, reason="missing_producer_timestamp")
+            return
+        prod_t = float(raw_t)
+
+        epoch = result.get("epoch", 0)
+        if isinstance(epoch, bool) or not isinstance(epoch, (int, str)) or epoch == "":
+            self.on_edge_error(now, reason="invalid_producer_epoch")
+            return
+
+        has_pkt_seq = "seq" in result and result["seq"] is not None
+        seq = None
+        if has_pkt_seq:
+            seq = result["seq"]
+            if isinstance(seq, bool) or not isinstance(seq, int) or seq < 0:
+                self.on_edge_error(now, reason="invalid_producer_seq")
+                return
+
+        if self._current_epoch is None:
+            self._current_epoch = epoch
+            self._seen_epochs.add(epoch)
+        elif epoch != self._current_epoch:
+            if epoch in self._seen_epochs:
+                self.rejected_replays += 1
+                self._healthy_streak = 0
+                return
+            self._current_epoch = epoch
+            self._seen_epochs.add(epoch)
+            self._last_prod_t = None
+            self._last_prod_seq = None
+            self._has_seq = False
+            self._min_rx_minus_prod = None
+            self._healthy_streak = 0
+            self._activate_laptop("edge_restarted", now, ref_t=now)
+
+        if self._has_seq and not has_pkt_seq:
+            self.rejected_replays += 1
+            self._healthy_streak = 0
+            return
+        if has_pkt_seq and self._last_prod_seq is not None and seq <= self._last_prod_seq:
+            self.rejected_replays += 1
+            self._healthy_streak = 0
+            return
+        if self._last_prod_t is not None and prod_t <= self._last_prod_t:
+            self.rejected_replays += 1
+            self._healthy_streak = 0
+            return
+
+        skew = now - prod_t
+        if self._min_rx_minus_prod is None or skew < self._min_rx_minus_prod:
+            self._min_rx_minus_prod = skew
+        estimated_age_s = skew - self._min_rx_minus_prod
+
+        self._last_prod_t = prod_t
+        if has_pkt_seq:
+            self._last_prod_seq = seq
+            self._has_seq = True
+
+        if estimated_age_s > self.timeout_s:
+            self.rejected_replays += 1
+            self._healthy_streak = 0
+            if self.active_source != "laptop":
+                self._activate_laptop("stale_edge_result", now, ref_t=self.last_edge_t if self.last_edge_t is not None else now)
+            return
+
+        if self.last_edge_t is not None and (now - self.last_edge_t) > self.timeout_s:
+            self._healthy_streak = 0
         self.last_edge_t = now
         self.last_edge_result = dict(result)
         if not self.enabled:
@@ -675,9 +846,7 @@ class FallbackSwitch(object):
 
     def select(self, now, laptop_result=None):
         """Return the active command dict at wall/sim time `now`."""
-        if not _is_finite_num(now):
-            raise ValueError("timestamp must be finite")
-        now = float(now)
+        now = self._check_rx_now(now)
 
         if not self.enabled:
             if self.active_source != "laptop":
@@ -728,20 +897,34 @@ class FallbackSwitch(object):
         }
 
 
-def encode_edge_status(seq, result):
+def encode_edge_status(seq, result, epoch=0):
     """Serialize an EdgeObstacleLayer step dict to compact UTF-8 JSON bytes."""
+    if isinstance(epoch, (bool, np.bool_)) or not isinstance(epoch, (int, str)) or epoch == "":
+        raise ValueError("epoch must be int or non-empty str")
+    if isinstance(seq, (bool, np.bool_)) or not isinstance(seq, (int, np.integer)) or int(seq) < 0:
+        raise ValueError("seq must be non-negative int")
+    raw_t = result.get("t")
+    raw_v = result.get("v")
+    raw_w = result.get("w")
+    raw_rep = result.get("repulsive_w", 0.0)
+    raw_near = result.get("nearest_m")
+    if not all(_is_finite_num(x) for x in (raw_t, raw_v, raw_w, raw_rep)):
+        raise ValueError("non-finite numbers in edge status")
+    if raw_near is not None and not _is_finite_num(raw_near):
+        raise ValueError("non-finite nearest_m in edge status")
     payload = {
+        "epoch": epoch,
         "seq": int(seq),
-        "t": float(result["t"]),
-        "v": float(result["v"]),
-        "w": float(result["w"]),
+        "t": float(raw_t),
+        "v": float(raw_v),
+        "w": float(raw_w),
         "state": str(result.get("state", "STOP")),
         "reason": str(result.get("reason", "")),
         "blocked": bool(result.get("blocked", False)),
-        "nearest_m": None if result.get("nearest_m") is None else float(result["nearest_m"]),
-        "repulsive_w": float(result.get("repulsive_w", 0.0)),
+        "nearest_m": None if raw_near is None else float(raw_near),
+        "repulsive_w": float(raw_rep),
     }
-    return json.dumps(payload).encode("utf-8")
+    return json.dumps(payload, allow_nan=False).encode("utf-8")
 
 
 def decode_edge_status(data):
@@ -749,22 +932,36 @@ def decode_edge_status(data):
     msg = json.loads(data.decode("utf-8"))
     if not isinstance(msg, dict):
         raise ValueError("expected JSON object")
+    epoch = msg.get("epoch", 0)
+    if isinstance(epoch, (bool, np.bool_)) or not isinstance(epoch, (int, str)) or epoch == "":
+        raise ValueError("epoch must be int or non-empty str")
     seq = msg.get("seq")
-    if isinstance(seq, bool) or not isinstance(seq, int):
-        raise ValueError("seq must be int")
-    v = float(msg["v"])
-    w = float(msg["w"])
-    t = float(msg["t"])
-    if not all(math.isfinite(x) for x in (v, w, t)):
-        raise ValueError("non-finite numbers in edge status")
+    if isinstance(seq, (bool, np.bool_)) or not isinstance(seq, int) or seq < 0:
+        raise ValueError("seq must be non-negative int")
+    raw_v = msg.get("v")
+    raw_w = msg.get("w")
+    raw_t = msg.get("t")
+    raw_rep = msg.get("repulsive_w", 0.0)
+    raw_near = msg.get("nearest_m")
+    raw_blk = msg.get("blocked", False)
+    if not all(_is_finite_num(x) for x in (raw_v, raw_w, raw_t, raw_rep)):
+        raise ValueError("non-finite or non-numeric fields in edge status")
+    if raw_near is not None and (not _is_finite_num(raw_near) or float(raw_near) < 0.0):
+        raise ValueError("invalid nearest_m in edge status")
+    if not isinstance(raw_blk, bool):
+        raise ValueError("blocked must be bool")
+    v = float(raw_v)
+    w = float(raw_w)
+    t = float(raw_t)
     return {
+        "epoch": epoch,
         "seq": seq,
         "t": t,
         "v": max(-1.0, min(1.0, v)),
         "w": max(-1.0, min(1.0, w)),
         "state": str(msg.get("state", "STOP")),
         "reason": str(msg.get("reason", "")),
-        "blocked": bool(msg.get("blocked", False)),
-        "nearest_m": None if msg.get("nearest_m") is None else float(msg["nearest_m"]),
-        "repulsive_w": float(msg.get("repulsive_w", 0.0)),
+        "blocked": raw_blk,
+        "nearest_m": None if raw_near is None else float(raw_near),
+        "repulsive_w": float(raw_rep),
     }
