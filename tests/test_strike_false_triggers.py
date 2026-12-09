@@ -154,3 +154,79 @@ def test_integration_with_hnhl_lunge_detector_pose_jsonl_contract(tmp_path):
     assert data["onset_recall"]["matched_onsets"] == 1
     assert data["onset_recall"]["recall"] == 1.0
 
+
+def test_pr142_regressions_unobserved_gaps_one_to_one_onsets_and_person_present_rate():
+    """Explicit regressions for PR #142 follow-up items 2 & 3 plus person-present & t_cap cadence diagnostics."""
+    # Item 2: two isolated frames 600 s apart must NEVER count as 600 s observed duration or pass T1
+    gap_res = evaluate_false_triggers([{"t": 0.0, "strike": False}, {"t": 600.0, "strike": False}])
+    assert gap_res["duration_s"] == 0.0
+    assert gap_res["unobserved_gap_count"] == 1
+    assert gap_res["protocol_complete"] is False
+    assert gap_res["t1_passed"] is False
+
+    # Item 3: one trigger at t=1.0 must match at most ONE onset when two onsets [1.0, 1.1] fall in window
+    onset_res = evaluate_onsets([{"t": 1.0, "strike": True}], [1.0, 1.1])
+    assert onset_res["matched_onsets"] == 1
+    assert onset_res["missed_onsets"] == 1
+    assert onset_res["recall"] == pytest.approx(0.5)
+
+    # Person-present exposure vs total negative duration and t_cap cadence check
+    rows = []
+    for i in range(41):
+        # t_local has a 0.14 s Wi-Fi hiccup at i=10 while t_cap stays steady at 0.05 s
+        t_cap = round(i * 0.05, 4)
+        t_loc = t_cap + (0.09 if i >= 10 else 0.0)
+        has_person = i < 21  # first 1.0 s has person, second 1.0 s has empty frame (bbox=None)
+        rows.append({
+            "t": round(t_loc, 4),
+            "t_cap": t_cap,
+            "people_count": 1 if has_person else 0,
+            "bbox": [240, 120, 340, 320] if has_person else None,
+            "strike": (i == 15),
+        })
+    pres = evaluate_false_triggers(rows)
+    assert pres["cadence_supports_strike_window"] is True
+    assert pres["time_above_strike_window_s"] == 0.0
+    assert pres["person_present_duration_s"] < pres["duration_s"]
+    assert pres["false_triggers_per_5min_person_present"] > pres["false_triggers_per_5min"]
+
+
+def test_audit_regressions_bbox_baseline_boundary_sm_cooldown_alignment_and_onset_debounce():
+    """Audit regressions for sentry/app/strike_eval.py:
+    1. BboxStrikeBaseline catches exact 0.10 s 20 Hz lunges at IEEE-754 boundaries (0.30 -> 0.40).
+    2. StrikeEvalConfig.evade_cooldown_s propagates to StateMachine & EvasionOverride without gating disagreements.
+    3. evaluate_onsets does not slide debounce window indefinitely across dense hits.
+    """
+    from sentry.app.strike_eval import BboxStrikeBaseline, StrikeEvalConfig
+
+    det = BboxStrikeBaseline(area_growth=0.40, window_s=0.10)
+    assert det(0.30, {"t": 0.30, "bbox": (280, 180, 360, 340)}) is False
+    assert det(0.40, {"t": 0.40, "bbox": (260, 140, 380, 380)}) is True  # 0.40 - 0.30 == 0.10000000000000003
+
+    # Non-multiple cadence (0.00 -> 0.42 -> 1.41): StateMachine and EvasionOverride agree (0 disagreements)
+    non_mult = [
+        {"t": 0.00, "strike": True},
+        {"t": 0.07, "strike": False},
+        {"t": 0.42, "strike": False},
+        {"t": 1.41, "strike": True},
+    ]
+    res_nm = evaluate_false_triggers(non_mult)
+    assert res_nm["gating_disagreements"] == 0 and res_nm["evade_entries"] == 2
+
+    # Custom long cooldown in StrikeEvalConfig suppresses second strike at t=2.0
+    res_cd = evaluate_false_triggers(
+        [{"t": 0.0, "strike": True}, {"t": 0.5, "strike": False}, {"t": 2.0, "strike": True}],
+        cfg=StrikeEvalConfig(evade_cooldown_s=5.0),
+    )
+    assert res_cd["evade_entries"] == 1 and res_cd["gating_disagreements"] == 0
+
+    # Sustained flags <= 0.40 s apart form one episode, while a quiet gap > 0.40 s starts a second episode
+    two_ep = [
+        {"t": 0.00, "strike": True},
+        {"t": 0.05, "strike": True},
+        {"t": 0.25, "strike": False},
+        {"t": 0.50, "strike": True},
+    ]
+    on_res = evaluate_onsets(two_ep, [0.0, 0.50])
+    assert on_res["matched_onsets"] == 2 and on_res["recall"] == 1.0
+

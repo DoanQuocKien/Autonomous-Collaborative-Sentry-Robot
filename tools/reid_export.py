@@ -9,6 +9,7 @@ import argparse
 import csv
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 import cv2
@@ -59,8 +60,25 @@ def load_frame(recording, meta, r):
     return m, img
 
 
+def check_out_ignored(out):
+    """Crops show people: refuse any destination Git could track (checked before anything is created)."""
+    out = Path(out).resolve()
+    top = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=str(Path(__file__).resolve().parent),
+                         stdout=subprocess.PIPE, universal_newlines=True)
+    if top.returncode != 0:
+        return                                    # not inside a git checkout: nothing can be tracked
+    root = Path(top.stdout.strip()).resolve()
+    try:
+        out.relative_to(root)
+    except ValueError:
+        return                                    # outside the repository
+    if subprocess.run(['git', 'check-ignore', '-q', str(out / 'x.jpg')], cwd=str(root)).returncode != 0:
+        raise ValueError('--out %s is not git-ignored: person crops must go under data/' % out)
+
+
 def export(recording, pose, labels, out, every=4):
     recording, out = Path(recording), Path(out)
+    check_out_ignored(out)
     meta = read_meta(recording)
     out.mkdir(parents=True, exist_ok=False)          # never overwrite a previous export
     rows, counts = [], {}

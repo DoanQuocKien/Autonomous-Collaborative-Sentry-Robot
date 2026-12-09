@@ -191,7 +191,7 @@ map_fraction_min = 0.80
 required_floor_types = ["glossy", "matte"]
 
 [reid]
-model = "osnet_x0_25"            # plan C4 fallback until a real held-out D2/D3 comparison
+model = "osnet_ain_x1_0"         # laptop baseline used in the lock replays; Nano exports select x0.25 explicitly
 device = "cuda:0"
 ain_weights = "weights/osnet_ain_x1_0_dg.pth"
 small_weights = "weights/osnet_x0_25_market1501.pth"

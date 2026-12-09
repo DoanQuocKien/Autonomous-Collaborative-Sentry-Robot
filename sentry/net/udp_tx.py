@@ -90,16 +90,31 @@ class UDPSender:
         if self._last_attempt is not None and now - self._last_attempt < self.period_s and not (stop and not self._last_was_zero):
             return False
         self._last_attempt = now
-        self._last_was_zero = stop
-        return self._send(v, w)
+        ok = self._send(v, w)
+        if ok:
+            self._last_was_zero = stop
+        return ok
+
+    def send_urgent(self, v, w):
+        """Bypass the 30 Hz rate limiter for a high-priority override (e.g. initial STRIKE evasion pulse)."""
+        if self._closed:
+            raise RuntimeError("sender is closed")
+        v, w = _command(v), _command(w)
+        self._last_attempt = self._clock()
+        ok = self._send(v, w)
+        if ok:
+            self._last_was_zero = (v == 0.0 and w == 0.0)
+        return ok
 
     def stop(self):
         """Immediate zero command bypasses rate limiting for a prompt stop."""
         if self._closed:
             raise RuntimeError("sender is closed")
         self._last_attempt = self._clock()
-        self._last_was_zero = True
-        return self._send(0.0, 0.0)
+        ok = self._send(0.0, 0.0)
+        if ok:
+            self._last_was_zero = True
+        return ok
 
     def close(self, *, stop=True):
         if not self._closed:

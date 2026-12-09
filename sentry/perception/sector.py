@@ -56,12 +56,24 @@ def sector_code(val: Union[str, DepartureSector, None]) -> str:
     return SECTOR_CODES.get(norm, "U")
 
 
+def _is_finite_num(v) -> bool:
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(float(v))
+
+
 @dataclass(frozen=True)
 class SectorConfig:
     """Tunables for bounding-box horizontal drift classification."""
     window_s: float = 2.0
     drift_threshold: float = 0.08  # Fraction of frame width separating L/R from C
     min_points: int = 3           # Minimum points needed to evaluate drift
+
+    def __post_init__(self):
+        if not (_is_finite_num(self.window_s) and self.window_s > 0.0):
+            raise ValueError(f"window_s must be positive and finite, got {self.window_s!r}")
+        if not (_is_finite_num(self.drift_threshold) and self.drift_threshold >= 0.0):
+            raise ValueError(f"drift_threshold must be >= 0 and finite, got {self.drift_threshold!r}")
+        if isinstance(self.min_points, bool) or not isinstance(self.min_points, int) or self.min_points < 2:
+            raise ValueError(f"min_points must be an integer >= 2, got {self.min_points!r}")
 
     @classmethod
     def from_toml(cls, cfg: Optional[dict] = None) -> "SectorConfig":
@@ -84,50 +96,81 @@ class TrajectoryPoint:
     bbox: Optional[Tuple[float, float, float, float]] = None
 
 
-def _extract_x_center(obs, frame_width: Optional[float] = None) -> Tuple[float, float]:
-    """Extract (timestamp, normalized_x_center) from various observation shapes.
-
-    Accepts:
-      - TrajectoryPoint
-      - (t, bbox) where bbox is (x1, y1, x2, y2)
-      - (t, x_center)
-      - (t, x, y)
-      - dict with keys ('t' or 'timestamp') and ('bbox' or 'x' or 'x_center')
-    """
+def _extract_raw_obs(obs) -> Tuple[float, float, float, bool]:
+    """Extract (timestamp, raw_x_center, max_abs_coord, already_normalized) without per-point scaling."""
     if isinstance(obs, TrajectoryPoint):
-        return obs.t, obs.x
+        if obs.bbox is not None:
+            x1, y1, x2, y2 = obs.bbox
+            if not all(_is_finite_num(c) for c in (obs.t, x1, y1, x2, y2)):
+                return float("nan"), float("nan"), 0.0, True
+            xc = 0.5 * (float(x1) + float(x2))
+            m = max(abs(float(x1)), abs(float(y1)), abs(float(x2)), abs(float(y2)))
+            return float(obs.t), xc, m, False
+        if not (_is_finite_num(obs.t) and _is_finite_num(obs.x)):
+            return float("nan"), float("nan"), 0.0, True
+        return float(obs.t), float(obs.x), abs(float(obs.x)), True
 
     if isinstance(obs, dict):
-        t = float(obs.get("t", obs.get("timestamp", 0.0)))
+        raw_t = obs.get("t", obs.get("timestamp", 0.0))
+        if not _is_finite_num(raw_t):
+            return float("nan"), float("nan"), 0.0, False
+        t = float(raw_t)
         if "bbox" in obs:
-            x1, _, x2, _ = obs["bbox"]
-            xc = (x1 + x2) / 2.0
+            x1, y1, x2, y2 = obs["bbox"]
+            if not all(_is_finite_num(c) for c in (x1, y1, x2, y2)):
+                return float("nan"), float("nan"), 0.0, False
+            xc = (float(x1) + float(x2)) / 2.0
+            m = max(abs(float(x1)), abs(float(y1)), abs(float(x2)), abs(float(y2)))
         elif "x_center" in obs:
+            if not _is_finite_num(obs["x_center"]):
+                return float("nan"), float("nan"), 0.0, False
             xc = float(obs["x_center"])
+            m = abs(xc)
         elif "x" in obs:
+            if not _is_finite_num(obs["x"]):
+                return float("nan"), float("nan"), 0.0, False
             xc = float(obs["x"])
+            m = abs(xc)
         else:
             raise ValueError(f"Dictionary observation missing x or bbox: {obs}")
-    elif isinstance(obs, (tuple, list)):
+        return t, xc, m, False
+
+    if isinstance(obs, (tuple, list)):
         if len(obs) == 2:
-            t, val = obs
+            raw_t, val = obs
+            if not _is_finite_num(raw_t):
+                return float("nan"), float("nan"), 0.0, False
+            t = float(raw_t)
             if isinstance(val, (tuple, list)) and len(val) == 4:
-                x1, _, x2, _ = val
-                xc = (x1 + x2) / 2.0
+                x1, y1, x2, y2 = val
+                if not all(_is_finite_num(c) for c in (x1, y1, x2, y2)):
+                    return float("nan"), float("nan"), 0.0, False
+                xc = (float(x1) + float(x2)) / 2.0
+                m = max(abs(float(x1)), abs(float(y1)), abs(float(x2)), abs(float(y2)))
             else:
+                if not _is_finite_num(val):
+                    return float("nan"), float("nan"), 0.0, False
                 xc = float(val)
-        elif len(obs) >= 3:
-            t, x_val, _ = obs[0], obs[1], obs[2]
+                m = abs(xc)
+            return t, xc, m, False
+        if len(obs) >= 3:
+            raw_t, x_val, y_val = obs[0], obs[1], obs[2]
+            if not (_is_finite_num(raw_t) and _is_finite_num(x_val)):
+                return float("nan"), float("nan"), 0.0, False
+            t = float(raw_t)
             xc = float(x_val)
-        else:
-            raise ValueError(f"Unrecognized observation tuple shape: {obs}")
-    else:
-        raise TypeError(f"Unsupported observation type: {type(obs)}")
+            m = max(abs(xc), abs(float(y_val)) if _is_finite_num(y_val) else 0.0)
+            return t, xc, m, False
+        raise ValueError(f"Unrecognized observation tuple shape: {obs}")
 
-    if frame_width is not None and frame_width > 1.0:
-        if xc > 1.0:
-            xc = xc / float(frame_width)
+    raise TypeError(f"Unsupported observation type: {type(obs)}")
 
+
+def _extract_x_center(obs, frame_width: Optional[float] = None) -> Tuple[float, float]:
+    """Extract (timestamp, normalized_x_center) from various observation shapes."""
+    t, xc, m, already_norm = _extract_raw_obs(obs)
+    if not already_norm and frame_width is not None and frame_width > 2.0 and m > 2.0:
+        xc = xc / float(frame_width)
     return float(t), float(xc)
 
 
@@ -147,21 +190,28 @@ def classify_sector(
     if not observations:
         return DepartureSector.UNKNOWN.value, 0.0
 
-    effective_fw = frame_width if frame_width is not None else 640.0
-    parsed: List[Tuple[float, float]] = []
+    effective_fw = float(frame_width) if (frame_width is not None and _is_finite_num(frame_width) and frame_width > 0.0) else 640.0
+    raw_items: List[Tuple[float, float, float, bool]] = []
     for obs in observations:
-        t, x = _extract_x_center(obs, frame_width=effective_fw)
-        if math.isfinite(t) and math.isfinite(x):
-            parsed.append((t, x))
+        t, xc, m, already_norm = _extract_raw_obs(obs)
+        if math.isfinite(t) and math.isfinite(xc):
+            raw_items.append((t, xc, m, already_norm))
 
-    if not parsed:
+    if not raw_items:
         return DepartureSector.UNKNOWN.value, 0.0
 
-    # Auto-normalize if any coordinates are still in pixel space (> 1.0)
-    max_x = max(p[1] for p in parsed)
-    if max_x > 1.0:
-        scale = max(640.0, max_x)
-        parsed = [(p[0], p[1] / scale) for p in parsed]
+    # Decide pixel-vs-normalized coordinate space uniformly across the whole trajectory
+    # so left-edge pixel centers (<= 1.0 px) or slight normalized overshoots (e.g. 1.02) never split scales.
+    raw_non_norm = [it for it in raw_items if not it[3]]
+    is_pixel_space = any(it[2] > 2.0 for it in raw_non_norm)
+    if is_pixel_space:
+        max_raw_x = max(abs(it[1]) for it in raw_non_norm)
+        scale = effective_fw if effective_fw > 2.0 else max(640.0, max_raw_x)
+        if max_raw_x > scale:
+            scale = max_raw_x
+        parsed = [(t, (xc if already_norm else xc / scale)) for t, xc, _, already_norm in raw_items]
+    else:
+        parsed = [(t, xc) for t, xc, _, _ in raw_items]
 
     parsed.sort(key=lambda item: item[0])
 
@@ -235,22 +285,29 @@ class SectorTracker:
         t: float,
     ) -> str:
         """Add bounding box observation (x1, y1, x2, y2) at timestamp t."""
-        if not math.isfinite(t):
-            raise ValueError(f"Timestamp must be finite, got {t}")
+        if not _is_finite_num(t):
+            raise ValueError(f"Timestamp must be finite, got {t!r}")
 
         x1, y1, x2, y2 = bbox
+        if not all(_is_finite_num(c) for c in (x1, y1, x2, y2)):
+            raise ValueError(f"Bounding box coordinates must be finite numbers, got {bbox!r}")
+        x1, y1, x2, y2 = float(x1), float(y1), float(x2), float(y2)
         if x2 < x1 or y2 < y1:
             raise ValueError(f"Invalid bbox dimensions: {bbox}")
+
+        if self._finalized:
+            return self._cached_sector
 
         center_x = (x1 + x2) / 2.0
         center_y = (y1 + y2) / 2.0
         fw = float(self.frame_width) if self.frame_width else 1.0
         fh = float(self.frame_height) if getattr(self, "frame_height", None) else 480.0
+        is_px = max(abs(x1), abs(y1), abs(x2), abs(y2)) > 2.0
 
-        xc = (center_x / fw) if (fw > 1.0 and center_x > 1.0) else center_x
-        yc = (center_y / fh) if (fh > 1.0 and center_y > 1.0) else center_y
+        xc = (center_x / fw) if (fw > 2.0 and is_px) else center_x
+        yc = (center_y / fh) if (fh > 2.0 and is_px) else center_y
 
-        pt = TrajectoryPoint(t=float(t), x=float(xc), y=float(yc), bbox=tuple(bbox))
+        pt = TrajectoryPoint(t=float(t), x=float(xc), y=float(yc), bbox=(x1, y1, x2, y2))
         self.points.append(pt)
 
         # Re-evaluate sector
@@ -258,7 +315,7 @@ class SectorTracker:
         self._cached_sector = sec
         self._cached_drift = drift
 
-        if self.elapsed_s >= self.cfg.window_s:
+        if self.elapsed_s >= self.cfg.window_s and len(self.points) >= self.cfg.min_points:
             self._finalized = True
 
         return self._cached_sector
@@ -267,7 +324,8 @@ class SectorTracker:
     def elapsed_s(self) -> float:
         if not self.points:
             return 0.0
-        return max(0.0, self.points[-1].t - self.points[0].t)
+        ts = [p.t for p in self.points]
+        return max(0.0, max(ts) - min(ts))
 
     @property
     def is_finalized(self) -> bool:

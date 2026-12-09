@@ -15,7 +15,9 @@ Connects the Phase 2 monitoring pipeline end to end on replayed ESP32-CAM doorwa
 """
 from dataclasses import dataclass, field
 import logging
+import math
 from pathlib import Path
+import re
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -24,7 +26,7 @@ import numpy as np
 from sentry.app.state_machine import Command, State, StateMachine, TransitionResult
 from sentry.app.target_queue import IntruderRecord, TargetQueue
 from sentry.perception.face import FaceVerifier
-from sentry.perception.sector import DepartureSector, SectorConfig, classify_sector
+from sentry.perception.sector import DepartureSector, SectorConfig, _extract_x_center, classify_sector
 
 logger = logging.getLogger("sentry.phase2")
 
@@ -163,11 +165,28 @@ class Phase2Pipeline:
             decision_clock: optional clock sampled after inference, just before enqueue
             entry_metadata: provenance fields; model identity fields are protected
         """
-        t0 = float(observations[0][0]) if observations else float(time.time() if timestamp is None else timestamp)
+        if timestamp is not None:
+            if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)) or not math.isfinite(float(timestamp)):
+                raise ValueError("finite numeric entry timestamp required")
+            t0 = float(timestamp)
+        elif observations:
+            obs_times = [
+                _extract_x_center(obs, frame_width=self.frame_width)[0]
+                for obs in observations
+            ]
+            finite_times = [t_val for t_val in obs_times if math.isfinite(t_val)]
+            if not finite_times:
+                raise ValueError("observations must contain at least one finite timestamp")
+            t0 = float(min(finite_times))
+        else:
+            t0 = float(time.time())
+
         def event_time():
-            value = (decision_clock() if decision_clock is not None else
-                     t0 if decision_timestamp is None else decision_timestamp)
-            value = float(value)
+            raw_val = (decision_clock() if decision_clock is not None else
+                       t0 if decision_timestamp is None else decision_timestamp)
+            if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+                raise ValueError("finite decision timestamp at or after entry start required")
+            value = float(raw_val)
             if not np.isfinite([t0, value]).all() or value < t0:
                 raise ValueError("finite decision timestamp at or after entry start required")
             if value < self.state_machine.t:
@@ -243,14 +262,15 @@ class Phase2Pipeline:
         if self.snapshot_dir and person_crop_bgr is not None and person_crop_bgr.size > 0:
             try:
                 import cv2
-                snap_file = self.snapshot_dir / f"{entry_id}_snapshot.jpg"
+                safe_id = re.sub(r"[^A-Za-z0-9_.-]", "_", str(entry_id)).strip("._") or "intruder"
+                snap_file = self.snapshot_dir / f"{safe_id}_snapshot.jpg"
                 if not cv2.imwrite(str(snap_file), person_crop_bgr):
                     raise OSError("snapshot write failed")
                 snapshot_path = str(snap_file)
             except Exception as e:
                 logger.warning("Failed saving intruder snapshot: %s", e)
 
-        # 6. Create IntruderRecord and push to FIFO queue
+        # 6. Create IntruderRecord and notify StateMachine + FIFO queue
         decided_at = event_time()
         record = IntruderRecord(
             id=entry_id,
@@ -268,18 +288,15 @@ class Phase2Pipeline:
                 "appearance_simulated": isinstance(self.appearance_extractor, MockAppearanceExtractor),
             },
         )
-        self.target_queue.push(record, t=decided_at)
-        # 7. Notify StateMachine
         sm_transition = self.state_machine.handle_event(
             "INTRUDER_QUEUED",
             data=record.to_dict(),
             t=decided_at,
         )
-
-        if getattr(sm_transition, "ignored", False):    # the machine refused it in this state: do not leave an orphan record
-            self.target_queue.discard(record)
-        # The state machine decides who is served next; the record queue follows it (also after exits and drops), on the decision clock
-        self.target_queue.sync_with(self.state_machine, t=decided_at)
+        if not sm_transition.ignored:
+            self.target_queue.push(record, t=decided_at)
+            # The state machine decides who is served next; the record queue follows it (also after exits and drops), on the decision clock
+            self.target_queue.sync_with(self.state_machine, t=decided_at)
 
         return Phase2EventResult(
             entry_id=entry_id,

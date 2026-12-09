@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-04",
+  "dataset": "D2 ESP32 walk-in recordings 2026-10-28",
+  "totals": {
+    "labeled_face_frames": 125,
+    "no_associated_person": 99,
+    "uniquely_associated_person_frames": 23,
+    "bbox_center_usable": 23,
+    "top_center_usable": 23,
+    "bottom_clip_recovered": 0,
+    "ambiguous_person": 3
+  },
+  "method": "Each labeled face frame; exactly one YOLO person box with >=80% face coverage; compare box geometry for the two anchors",
+  "face_annotations_sha256": "f08a6f8c1dcd9aeca093a5d93db73b5c1870d8084b8e73bed564e1f012aa0c3c",
+  "model_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+  "device": "cuda:0",
+  "person_confidence": 0.25,
+  "image_size": 640,
+  "exit_events_tested": 0
+}

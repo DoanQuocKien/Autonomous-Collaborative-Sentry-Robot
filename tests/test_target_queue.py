@@ -281,3 +281,21 @@ def test_discard_rolls_back_the_exact_record_and_keeps_an_earlier_same_id():
     assert q.peek() is first and q.discard(second) is False
     q.push(second, t=2.0)
     assert q.discard("X") is True and q.peek() is first      # a bare id removes the newest match
+
+
+def test_explicit_next_target_keeps_the_skipped_target_queued_in_both_queues():
+    """HNHL review on #163: TARGET_EXITED(A, next_target=C) must not drop B in the records and keep it in the machine."""
+    from sentry.app.state_machine import State, StateMachine
+    sm, tq = StateMachine(initial_state=State.STANDBY), TargetQueue()
+    for i, tid in enumerate("ABC"):
+        tq.push(IntruderRecord(id=tid), t=float(i))
+        sm.handle_event("INTRUDER_QUEUED", {"id": tid}, t=float(i))
+        tq.sync_with(sm, t=float(i))
+    sm.handle_event("TARGET_EXITED", {"next_target": "C"}, t=5.0)
+    tq.sync_with(sm, t=5.0)
+    assert sm.active_target == "C" and tq.active.id == "C" and list(sm.queue) == ["B"]
+    assert [r.id for r in tq.all_dropped()] == [] and len(tq) == 1
+    sm.handle_event("TARGET_FOUND", {"id": "C"}, t=7.0)
+    sm.handle_event("TARGET_EXITED", t=9.0)
+    tq.sync_with(sm, t=9.0)
+    assert sm.active_target == "B" and tq.active.id == "B"

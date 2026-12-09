@@ -1,0 +1,340 @@
+{
+  "evaluation_tier": "T0_SIM_ROBOT_LOG_REPLAY",
+  "carry_over_item": "C7",
+  "controller_bug_fixed": "PursuitController.compute previously used w_trans_max = v - dead - 0.01 for all v, which exceeded the saturated mixing limit ((1 - dead)/(1 + dead))*v whenever v > 0.70 and triggered a safe-stop (0, 0); fixed with piecewise mixing bound plus optional v_max_reverse.",
+  "log_inputs": {
+    "pursuit_1116_1": {
+      "log_path": "reports/DoanQuocKien/week-07/classroom_1116/pursuit/pursuit_1116_1/log.csv",
+      "log_sha256": "8a66c31bb93fa56119d6c9a12b699b3942982504e8cd0109e72ff3d7c23e54ba",
+      "summary_sha256": "32f5adf5d11651200a06f0e3fd07ffdc45ba4fb2da43e46ff422e33bb849cbeb",
+      "recorded_run_span_s": 60.08,
+      "recorded_tracked_fraction": 0.997,
+      "recorded_in_band_of_tracked": 0.323,
+      "recorded_in_band_of_run": 0.322,
+      "recorded_centred_of_tracked": 0.914,
+      "recorded_tower_avoid_frames": 0,
+      "recorded_obstacle_blocked_frames": 90,
+      "reconstructed_target_speed_median_mps": 0.5233,
+      "reconstructed_target_speed_p90_mps": 1.6359
+    },
+    "pursuit_1120_take3_b_1": {
+      "log_path": "reports/DoanQuocKien/week-07/finddoor_1120/pursuit_take3_b_1/log.csv",
+      "log_sha256": "41e80636dabf805bd007ab66dfa1581a174ba5849f3c2f2c39581b3e33b186a3",
+      "summary_sha256": "9df3a72874fec6cc579d5e7fbce6d4cc69dcfffdf4421e9afdba2e49ae86c542",
+      "recorded_run_span_s": 31.32,
+      "recorded_tracked_fraction": 0.343,
+      "recorded_in_band_of_tracked": 0.273,
+      "recorded_in_band_of_run": 0.094,
+      "recorded_centred_of_tracked": 0.691,
+      "recorded_tower_avoid_frames": 251,
+      "recorded_obstacle_blocked_frames": 140,
+      "reconstructed_target_speed_median_mps": 0.1664,
+      "reconstructed_target_speed_p90_mps": 1.2116
+    },
+    "pursuit_1120_take3_b_2": {
+      "log_path": "reports/DoanQuocKien/week-07/finddoor_1120/pursuit_take3_b_2/log.csv",
+      "log_sha256": "5160aefb9b2125adfc01ef5ba7b3f79b8dfc9c1eec66a72c094d98e5254621dc",
+      "summary_sha256": "814b255889a479b75ab17d78ccde2b29c975e58ed1192340468085d59a4bba4f",
+      "recorded_run_span_s": 105.08,
+      "recorded_tracked_fraction": 0.596,
+      "recorded_in_band_of_tracked": 0.318,
+      "recorded_in_band_of_run": 0.181,
+      "recorded_centred_of_tracked": 0.799,
+      "recorded_tower_avoid_frames": 483,
+      "recorded_obstacle_blocked_frames": 244,
+      "reconstructed_target_speed_median_mps": 0.5198,
+      "reconstructed_target_speed_p90_mps": 1.5205
+    }
+  },
+  "candidates": [
+    {
+      "name": "baseline_config_toml",
+      "params": {
+        "kp_distance": 0.8,
+        "kd_distance": 0.1,
+        "kp_yaw": 1.5,
+        "kd_yaw": 0.2,
+        "v_max": 0.55,
+        "v_min_forward": 0.45,
+        "v_min_reverse": -0.45,
+        "v_max_reverse": null,
+        "max_speed_cap": 0.3
+      },
+      "wheel_model_max_forward_mps": 0.208,
+      "wheel_model_max_reverse_mps": -0.159,
+      "mean_in_band_of_tracked": 0.3058,
+      "logs": {
+        "pursuit_1116_1": {
+          "run_time_s": 60.078,
+          "tracked_time_s": 59.829,
+          "in_band_of_tracked": 0.3337,
+          "in_band_of_run": 0.3323,
+          "centred_of_tracked": 0.9009,
+          "centred_of_run": 0.8972,
+          "nearer_than_band_of_ranged": 0.0661,
+          "farther_than_band_of_ranged": 0.6002,
+          "mae_distance_error_m": 0.4982,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        },
+        "pursuit_1120_take3_b_1": {
+          "run_time_s": 31.318,
+          "tracked_time_s": 10.754,
+          "in_band_of_tracked": 0.2782,
+          "in_band_of_run": 0.0955,
+          "centred_of_tracked": 0.5523,
+          "centred_of_run": 0.1896,
+          "nearer_than_band_of_ranged": 0.7218,
+          "farther_than_band_of_ranged": 0.0,
+          "mae_distance_error_m": 0.3606,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        },
+        "pursuit_1120_take3_b_2": {
+          "run_time_s": 105.076,
+          "tracked_time_s": 59.632,
+          "in_band_of_tracked": 0.3056,
+          "in_band_of_run": 0.1735,
+          "centred_of_tracked": 0.8227,
+          "centred_of_run": 0.4669,
+          "nearer_than_band_of_ranged": 0.2048,
+          "farther_than_band_of_ranged": 0.4896,
+          "mae_distance_error_m": 0.5873,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        }
+      },
+      "walk_hold_walk_protocol": {
+        "steady_in_band_fraction": 0.0879,
+        "hold_trigger_delay_s": 2.3,
+        "hold_exit_delay_s": 0.4,
+        "hold_zero_translation": true,
+        "max_recenter_time_s": 0.0,
+        "illegal_commands": 0,
+        "hold_gates_met": true
+      }
+    },
+    {
+      "name": "moderate_kp1.6_vmax0.70_rev0.65",
+      "params": {
+        "kp_distance": 1.6,
+        "kd_distance": 0.15,
+        "kp_yaw": 1.5,
+        "kd_yaw": 0.2,
+        "v_max": 0.7,
+        "v_min_forward": 0.45,
+        "v_min_reverse": -0.45,
+        "v_max_reverse": -0.65,
+        "max_speed_cap": 0.3
+      },
+      "wheel_model_max_forward_mps": 0.282,
+      "wheel_model_max_reverse_mps": -0.257,
+      "mean_in_band_of_tracked": 0.3606,
+      "logs": {
+        "pursuit_1116_1": {
+          "run_time_s": 60.078,
+          "tracked_time_s": 59.829,
+          "in_band_of_tracked": 0.384,
+          "in_band_of_run": 0.3824,
+          "centred_of_tracked": 0.928,
+          "centred_of_run": 0.9241,
+          "nearer_than_band_of_ranged": 0.0584,
+          "farther_than_band_of_ranged": 0.5576,
+          "mae_distance_error_m": 0.4478,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        },
+        "pursuit_1120_take3_b_1": {
+          "run_time_s": 31.318,
+          "tracked_time_s": 10.754,
+          "in_band_of_tracked": 0.3362,
+          "in_band_of_run": 0.1154,
+          "centred_of_tracked": 0.722,
+          "centred_of_run": 0.2479,
+          "nearer_than_band_of_ranged": 0.6611,
+          "farther_than_band_of_ranged": 0.0028,
+          "mae_distance_error_m": 0.3019,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        },
+        "pursuit_1120_take3_b_2": {
+          "run_time_s": 105.076,
+          "tracked_time_s": 59.632,
+          "in_band_of_tracked": 0.3615,
+          "in_band_of_run": 0.2051,
+          "centred_of_tracked": 0.8485,
+          "centred_of_run": 0.4816,
+          "nearer_than_band_of_ranged": 0.1964,
+          "farther_than_band_of_ranged": 0.4422,
+          "mae_distance_error_m": 0.5262,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        }
+      },
+      "walk_hold_walk_protocol": {
+        "steady_in_band_fraction": 0.3278,
+        "hold_trigger_delay_s": 2.3,
+        "hold_exit_delay_s": 0.4,
+        "hold_zero_translation": true,
+        "max_recenter_time_s": 0.0,
+        "illegal_commands": 0,
+        "hold_gates_met": true
+      }
+    },
+    {
+      "name": "retuned_kp2.4_vmax0.85_rev0.80",
+      "params": {
+        "kp_distance": 2.4,
+        "kd_distance": 0.2,
+        "kp_yaw": 1.6,
+        "kd_yaw": 0.2,
+        "v_max": 0.85,
+        "v_min_forward": 0.45,
+        "v_min_reverse": -0.45,
+        "v_max_reverse": -0.8,
+        "max_speed_cap": 0.3
+      },
+      "wheel_model_max_forward_mps": 0.356,
+      "wheel_model_max_reverse_mps": -0.331,
+      "mean_in_band_of_tracked": 0.4113,
+      "logs": {
+        "pursuit_1116_1": {
+          "run_time_s": 60.078,
+          "tracked_time_s": 59.829,
+          "in_band_of_tracked": 0.426,
+          "in_band_of_run": 0.4242,
+          "centred_of_tracked": 0.9626,
+          "centred_of_run": 0.9586,
+          "nearer_than_band_of_ranged": 0.0548,
+          "farther_than_band_of_ranged": 0.5192,
+          "mae_distance_error_m": 0.422,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        },
+        "pursuit_1120_take3_b_1": {
+          "run_time_s": 31.318,
+          "tracked_time_s": 10.754,
+          "in_band_of_tracked": 0.4215,
+          "in_band_of_run": 0.1447,
+          "centred_of_tracked": 0.7618,
+          "centred_of_run": 0.2616,
+          "nearer_than_band_of_ranged": 0.5757,
+          "farther_than_band_of_ranged": 0.0028,
+          "mae_distance_error_m": 0.2537,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        },
+        "pursuit_1120_take3_b_2": {
+          "run_time_s": 105.076,
+          "tracked_time_s": 59.632,
+          "in_band_of_tracked": 0.3864,
+          "in_band_of_run": 0.2193,
+          "centred_of_tracked": 0.8125,
+          "centred_of_run": 0.4611,
+          "nearer_than_band_of_ranged": 0.1869,
+          "farther_than_band_of_ranged": 0.4267,
+          "mae_distance_error_m": 0.4965,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        }
+      },
+      "walk_hold_walk_protocol": {
+        "steady_in_band_fraction": 0.3634,
+        "hold_trigger_delay_s": 2.3,
+        "hold_exit_delay_s": 0.4,
+        "hold_zero_translation": true,
+        "max_recenter_time_s": 0.0,
+        "illegal_commands": 0,
+        "hold_gates_met": true
+      }
+    },
+    {
+      "name": "aggressive_kp3.0_vmax0.92_rev0.85",
+      "params": {
+        "kp_distance": 3.0,
+        "kd_distance": 0.25,
+        "kp_yaw": 1.6,
+        "kd_yaw": 0.2,
+        "v_max": 0.92,
+        "v_min_forward": 0.45,
+        "v_min_reverse": -0.45,
+        "v_max_reverse": -0.85,
+        "max_speed_cap": 0.3
+      },
+      "wheel_model_max_forward_mps": 0.39,
+      "wheel_model_max_reverse_mps": -0.356,
+      "mean_in_band_of_tracked": 0.4416,
+      "logs": {
+        "pursuit_1116_1": {
+          "run_time_s": 60.078,
+          "tracked_time_s": 59.829,
+          "in_band_of_tracked": 0.4388,
+          "in_band_of_run": 0.437,
+          "centred_of_tracked": 0.9429,
+          "centred_of_run": 0.939,
+          "nearer_than_band_of_ranged": 0.0502,
+          "farther_than_band_of_ranged": 0.511,
+          "mae_distance_error_m": 0.4194,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        },
+        "pursuit_1120_take3_b_1": {
+          "run_time_s": 31.318,
+          "tracked_time_s": 10.754,
+          "in_band_of_tracked": 0.4755,
+          "in_band_of_run": 0.1633,
+          "centred_of_tracked": 0.7802,
+          "centred_of_run": 0.2679,
+          "nearer_than_band_of_ranged": 0.5218,
+          "farther_than_band_of_ranged": 0.0028,
+          "mae_distance_error_m": 0.2432,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        },
+        "pursuit_1120_take3_b_2": {
+          "run_time_s": 105.076,
+          "tracked_time_s": 59.632,
+          "in_band_of_tracked": 0.4106,
+          "in_band_of_run": 0.233,
+          "centred_of_tracked": 0.8193,
+          "centred_of_run": 0.465,
+          "nearer_than_band_of_ranged": 0.1696,
+          "farther_than_band_of_ranged": 0.4198,
+          "mae_distance_error_m": 0.4851,
+          "hold_events_count": 0,
+          "illegal_commands": 0
+        }
+      },
+      "walk_hold_walk_protocol": {
+        "steady_in_band_fraction": 0.3967,
+        "hold_trigger_delay_s": 2.3,
+        "hold_exit_delay_s": 0.4,
+        "hold_zero_translation": true,
+        "max_recenter_time_s": 0.0,
+        "illegal_commands": 0,
+        "hold_gates_met": true
+      }
+    }
+  ],
+  "recommended_candidate_for_hil_trial": {
+    "name": "aggressive_kp3.0_vmax0.92_rev0.85",
+    "params": {
+      "kp_distance": 3.0,
+      "kd_distance": 0.25,
+      "kp_yaw": 1.6,
+      "kd_yaw": 0.2,
+      "v_max": 0.92,
+      "v_min_forward": 0.45,
+      "v_min_reverse": -0.45,
+      "v_max_reverse": -0.85,
+      "max_speed_cap": 0.3
+    },
+    "rationale": "Keeps robot_udp.py --max-speed 0.30 unchanged while raising normalized v_max (0.208 -> ~0.355 m/s) and proportional reverse v_max_reverse (-0.159 -> ~-0.331 m/s) so the robot tracks both retreating and approaching walkers without changing config.toml defaults prior to DQK's robot verification."
+  },
+  "structural_limits_diagnosed": [
+    "At baseline v_max=0.55 and fixed v_min_reverse=-0.45 under the 0.30 cap, physical speed is capped at +0.208 / -0.159 m/s, slower than normal classroom walking (p90 0.45-0.85 m/s in 16/11 & 20/11 logs).",
+    "In 20/11 take3_b_1 and take3_b_2, tracked coverage is 34.3% and 59.6% due to target-lost intervals, 9 TOWER_STEER overrides (483 frames), and 244 obstacle_blocked frames, capping full-run in-band share below 60% regardless of PD gains.",
+    "Monocular foot-row ranging noise beyond ~1.5 m (~0.1-0.4 m per few pixels at 0.100 m camera height) injects step jumps into dist_m that cannot be eliminated by controller gains alone."
+  ],
+  "t2_acceptance_claimed": false
+}

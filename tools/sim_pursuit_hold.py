@@ -32,6 +32,12 @@ def run_simulation(
     dt: float = 0.02, # 50 Hz loop (matching config.toml [sim] loop_hz)
 ) -> Dict:
     """Execute closed-loop pursuit and hold simulation against SimRobot."""
+    if isinstance(total_time_s, bool) or not math.isfinite(float(total_time_s)) or float(total_time_s) <= 0.0:
+        raise ValueError(f"total_time_s must be positive and finite, got {total_time_s!r}")
+    if isinstance(dt, bool) or not math.isfinite(float(dt)) or float(dt) <= 0.0:
+        raise ValueError(f"dt must be positive and finite, got {dt!r}")
+    total_time_s = float(total_time_s)
+    dt = float(dt)
     sim = SimRobot(v_max=0.5, w_max=2.0, watchdog_s=0.3)
     explore_settings = ExploreSettings()
     ctrl = InterceptionController(
@@ -205,9 +211,10 @@ def main():
 
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        args.out.write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         print(f"[SimPursuitHold] Summary saved to {args.out}")
+    return 0 if summary["status"] == "PASS" else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
