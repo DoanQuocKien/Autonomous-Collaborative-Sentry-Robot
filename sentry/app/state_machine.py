@@ -622,6 +622,8 @@ class StateMachine:
 
         if has_next:
             if explicit_next is not None:
+                if explicit_next in self.queue:
+                    self.queue.remove(explicit_next)    # chosen out of order: the ones it jumped stay queued, once
                 self.active_target = explicit_next
             elif self.queue:
                 self.active_target = self.queue.popleft()
