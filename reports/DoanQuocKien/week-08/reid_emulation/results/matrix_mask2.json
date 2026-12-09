@@ -1,0 +1,56 @@
+{
+ "ain_dg": {
+  "market_clean": {
+   "rank1_100": 0.282,
+   "rank1_5ids": 0.747
+  },
+  "msmt_clean": {
+   "rank1_100": 0.17,
+   "rank1_5ids": 0.628
+  }
+ },
+ "x025_market": {
+  "market_clean": {
+   "rank1_100": 0.356,
+   "rank1_5ids": 0.797
+  },
+  "msmt_clean": {
+   "rank1_100": 0.037,
+   "rank1_5ids": 0.352
+  }
+ },
+ "x025_emul_ft": {
+  "market_clean": {
+   "rank1_100": 0.262,
+   "rank1_5ids": 0.731
+  },
+  "msmt_clean": {
+   "rank1_100": 0.037,
+   "rank1_5ids": 0.344
+  }
+ },
+ "x025_emul_ft2": {
+  "market_clean": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl",
+  "msmt_clean": "ERR [Errno 2] No such file or directory: 'C:\\\\Users\\\\admin\\\\AppData\\\\Local\\\\Temp\\\\cl"
+ },
+ "x10_msmt17": {
+  "market_clean": {
+   "rank1_100": 0.222,
+   "rank1_5ids": 0.679
+  },
+  "msmt_clean": {
+   "rank1_100": 0.134,
+   "rank1_5ids": 0.554
+  }
+ },
+ "x10_ms_d_c": {
+  "market_clean": {
+   "rank1_100": 0.301,
+   "rank1_5ids": 0.754
+  },
+  "msmt_clean": {
+   "rank1_100": 0.153,
+   "rank1_5ids": 0.616
+  }
+ }
+}

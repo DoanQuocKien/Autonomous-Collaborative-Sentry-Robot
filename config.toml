@@ -223,6 +223,7 @@ fuse_score = true
 max_frame_gap_s = 1.0
 lock_similarity = 0.70          # provisional: calibrate on D2/D3 before deployment
 lock_margin = 0.05
+hold_similarity = 0.50         # 2026-11-28: locked track kept down to this (target 0.62-0.84, other person <= 0.69 on D6, 2 people only); remove the line to disable
 confirm_frames = 2
 lost_timeout_s = 2.0
 

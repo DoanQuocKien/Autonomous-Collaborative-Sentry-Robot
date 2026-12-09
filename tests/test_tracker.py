@@ -101,3 +101,21 @@ def test_invalid_tracking_settings_rejected(patch):
     cfg['tracking'].update(patch)
     with pytest.raises(ValueError):
         PersonTracker(None, SimpleNamespace(model_id='m'), cfg['tracking'], cfg['reid'], object())
+
+
+def test_hold_similarity_keeps_locked_track_through_a_dip_but_not_for_a_rival_or_a_miss():
+    s = dict(load()['tracking'], hold_similarity=0.5, lock_similarity=0.7, lock_margin=0.05)
+    mid = np.array([0.6, 0.8] + [0.] * 510, np.float32)          # cosine 0.6 to e0: between hold and lock
+    low = np.array([0.3, 0.954] + [0.] * 510, np.float32)        # cosine 0.3: below hold
+    e0 = np.zeros(512, np.float32); e0[0] = 1
+    lock = TargetLock('m', s)
+    lock.set_target(e0, 'm')
+    lock.update([person(1, e0)], 0)
+    assert lock.update([person(1, e0)], .1)[1] == 'LOCKED'
+    t, state = lock.update([person(1, mid)], .2)
+    assert (t.track_id, state) == (1, 'RELOOK')                   # dip kept (per-frame rule would drop it)
+    assert lock.update([person(1, low)], .4)[0] is None           # below hold: give up
+    lock2 = TargetLock('m', s); lock2.set_target(e0, 'm')
+    lock2.update([person(1, e0)], 0); lock2.update([person(1, e0)], .1)
+    assert lock2.update([person(1, mid), person(2, e0)], .2)[0] is None                 # rival: hold released, switch needs confirmation
+    assert lock2.update([person(1, mid), person(2, e0)], .3)[0].track_id == 2

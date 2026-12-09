@@ -67,3 +67,12 @@ def test_check_drive_rejects_a_big_trim():
     for bad in (0.3, -0.25, float("nan")):
         with pytest.raises(ValueError):
             check_drive(0.3, 0.12, 1.0, bad)
+
+
+def test_reverse_arc_keeps_the_slow_wheel_turning_but_forward_and_pivot_do_not():
+    from common.mixing import deadzone_pair, mix
+    l, r = (x * 0.3 for x in mix(-1.0, 0.8))               # the strike: right wheel -0.033 at the cap
+    assert deadzone_pair(l, r, 0.12) == (-0.3, -0.12)
+    assert deadzone_pair(0.3, 0.03, 0.12) == (0.3, 0.0)    # forward arc unchanged
+    assert deadzone_pair(-0.3, 0.2, 0.12) == (-0.3, 0.2)   # pivot unchanged
+    assert deadzone_pair(-0.05, -0.1, 0.12) == (0.0, 0.0)  # both slow: still stopped

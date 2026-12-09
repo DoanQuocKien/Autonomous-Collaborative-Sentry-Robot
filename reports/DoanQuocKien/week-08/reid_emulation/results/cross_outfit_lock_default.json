@@ -1,0 +1,50 @@
+{
+ "DQK|DQK s2 query|per_frame": {
+  "frames": 600,
+  "locked_frac": 0.0,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0
+ },
+ "DQK|DQK s2 query|hold": {
+  "frames": 600,
+  "locked_frac": 0.0,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0
+ },
+ "DQK|DQK+KR s2 crossing|per_frame": {
+  "frames": 300,
+  "locked_frac": 0.01,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0
+ },
+ "DQK|DQK+KR s2 crossing|hold": {
+  "frames": 300,
+  "locked_frac": 0.867,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0
+ },
+ "KR|DQK+KR s2 crossing|per_frame": {
+  "frames": 300,
+  "locked_frac": 0.0,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0
+ },
+ "KR|DQK+KR s2 crossing|hold": {
+  "frames": 300,
+  "locked_frac": 0.0,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0
+ },
+ "KR|KR s2 query|per_frame": {
+  "frames": 597,
+  "locked_frac": 0.0,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0
+ },
+ "KR|KR s2 query|hold": {
+  "frames": 597,
+  "locked_frac": 0.0,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "x025_cloth_indep": {
+  "xview_market": {
+   "rank1_100": 0.544,
+   "rank1_5ids": 0.901
+  },
+  "xview_market_sev": {
+   "rank1_100": 0.354,
+   "rank1_5ids": 0.819
+  },
+  "xview_msmt": {
+   "rank1_100": 0.086,
+   "rank1_5ids": 0.544
+  },
+  "xview_msmt_sev": {
+   "rank1_100": 0.057,
+   "rank1_5ids": 0.479
+  },
+  "market_emul_k1": {
+   "rank1_100": 0.417,
+   "rank1_5ids": 0.843
+  },
+  "market_severe_k1": {
+   "rank1_100": 0.32,
+   "rank1_5ids": 0.79
+  },
+  "msmt_emul_k1": {
+   "rank1_100": 0.053,
+   "rank1_5ids": 0.458
+  },
+  "msmt_severe_k1": {
+   "rank1_100": 0.032,
+   "rank1_5ids": 0.423
+  },
+  "market_emul_k2": {
+   "rank1_100": 0.32,
+   "rank1_5ids": 0.797
+  },
+  "market_severe_k2": {
+   "rank1_100": 0.211,
+   "rank1_5ids": 0.741
+  },
+  "msmt_emul_k2": {
+   "rank1_100": 0.032,
+   "rank1_5ids": 0.407
+  },
+  "msmt_severe_k2": {
+   "rank1_100": 0.021,
+   "rank1_5ids": 0.371
+  },
+  "market_clean": {
+   "rank1_100": 0.818,
+   "rank1_5ids": 0.973
+  },
+  "market_emul": {
+   "rank1_100": 0.546,
+   "rank1_5ids": 0.897
+  },
+  "market_severe": {
+   "rank1_100": 0.345,
+   "rank1_5ids": 0.819
+  },
+  "msmt_clean": {
+   "rank1_100": 0.163,
+   "rank1_5ids": 0.658
+  },
+  "msmt_emul": {
+   "rank1_100": 0.067,
+   "rank1_5ids": 0.51
+  },
+  "msmt_severe": {
+   "rank1_100": 0.046,
+   "rank1_5ids": 0.451
+  }
+ }
+}

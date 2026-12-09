@@ -49,3 +49,14 @@ def deadzone(x, min_pwm):
     min_pwm is a property of the real wheel, so apply it to the FINAL value (after any speed cap).
     """
     return 0.0 if abs(x) < min_pwm else x
+
+
+def deadzone_pair(left, right, min_pwm):
+    """deadzone() per wheel, except a REVERSE arc (both wheels negative, one at or above min_pwm): the slow wheel is lifted to -min_pwm instead of zeroed.
+
+    Zeroing it turned the strike evasion (v=-1, w=0.8: right wheel 0.03 at the 0.3 cap) into a pivot about that wheel (floor test 2026-11-28, HW/69 min_duty).
+    Forward arcs and pivots keep the plain dead zone.
+    """
+    if left < 0 and right < 0 and max(abs(left), abs(right)) >= min_pwm:
+        return min(left, -min_pwm), min(right, -min_pwm)
+    return deadzone(left, min_pwm), deadzone(right, min_pwm)
