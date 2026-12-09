@@ -269,3 +269,15 @@ def test_invalid_enqueue_clock_does_not_mutate_queue_or_record():
     with pytest.raises(ValueError, match="finite"):
         queue.push(record, t=float("nan"))
     assert not queue.all_history() and record.timestamp is None
+
+
+def test_discard_rolls_back_the_exact_record_and_keeps_an_earlier_same_id():
+    """HNHL review of #164: refusing a re-submission must not remove the earlier record with the same id."""
+    q = TargetQueue()
+    first = q.push(IntruderRecord(id="X", appearance_vector=None, sector="unknown", timestamp=1.0, enqueued_at=1.0), t=1.0)
+    second = q.push(IntruderRecord(id="X", appearance_vector=None, sector="unknown", timestamp=2.0, enqueued_at=2.0), t=2.0)
+    assert q.discard(second) is True
+    assert [r.timestamp for r in q.all_history()] == [1.0]
+    assert q.peek() is first and q.discard(second) is False
+    q.push(second, t=2.0)
+    assert q.discard("X") is True and q.peek() is first      # a bare id removes the newest match

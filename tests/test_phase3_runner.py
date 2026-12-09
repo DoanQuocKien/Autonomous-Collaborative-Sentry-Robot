@@ -564,3 +564,13 @@ def test_intruder_dict_without_an_id_is_rejected(runner):
     """Audit 2026-12-09 Q2: the runner and the machine would have invented two different ids."""
     with pytest.raises(ValueError, match="id"):
         runner.enqueue_intruder({"sector": "A"}, t=1.0)
+
+
+def test_refused_reentry_leaves_the_earlier_record(runner):
+    """A WAIT_CAMERA machine refuses INTRUDER_QUEUED: only the new submission is rolled back (HNHL review of #164)."""
+    runner.queue.push(IntruderRecord(id="X", appearance_vector=None, sector="unknown", timestamp=1.0, enqueued_at=1.0), t=1.0)
+    runner.sm.state = State.WAIT_CAMERA
+    res = runner.enqueue_intruder("X", t=2.0)
+    assert res.ignored
+    assert [r.timestamp for r in runner.queue.all_history()] == [1.0]
+    assert runner.queue.peek().timestamp == 1.0

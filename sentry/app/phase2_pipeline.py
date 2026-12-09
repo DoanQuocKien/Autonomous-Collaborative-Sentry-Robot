@@ -277,7 +277,7 @@ class Phase2Pipeline:
         )
 
         if getattr(sm_transition, "ignored", False):    # the machine refused it in this state: do not leave an orphan record
-            self.target_queue.discard(record.id)
+            self.target_queue.discard(record)
         # The state machine decides who is served next; the record queue follows it (also after exits and drops), on the decision clock
         self.target_queue.sync_with(self.state_machine, t=decided_at)
 

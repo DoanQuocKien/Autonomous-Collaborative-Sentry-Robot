@@ -35,3 +35,10 @@ def test_raw_frames_only_under_ignored_data(tmp_path):
     assert frames_allowed(inside, False) is False and frames_allowed(outside, False) is False
     with pytest.raises(ValueError):
         frames_allowed(outside, True)                       # explicit --save-frames outside data/ is refused
+
+
+def test_tracked_d5_folder_is_not_private_but_rdet_and_pursuit_are():
+    """HNHL review of #152: .gitignore re-includes data/D5/, so raw frames must not default there."""
+    from sentry.config import frames_allowed
+    assert frames_allowed("data/D5", None) is False and frames_allowed("data/D5/run1", None) is False
+    assert frames_allowed("data/rdet", None) is True and frames_allowed("data/pursuit", None) is True
