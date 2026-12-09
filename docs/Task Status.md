@@ -27,7 +27,7 @@ Status words: **DONE** (evidence meets the criterion), **PARTIAL** (measured or 
 ## Acceptance rows (Implementation Plan section 4.3)
 | Feature | Status | Evidence |
 | :-- | :-- | :-- |
-| Video uplink (p95 < 50 ms) | NOT MET | 128 ms measured 11-11 (plan C5, old robot); new robot: clocks not synced, timing spread alone has p95 18-91 ms, above 50 ms in 3 of 5 recordings (HINT, `week-09/codebase_audit.md`) |
+| Video uplink (p95 < 50 ms) | NOT MET (re-measured 2026-12-10 on the new robot, phone hotspot, clocks synced RTT 3 ms: two 120 s runs p50 21 / 23 ms, p95 90.5 / 95.6 ms, 19.7 / 19.3 fps, 31 / 88 sequence gaps; `week-10/c5_uplink_1210_run*.log`); old row:  128 ms measured 11-11 (plan C5, old robot); new robot: clocks not synced, timing spread alone has p95 18-91 ms, above 50 ms in 3 of 5 recordings (HINT, `week-09/codebase_audit.md`) |
 | Control link (stop <= 350 ms) | PARTIAL | see C2: watchdog 307-316 ms in the robot log (stop command issued, not mechanical braking); video bound 0.51-0.85 s |
 | Fisheye calibration (RMS < 1.0 px) | DONE (old robot) | `calib/camera.json` rms_px 0.829, 52 views, 2026-10-11; new robot recalibration UNVERIFIED |
 | Camera tilt self-calibration | DONE | 2026-10-14 numbers in the row |
