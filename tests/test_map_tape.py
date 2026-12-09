@@ -84,3 +84,20 @@ def test_end_to_end_cli_saved_npz_pass_and_fail_and_synthetic_flag(tmp_path):
     syn = run_synthetic_demo()
     assert syn["criteria_met_on_input"] is True
     assert syn["t1_passed"] is False
+
+
+def test_forward_only_tape_row_is_excluded_but_an_explicit_zero_lateral_counts(tmp_path):
+    """HNHL review on #154: an empty lateral_offset_m must not become a fabricated 0.0 that scores map accuracy."""
+    csv_path = tmp_path / "tape.csv"
+    csv_path.write_text(
+        "obstacle_id,label,tape_distance_m,lateral_offset_m\n"
+        "fwd_only,box,1.0,\n"
+        "centred,chair,2.0,0\n",
+        encoding="utf-8",
+    )
+    obs, excluded = load_tape_obstacles(csv_path, default_pose=Pose2D(0.0, 0.0, 0.0))
+    assert [o["obstacle_id"] for o in obs] == ["centred"]
+    assert excluded == ["fwd_only"]
+    csv_path.write_text("obstacle_id,label,tape_distance_m,lateral_offset_m\nonly,box,1.0,\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no eligible"):
+        load_tape_obstacles(csv_path, default_pose=Pose2D(0.0, 0.0, 0.0))

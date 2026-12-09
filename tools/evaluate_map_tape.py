@@ -92,8 +92,14 @@ def load_tape_obstacles(
                     raise ValueError(
                         f"line {line_no}: supply either (world_x_m, world_y_m) or tape_distance_m"
                     )
+                if lat_txt is None:
+                    # forward-only tape row: the side was not measured, so it cannot score map accuracy (an explicit 0 can)
+                    if oid in eligible_by_id:
+                        raise ValueError(f"line {line_no}: inconsistent lateral measurement for {oid!r}")
+                    excluded_ids.add(oid)
+                    continue
                 fwd = float(fwd_txt)
-                lat = float(lat_txt) if lat_txt is not None else 0.0
+                lat = float(lat_txt)
                 if not math.isfinite(fwd) or fwd <= 0.0 or not math.isfinite(lat):
                     raise ValueError(f"line {line_no}: positive finite forward tape distance and finite lateral offset required")
 
