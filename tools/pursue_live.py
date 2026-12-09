@@ -132,6 +132,11 @@ def _unpack_pose_person(p):
     return p[0], p[1], p[2]
 
 
+def _clock_for(rec, clock_est):
+    """The startup clock sync is only valid for capture epoch 0: after a Jetson reboot (epoch > 0) the offset is wrong, so no capture-to-command figure is published."""
+    return clock_est if rec.get("epoch", 0) == 0 else None
+
+
 def _stamp_wire_send(rec, t_sent_wall, t_sent_perf, clock_est=None):
     """Populate wire-transmission timestamps and derived frame/detector-to-command latencies (ms) on a strike record."""
     rec["t_cmd_sent_wall"] = round(float(t_sent_wall), 6)
@@ -237,7 +242,7 @@ class Pursuit(object):
         if self.rows:
             self.rows[-1].update(v=round(v, 3), w=round(w, 3), suppressed=1)
 
-    def update(self, t, tracks, people=None, obstacles=None, *, t_cap=None, epoch=0, seq=None, frame_meta=None, ev_clock=None, on_strike_accepted=None):
+    def update(self, t, tracks, people=None, obstacles=None, *, t_cap=None, epoch=0, seq=None, frame_meta=None, ev_clock=None, on_strike_accepted=None, fresh=None):
         """tracks: [(track_id, (x1, y1, x2, y2))] of this frame in raw pixels; people: [(box, keypoints_xy, keypoints_conf)] from the pose model;
         obstacles: obstacle_input(...) of this frame, or None (no obstacle detector). -> (v, w)."""
         self._advance(t)
@@ -283,7 +288,7 @@ class Pursuit(object):
                 reacq = True
 
         strike_triggered = False
-        if self.lunge_detector is not None:
+        if self.lunge_detector is not None and (fresh is None or fresh()):
             kxy = kconf = None
             if self.target_id is not None and self.target_id in valid:
                 target_bbox = valid[self.target_id][0]
@@ -386,6 +391,8 @@ class Pursuit(object):
                     self.strike_events.append(rec)
                     if accepted and on_strike_accepted is not None:
                         on_strike_accepted(rec, sm_res)
+        elif self.lunge_detector is not None:
+            self.lunge_detector.reset()       # a stale frame is an old view: no automatic strike from it, and no cue history carried over
 
         ev_cmd = None
         if self.evasion is not None:
@@ -713,6 +720,7 @@ def main():
             t, tracks, pose_fn(frame) if pose_fn is not None else None, obstacles,
             t_cap=t_cap, epoch=epoch, seq=seq, frame_meta=fmeta, ev_clock=ev_clock,
             on_strike_accepted=on_strike_accepted,
+            fresh=lambda: time.perf_counter() - t0_perf <= MAX_PROCESS_S,
         )
         ev_running = evasion is not None and evasion.active(ev_clock if ev_clock is not None else time.perf_counter())
         if time.perf_counter() - t0_perf > MAX_PROCESS_S and not ev_running:  # a slow frame is an old view of the world: never drive on it
@@ -914,7 +922,7 @@ def main():
                                     with strike_lock:
                                         if pending_wire["rec"] is pend:
                                             pending_wire["rec"] = None
-                                        _stamp_wire_send(pend, t_sent_wall, t_sent_perf, clock_est)
+                                        _stamp_wire_send(pend, t_sent_wall, t_sent_perf, _clock_for(pend, clock_est))
                             else:
                                 s.send(*ov)
                         else:

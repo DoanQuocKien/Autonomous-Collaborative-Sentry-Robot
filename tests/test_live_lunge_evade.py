@@ -588,3 +588,31 @@ def test_unresolved_bottom_nan_is_rejected_before_live_start(monkeypatch, tmp_pa
     )
     with pytest.raises(SystemExit):
         pl.main()
+
+
+def test_stale_frame_cannot_start_a_strike_and_clears_the_cue_history():
+    """HNHL review on #162: a frame older than MAX_PROCESS_S must not wake the sender, and its box must not be the baseline of the next frame."""
+    geom = FakeGeom()
+    sm = StateMachine(initial_state=State.PURSUE, t0=0.0)
+    sm.active_target = "pursuit_target"
+    ev = EvasionOverride.from_toml()
+    p = pl.Pursuit(InterceptionController(), WheelModel(), geom.ground_point, geom.undistort_points, geom.size,
+                   integrate=False, lunge_detector=LungeDetector(), state_machine=sm, evasion=ev)
+    woke = []
+    p.update(0.00, [(1, person_box_at_range(2.2))], t_cap=10.00, ev_clock=0.00)
+    p.update(0.05, [(1, person_box_at_range(1.5))], t_cap=10.05, ev_clock=0.05,
+             on_strike_accepted=lambda *a: woke.append(a), fresh=lambda: False)
+    assert woke == [] and ev.count == 0 and sm.state == State.PURSUE
+    # the stale box was dropped, so the next fresh large box has no small baseline to grow from
+    p.update(0.10, [(1, person_box_at_range(1.5))], t_cap=10.10, ev_clock=0.10,
+             on_strike_accepted=lambda *a: woke.append(a), fresh=lambda: True)
+    assert woke == [] and ev.count == 0
+
+
+def test_clock_sync_is_bound_to_epoch_zero_and_new_epoch_leaves_capture_fields_null():
+    """HNHL review on #162: a +800 s startup offset applied to a rebooted Jetson's 0.4 s timestamp gave a 900023 ms bound."""
+    est = ClockEstimate(offset_s=800.0, rtt_s=0.02, samples=5, t_sync=0.0)
+    assert pl._clock_for({"epoch": 0}, est) is est and pl._clock_for({"epoch": 1}, est) is None
+    rec = {"epoch": 1, "t_cap": 0.4}
+    pl._stamp_wire_send(rec, 1.0, 1.0, pl._clock_for(rec, est))
+    assert rec.get("capture_to_cmd_ms") is None and rec.get("capture_to_cmd_upper_ms") is None and rec["sent_wire"]
