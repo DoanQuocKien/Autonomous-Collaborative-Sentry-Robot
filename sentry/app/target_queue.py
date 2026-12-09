@@ -164,6 +164,15 @@ class TargetQueue:
             self._active_target = rec
             return rec
 
+    def discard(self, target_id: str) -> bool:
+        """Remove a still-queued record (the state machine refused the intruder, so nothing will ever serve it). -> True if removed."""
+        with self._lock:
+            for r in self._queue:
+                if r.id == target_id:
+                    self._queue.remove(r)
+                    return True
+            return False
+
     def peek(self) -> Optional[IntruderRecord]:
         """View the next intruder in the queue without removing it."""
         with self._lock:

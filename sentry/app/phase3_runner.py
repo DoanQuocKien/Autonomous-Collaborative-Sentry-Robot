@@ -235,7 +235,9 @@ class Phase3Runner:
             self.queue.push(record, t=now)
             data = record.to_dict()
         elif isinstance(record_or_id, dict):
-            rec_id = record_or_id.get("id", "intruder_1")
+            rec_id = record_or_id.get("id")
+            if rec_id is None:
+                raise ValueError("an intruder dict needs an \"id\": the state machine would invent another one")
             app_vec = record_or_id.get("appearance_vector")
             record = IntruderRecord(
                 id=rec_id,
@@ -260,6 +262,9 @@ class Phase3Runner:
             data = {"id": rec_id}
 
         res = self._dispatch_event("INTRUDER_QUEUED", now, data=data)
+        if res.ignored:                     # e.g. WAIT_CAMERA or RETRACT: nobody will serve the record, so it must not sit in the queue
+            self.queue.discard(record.id)
+            logger.warning("INTRUDER_QUEUED for %r ignored in state %s: record removed", record.id, self.sm.state.value)
         return res
 
     def observe_target(self, target_obs: Union[Tuple[float, float], Any], t: float, target_id: Optional[str] = None) -> None:

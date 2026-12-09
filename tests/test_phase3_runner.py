@@ -548,3 +548,19 @@ def test_strike_preempts_hold_resets_controller_and_enforces_cooldown(runner, ex
     assert not res_ok.ignored and runner.state == State.EVADE
     v_ev2, w_ev2 = runner.step(t=round(t_end + 1.10, 3), robot_pose=(0.0, 0.0, 0.0))
     assert v_ev2 == -1.0 and w_ev2 > 0.0
+
+
+def test_intruder_refused_by_the_machine_leaves_no_orphan_record(runner):
+    """Audit 2026-12-09 Q1: INTRUDER_QUEUED is ignored outside STANDBY/Phase 3 (here RETRACT); the record must not stay queued."""
+    runner.sm._enter(State.RETRACT, 0.0)
+    res = runner.enqueue_intruder("late_intruder", t=1.0)
+    assert res.ignored and len(runner.queue) == 0 and runner.queue.active_target is None
+    runner.sm._enter(State.STANDBY, 2.0)
+    runner.enqueue_intruder("ok_intruder", t=3.0)
+    assert runner.sm.active_target == "ok_intruder" and runner.queue.active_target.id == "ok_intruder"
+
+
+def test_intruder_dict_without_an_id_is_rejected(runner):
+    """Audit 2026-12-09 Q2: the runner and the machine would have invented two different ids."""
+    with pytest.raises(ValueError, match="id"):
+        runner.enqueue_intruder({"sector": "A"}, t=1.0)
