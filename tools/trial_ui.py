@@ -24,6 +24,12 @@ PROTOCOLS = {
            (10, "WALK AWAY slowly, straight (1 tile per 4 s)", 25),
            (35, "STOP: stand still more than 2 s (hold entry)", 7),
            (42, "WALK slowly again, straight, no sidestep", 18)],
+    # D3 re-ID following run, 90 s (half of the 180 s plan); HNHL = target, KR = distractor
+    "d3": [(0, "HNHL: WALK AWAY slowly, straight.  KR: stand still, out of the way", 20),
+           (20, "HNHL: keep walking.  KR: CROSS between robot and HNHL, twice", 20),
+           (40, "HNHL: STOP 3 s, then walk again.  KR: stand still", 20),
+           (60, "HNHL + KR: WALK SIDE BY SIDE, then separate", 20),
+           (80, "KR: LEAVE the view and COME BACK.  HNHL: walk", 10)],
 }
 STATUS_STALE_S = 1.5
 
