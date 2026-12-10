@@ -102,3 +102,10 @@ Search and re-acquire on the robot, the two-intruder full loop, path following a
 
 ## After the session (home)
 Update `docs/Task Status.md` and tag the finished parts in `docs/Implementation Plan.md` (rows C3, C6, C8, C9, C12, Strike, Tracking, Room map, Sweet-spot, ESP32 handshake); comment on #159 (done 12-10: uplink and min_pwm) and #160. Re-run `tools.evaluate_face_roc` for the final face number.
+
+## Outcome of the Thursday 2026-12-10 classroom session (DQK, HNHL, KR) and what moves to Saturday (solo)
+- Task 1 strike (dry run, no pursuit): 0 of 12 lunges fired STRIKE (peak dA/A 0.345 < 0.40), 0 false triggers in 120 s walking; `data/pursuit/strike_1211_lunge_1`, `_walk_1`. The manual `e` pulse check with the new robot code was not run.
+- Camera pitch changes whenever the robot moves: tower pose `calib/camera_pose_tower_1210_1.json` (-9.86 deg) fixed a 0.49 m reading for a person at 1.8 m; re-register the tower in `tools.sentry_ui` after the robot moves.
+- Task 2 D3 (90 s, HNHL + KR, robot following): 1 wrong lock (to KR at 66.7 s, side by side) and a recovery; `reports/DoanQuocKien/week-10/d3_1211`.
+- Task 4 handshake: DONE by DQK decision (low2 + 0/444 false in-view offline); find-door not run.
+- Saturday solo: find-door 3-5 runs, C9 exploration with repulsion (3 x 90 s or 5 x 3 min), map against tape (3b), hug test (3a), sweet-spot on the built map (3c), the `e` pulse check. None of these needs a teammate.
