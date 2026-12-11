@@ -267,6 +267,12 @@ feet_row_offset_px = 0.0
 # Two priors were used in the notes and are reported SEPARATELY: 0.50 m (round 7, this default) and 0.49 m (round 8, Drillis and Contini: 0.288 x 1.70 m, set before that run); the sensitivity is about 0.04 m of range per 0.01 m at 1.8 m. Neither is validated beyond one person.
 trunk_length_m = 0.50
 trunk_conf_min = 0.8
+# Re-ID gate on lock changes (tools/pursue_live.py --reid-gate, 2026-12-11, reports/DoanQuocKien/week-10/d3_lock_1211.md): the reference is the mean OSNet ([reid] model) vector of the
+# first enrol_frames frames of the first locked person with no other box overlapping it; a re-acquire / search re-lock / new lock needs cosine >= similarity and >= margin above every other visible person.
+reid_gate = false               # off: tested offline on ONE moving run only (d3_1211); turn on with --reid-gate for the next D3 run
+reid_gate_similarity = 0.65     # d3_1211 replay: KR (distractor) <= 0.58, 0.55 let KR in at 67.7 s; HNHL close-up leg crops read 0.44-0.55 (re-locks wait for a fuller view)
+reid_gate_margin = 0.05
+reid_gate_enrol_frames = 10
 
 [tower]
 # ESP32 tower: one 50 mm ArUco marker (ids 10-13) per face, see sentry/nav/tower_avoid.py (dorm range test 2026-11-18: lost at 1.64 / 1.23 / 1.07 m for 0 / 30 / 45 deg faces, reports/DoanQuocKien/week-07/tower_marker_range_1118)

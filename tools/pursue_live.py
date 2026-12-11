@@ -61,7 +61,7 @@ REACQ_DIST_GATE_M = 1.0
 REACQ_MAX_LOST_S = 3.0
 
 
-COLS = ["t", "track_id", "dist_m", "forward_m", "left_m", "yaw_err", "feet_cut", "range_src", "foot_forward_m", "v_req", "w_req", "v", "w", "suppressed", "mode", "event", "obstacle_m", "obstacle_blocked", "tracks"]
+COLS = ["t", "track_id", "dist_m", "forward_m", "left_m", "yaw_err", "feet_cut", "range_src", "foot_forward_m", "v_req", "w_req", "v", "w", "suppressed", "mode", "event", "obstacle_m", "obstacle_blocked", "tracks", "reid_cos"]
 
 
 def obstacle_input(obs, size, unresolved_bottom=None):
@@ -97,6 +97,14 @@ def write_status(path, pursuit, state, ended=False):
         os.replace(tmp, str(path))
     except Exception:
         pass
+
+
+def frame_stamps(files):
+    """Run times from --save-frames names ('12.345.jpg'), or None when any name is not such a number ('000001.jpg' is a frame index: replayed at --replay-fps in name order)."""
+    try:
+        return [float(p.stem) for p in files] if all("." in p.stem for p in files) else None
+    except ValueError:
+        return None
 
 
 def save_run(out, label, rows, summary, saved, strikes=None):
@@ -192,8 +200,10 @@ class Pursuit(object):
     """The pure decision logic (no hardware): feed it the tracked boxes of each frame, get (v, w) and a log row. Testable with fakes."""
 
     def __init__(self, controller, model, ground_point, undistort_points, size, lock_range_m=3.5, lost_stop_s=OBS_STALE_S, lost_end_s=5.0, feet_row_offset_px=0.0, integrate=True, trunk_fn=None,
-                 lunge_detector=None, state_machine=None, evasion=None, strike_lock=None):
-        self.trunk_fn = trunk_fn                   # callable(kxy, kconf) -> (forward_m, left_m) or None; None = foot-row range only
+                 lunge_detector=None, state_machine=None, evasion=None, strike_lock=None, reid_gate=None):
+        self.reid_gate = reid_gate                 # None = lock changes by geometry only (default); dict(similarity, margin, enrol_frames): see _appearance_ok
+        self._ref_vecs, self._ref = [], None       # OSNet vectors of the first locked person while no other box touches it -> fixed reference
+        self.trunk_fn = trunk_fn                  # callable(kxy, kconf) -> (forward_m, left_m) or None; None = foot-row range only
         self._trunk_hist = {}                      # track id -> recent (forward, left) from the trunk length
         self.integrate = integrate                 # False in dry-run and replay: no command reaches the robot, so the dead-reckoned pose must not move
         self.ctl, self.model, self.ground_point, self.undistort_points, self.size = controller, model, ground_point, undistort_points, size
@@ -258,15 +268,37 @@ class Pursuit(object):
         if self.rows:
             self.rows[-1]["event"] = "TOWER_RESUME"
 
+    def _appearance_ok(self, tid, appearance):
+        """Re-ID gate on a lock CHANGE (first lock after enrolment, re-acquire, search re-lock): the candidate's OSNet cosine to the reference must reach
+        `similarity` and beat every other visible person by `margin`. Gate off or no reference yet: allowed (the geometric rules alone, as before)."""
+        if self.reid_gate is None or self._ref is None:
+            return True
+        v = appearance.get(tid)
+        if v is None:
+            return False
+        s = float(self._ref @ v)
+        return s >= self.reid_gate["similarity"] and all(s - float(self._ref @ u) >= self.reid_gate["margin"] for k, u in appearance.items() if k != tid)
+
+    def _enrol(self, valid, appearance):
+        """Reference = mean of the first `enrol_frames` vectors of the locked person taken while no other box overlaps it (no merge, no occluder). Fixed after that."""
+        tid = self.target_id
+        if self.reid_gate is None or self._ref is not None or tid not in appearance or any(iou(valid[tid][0], b[0]) > 0.0 for k, b in valid.items() if k != tid):
+            return
+        self._ref_vecs.append(appearance[tid])
+        if len(self._ref_vecs) >= self.reid_gate["enrol_frames"]:
+            m = np.mean(self._ref_vecs, axis=0)
+            self._ref = m / np.linalg.norm(m)
+
     def override_command(self, v, w):
         """The caller did not send the command computed by update() (a slow frame): the pose and the log must describe what was really sent."""
         self.cmd = (v, w)
         if self.rows:
             self.rows[-1].update(v=round(v, 3), w=round(w, 3), suppressed=1)
 
-    def update(self, t, tracks, people=None, obstacles=None, *, t_cap=None, epoch=0, seq=None, frame_meta=None, ev_clock=None, on_strike_accepted=None, fresh=None):
+    def update(self, t, tracks, people=None, obstacles=None, *, t_cap=None, epoch=0, seq=None, frame_meta=None, ev_clock=None, on_strike_accepted=None, fresh=None, appearance=None):
         """tracks: [(track_id, (x1, y1, x2, y2))] of this frame in raw pixels; people: [(box, keypoints_xy, keypoints_conf)] from the pose model;
-        obstacles: obstacle_input(...) of this frame, or None (no obstacle detector). -> (v, w)."""
+        obstacles: obstacle_input(...) of this frame, or None (no obstacle detector); appearance: {track_id: unit OSNet vector} for the re-ID gate, or None. -> (v, w)."""
+        appearance = appearance or {}
         self._advance(t)
         ev_now = float(ev_clock) if ev_clock is not None else time.perf_counter()
         sm_t = max(self.sm.t, float(t)) if self.sm is not None else float(t)
@@ -297,17 +329,25 @@ class Pursuit(object):
                 src[tid] = "trunk"
                 valid[tid] = (xyxy, GroundPoint(fwd, left), cut, ye)                 # the trunk range replaces the foot-row range (the feet may even be cut off)
                 src[tid] = ("trunk", gp.forward_m if gp is not None else None)
+        rejected = False
         if self.target_id is None:
             cands = [(max(0.0, (b[0][2] - b[0][0]) * (b[0][3] - b[0][1])), tid) for tid, b in valid.items() if b[1] is not None and b[1].distance_m <= self.lock_range_m]
-            if cands:
-                self.target_id = max(cands)[1]
+            ok = [c for c in cands if self._appearance_ok(c[1], appearance)]
+            rejected = len(ok) < len(cands)
+            if ok:
+                self.target_id = max(ok)[1]
         if self.target_id is not None and self.target_id not in valid and self.t_seen is not None and self.last_seen is not None and t - self.t_seen <= REACQ_MAX_LOST_S:
             # the tracker may have given the same person a new id after a blur: re-lock only on ONE person near the last position
             near = [tid for tid, b in valid.items() if abs(b[3] - self.last_seen[0]) <= REACQ_YAW_GATE
                     and (b[1] is None or self.last_seen[1] is None or abs(b[1].distance_m - self.last_seen[1]) <= REACQ_DIST_GATE_M)]
             if len(valid) == 1 and len(near) == 1:
-                self.target_id = near[0]
-                reacq = True
+                if self._appearance_ok(near[0], appearance):
+                    self.target_id = near[0]
+                    reacq = True
+                else:
+                    rejected = True                                   # 2026-12-11 (d3_1211 66.7 s): the one box left was the distractor walking in front of the target
+        if self.target_id in valid:
+            self._enrol(valid, appearance)
 
         strike_triggered = False
         if self.lunge_detector is not None and (fresh is None or fresh()):
@@ -500,8 +540,12 @@ class Pursuit(object):
                 self.end_reason = "target lost for %.1f s" % self.lost_end_s
         self.cmd = (v, w)
         row.update(v=round(v, 3), w=round(w, 3))
+        if self._ref is not None and self.target_id in appearance:
+            row["reid_cos"] = round(float(self._ref @ appearance[self.target_id]), 3)
         if reacq:
             row["event"] = "REACQUIRE"
+        elif rejected and self.target_id not in valid:
+            row["event"] = "REID_REJECT"
         self.rows.append(row)
         return v, w
 
@@ -561,6 +605,22 @@ def make_pose(weights, cfg):
         if r.keypoints is None or len(r.boxes) == 0:
             return []
         return [(tuple(float(v) for v in b), k, c) for b, k, c in zip(r.boxes.xyxy.cpu().numpy(), r.keypoints.xy.cpu().numpy(), r.keypoints.conf.cpu().numpy())]
+    return run
+
+
+def make_embedder(rs):
+    """OSNet ([reid] model) -> callable(frame_bgr, tracks) -> {track_id: unit vector} for the re-ID gate (boxes too small to crop are left out)."""
+    from sentry.perception.reid import OSNetEncoder, crop_person
+    enc = OSNetEncoder.from_config()
+
+    def run(frame, tracks):
+        ids, crops = [], []
+        for tid, xyxy in tracks:
+            c = crop_person(frame, xyxy, rs["min_crop_height"], rs["min_crop_width"])
+            if c is not None:
+                ids.append(tid)
+                crops.append(c)
+        return dict(zip(ids, enc.encode(crops))) if crops else {}
     return run
 
 
@@ -624,6 +684,8 @@ def main():
     ap.add_argument("--no-obstacles", action="store_true", help="no obstacle detector at all (2026-11-18: unresolved on the glossy floor, it blocks forward motion for far chairs); keep the floor clear, R1 is the only stop")
     ap.add_argument("--unresolved-bottom", type=float, default=None, help="an obstacle without a floor distance blocks forward motion when its box reaches below this fraction of the image height (default 0.55 of the Explorer; with the camera pitched up the horizon is near 0.58, so far chairs block: 0.75 keeps only what is within about 1 m)")
     ap.add_argument("--tower-avoid", action="store_true", help="the ESP32 tower (50 mm ArUco ids 10-13 on its faces, [tower] in config.toml): inside trigger_m turn 90 deg away, 0.8 m sideways, turn back, straight on until clear, then re-lock the target (sentry/nav/tower_avoid.py; the manoeuvre is open loop and UNTESTED with a person)")
+    ap.add_argument("--reid-gate", action="store_true", default=None, help="OSNet re-ID gate on every lock change (default [pursuit] reid_gate; one more OSNet pass per person per frame)")
+    ap.add_argument("--reid-similarity", type=float, default=None, help="gate cosine (default [pursuit] reid_gate_similarity)")
     ap.add_argument("--out", default="data/pursuit")
     ap.add_argument("--status", default="data/pursuit/live_status.json", help="live numbers for tools.trial_ui, rewritten every frame (empty string: off)")
     a = ap.parse_args()
@@ -667,8 +729,16 @@ def main():
         print("strike evasion override ON (auto_strike=%s, evade_only=%s, key e = inject a STRIKE): v=%s w=+-%s for %.2f s, cooldown %.1f s"
               % (lunge_detector is not None, bool(a.evade_only), evasion.v, evasion.w, evasion.duration_s, evasion.cooldown_s), flush=True)
     strike_lock = threading.RLock()
+    pc = load()["pursuit"]
+    reid_gate = embed = None
+    if a.reid_gate or (a.reid_gate is None and pc.get("reid_gate", False)):
+        reid_gate = dict(similarity=a.reid_similarity if a.reid_similarity is not None else float(pc["reid_gate_similarity"]),
+                         margin=float(pc["reid_gate_margin"]), enrol_frames=int(pc["reid_gate_enrol_frames"]))
+        embed = make_embedder(load()["reid"])
+        effective_config["reid_gate"] = reid_gate
+        print("re-ID gate ON: %s" % reid_gate, flush=True)
     pursuit = Pursuit(ctl, model, ground_point, geom.undistort_points, geom.size, a.lock_range, lost_end_s=a.lost_end_s, feet_row_offset_px=feet_off,
-                      integrate=not a.dry_run and not a.evade_only, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock)
+                      integrate=not a.dry_run and not a.evade_only, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock, reid_gate=reid_gate)
     pursuit.search_w = 0.5 if a.search else 0.0
     tower_ta = tower_obj = look = None
     tower_state = {"pending": False}
@@ -752,6 +822,7 @@ def main():
             t_cap=t_cap, epoch=epoch, seq=seq, frame_meta=fmeta, ev_clock=ev_clock,
             on_strike_accepted=on_strike_accepted,
             fresh=lambda: time.perf_counter() - t0_perf <= MAX_PROCESS_S,
+            appearance=embed(frame, tracks) if embed is not None else None,
         )
         ev_running = evasion is not None and evasion.active(ev_clock if ev_clock is not None else time.perf_counter())
         if time.perf_counter() - t0_perf > MAX_PROCESS_S and not ev_running:  # a slow frame is an old view of the world: never drive on it
@@ -870,11 +941,14 @@ def main():
             files = sorted(p for p in replay_root.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
             if not files:
                 raise SystemExit("no images in %s" % a.replay)
+            stamps = frame_stamps(files)                                        # --save-frames names each frame by its run time: replay on that clock, in that order
+            if stamps is not None:
+                files = [p for _, p in sorted(zip(stamps, files))]
             for i, p in enumerate(files):
                 img = cv2.imread(str(p))
                 if img is None or img.shape[1::-1] != tuple(geom.size):
                     continue
-                t_rel = i / a.replay_fps
+                t_rel = float(p.stem) if stamps is not None else i / a.replay_fps
                 process(img, t_rel, ev_clock=t_rel)
         end["reason"] = "replay finished"
     else:
