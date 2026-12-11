@@ -109,3 +109,4 @@ Update `docs/Task Status.md` and tag the finished parts in `docs/Implementation 
 - Task 2 D3 (90 s, HNHL + KR, robot following): 1 wrong lock (to KR at 66.7 s, side by side) and a recovery; `reports/DoanQuocKien/week-10/d3_1211`.
 - Task 4 handshake: DONE by DQK decision (low2 + 0/444 false in-view offline); find-door not run.
 - Saturday solo: find-door 3-5 runs, C9 exploration with repulsion (3 x 90 s or 5 x 3 min), map against tape (3b), hug test (3a), sweet-spot on the built map (3c), the `e` pulse check. None of these needs a teammate.
+- Saturday solo, add: the 10-minute tilt ground-truth measurement (see the Live camera tilt row in `docs/Task Status.md`) and a strike recording at the live frame rate (>= 35 lunges, >= 18.5 min of walking with the robot pursuing).
