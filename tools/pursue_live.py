@@ -316,9 +316,10 @@ class Pursuit(object):
                 target_bbox = valid[self.target_id][0]
                 tid_key = self.target_id
                 if pose_items:
-                    best_p = max(((iou(target_bbox, pb), (kx, kc)) for pb, kx, kc in pose_items), key=lambda m: m[0], default=None)
+                    best_p = max(((iou(target_bbox, pb), (pb, kx, kc)) for pb, kx, kc in pose_items), key=lambda m: m[0], default=None)
                     if best_p is not None and best_p[0] >= TRUNK_IOU:
-                        kxy, kconf = best_p[1]
+                        # the raw pose box goes to the lunge detector: the ByteTrack Kalman box smooths away the width growth of a lunge (12-10: 0 fires with it, 25 with the pose box on the same frames; reports/DoanQuocKien/week-10/strike_rule_1211.md)
+                        target_bbox, kxy, kconf = best_p[1]
             else:
                 target_bbox = None
                 tid_key = self.target_id if self.target_id is not None else 0
