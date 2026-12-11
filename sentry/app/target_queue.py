@@ -176,6 +176,26 @@ class TargetQueue:
             self._active_target = rec
             return rec
 
+    def discard(self, target: Union[IntruderRecord, str]) -> bool:
+        """Roll back a submission the state machine refused (nothing will ever serve it). -> True if removed.
+
+        Pass the exact IntruderRecord that was pushed: it is removed by identity from the queue AND the history, so an earlier
+        record with the same id stays. A bare id removes the newest queued match."""
+        with self._lock:
+            if isinstance(target, IntruderRecord):
+                if not any(r is target for r in self._queue):
+                    return False
+                keep = [r for r in self._queue if r is not target]    # identity, not ==: a dataclass compares fields
+                self._queue.clear()
+                self._queue.extend(keep)
+                self._history[:] = [r for r in self._history if r is not target]
+                return True
+            for r in reversed(self._queue):
+                if r.id == target:
+                    self._queue.remove(r)
+                    return True
+            return False
+
     def peek(self) -> Optional[IntruderRecord]:
         """View the next intruder in the queue without removing it."""
         with self._lock:

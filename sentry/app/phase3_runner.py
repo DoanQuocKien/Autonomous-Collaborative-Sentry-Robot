@@ -294,6 +294,9 @@ class Phase3Runner:
         if can_accept:
             self.queue.push(record, t=now)
         res = self._dispatch_event("INTRUDER_QUEUED", now, data=data)
+        if res.ignored:                     # e.g. WAIT_CAMERA or RETRACT: nobody will serve the record, so it must not sit in the queue
+            self.queue.discard(record)
+            logger.warning("INTRUDER_QUEUED for %r ignored in state %s: record removed", record.id, self.sm.state.value)
         return res
 
     def observe_target(self, target_obs: Union[Tuple[float, float], Any], t: float, target_id: Optional[str] = None) -> None:

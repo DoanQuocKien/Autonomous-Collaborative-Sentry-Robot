@@ -1,0 +1,18 @@
+t_onset,kind,trial_sheet,note
+14.19,lunge,1,step + bag swing; onsets from a frame review on 2026-12-11 (0.1 s frame strips): first frame the lead foot leaves the floor; about +-0.1 s
+17.09,lunge,,not in the trial sheet
+18.69,lunge,2,
+23.59,lunge,3,
+27.39,lunge,4,
+31.59,lunge,5,
+34.59,lunge,6,trial sheet t_s 36.3 is 1.7 s late; the range drop of 2.7 m at 35.35 is a foot-row glitch (leg raised)
+38.19,lunge,,not in the trial sheet
+44.62,lunge,7,
+47.79,lunge,8,
+51.40,lunge,,not in the trial sheet
+54.89,lunge,9,
+101.90,swing_only,,arm swing with the bag; no step (not a lunge; excluded from recall and from negatives)
+115.10,swing_only,,overhead swing; no step (not a lunge; excluded from recall and from negatives)
+70.60,not_lunge,10,slow walk forward; range drop only
+74.90,not_lunge,11,knee raise in place
+120.60,not_lunge,12,arm gestures in place

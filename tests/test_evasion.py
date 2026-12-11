@@ -58,3 +58,24 @@ def test_illegal_values_are_refused(kw):
 def test_config_values_are_the_state_machines():
     e = EvasionOverride.from_toml()
     assert (e.v, e.w, e.duration_s, e.cooldown_s) == (-1.0, 0.8, 0.4, 1.0)
+
+
+def test_clock_stepped_back_ends_the_pulse_and_makes_a_command_stale():
+    """Audit 2026-12-09 S1: a negative age must not count as fresh."""
+    from sentry.nav.explore import fresh_command
+    ev = EvasionOverride(-1.0, 0.8, 0.4, 0.0)
+    assert ev.trigger(100.0, None)
+    assert ev.step(100.1) is not None
+    assert ev.step(98.0) is None and not ev.active(98.0)          # the wall clock stepped back 2 s
+    assert fresh_command(0.5, 0.0, 100.0, 100.1) == (0.5, 0.0)
+    assert fresh_command(0.5, 0.0, 100.0, 98.0) == (0.0, 0.0)
+
+
+def test_private_means_git_ignored_not_just_under_data(tmp_path):
+    """Audit 2026-12-09 P1/P3: data/D5/ is tracked, so it is not a place for people's frames; reports/ never is."""
+    import pytest
+    from sentry.config import DATA_DIR, is_private, require_private
+    assert is_private(DATA_DIR / "D2" / "run1") and not is_private(DATA_DIR / "D5" / "run1")
+    assert not is_private(DATA_DIR.parent / "reports" / "run1")
+    with pytest.raises(SystemExit):
+        require_private(DATA_DIR.parent / "reports" / "run1")

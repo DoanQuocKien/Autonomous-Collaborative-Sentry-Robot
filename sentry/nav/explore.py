@@ -33,6 +33,9 @@ class ExploreSettings:
     return_tol_deg: float = 25.0  # heading error to the box centre above which the robot spins instead of steering
     max_spin_s: float = 8.0       # spinning longer than this without a clear view = stuck: stop
     max_time_s: float = 180.0
+    v_reverse: float = -0.45      # stuck against a wall: back off straight (both wheels 0.45 > the dead zone)
+    backup_s: float = 0.8         # about 0.1 m at the 0.3 cap; the camera looks forward, so keep it short
+    unstick_turn_s: float = 0.8   # then spin away (about 90 deg) before driving on: the wall is not in the detector
     min_pwm: float = MIN_PWM          # calib/motion.json (sentry/nav/wheel_model.py)
     max_speed: float = MAX_SPEED
 
@@ -53,7 +56,7 @@ def wrap(a):
 def fresh_command(v, w, t_set, now, max_age=0.25):
     """The command to put on the wire: the last one while it is fresh, a stop once the control loop has stalled
     (the robot's own watchdog is 0.3 s, but a repeated stale command would keep it driving; this makes the sender stop first)."""
-    return (v, w) if now - t_set <= max_age else (0.0, 0.0)
+    return (v, w) if 0.0 <= now - t_set <= max_age else (0.0, 0.0)     # a negative age (clock stepped back) is stale
 
 
 def legal(cmd, s):
@@ -70,6 +73,7 @@ class Explorer:
         self.image_w, self.image_h = image_size
         self.rng = random.Random(seed)             # only breaks the tie when an obstacle is exactly centred
         self.state, self.spin_dir, self.clear, self.spin_t, self.t = "FORWARD", 0, 0, 0.0, 0.0
+        self.unstick_t = 0.0
 
     # -- what is in the way ----------------------------------------------------------------------------------
     def blocking(self, obs):
@@ -92,14 +96,28 @@ class Explorer:
         return (best is not None), (best[1] if best else 0)
 
     # -- one control step ----------------------------------------------------------------------------------
-    def step(self, obs, pose, dt):
-        """obs: ObstacleResult, or None when there is no usable detector result. pose: (x, y, yaw) from dead reckoning."""
+    def step(self, obs, pose, dt, stuck=False):
+        """obs: ObstacleResult, or None when there is no usable detector result. pose: (x, y, yaw) from dead reckoning.
+        stuck: the caller's image-based stuck flag (sentry.nav.stuck): back off straight, then spin away."""
         s = self.s
         self.t += dt
         if obs is None:
             return self._stop("no_frame")
         if self.t > s.max_time_s:
             return self._stop("time")
+        if stuck and self.state in ("FORWARD", "TURN"):
+            self.state, self.unstick_t = "BACKUP", 0.0
+            self.spin_dir = self.rng.choice((-1, 1))
+        if self.state == "BACKUP":
+            self.unstick_t += dt
+            if self.unstick_t < s.backup_s:
+                return Command(s.v_reverse, 0.0, "BACKUP", "stuck")
+            self.state, self.unstick_t = "UNSTICK", 0.0
+        if self.state == "UNSTICK":
+            self.unstick_t += dt
+            if self.unstick_t < s.unstick_turn_s:
+                return Command(0.0, self.spin_dir * s.w_spin, "TURN", "unstick")
+            self.state = "FORWARD"
         blocked, side = self.blocking(obs)
         if blocked and self.state != "TURN":
             self.state = "TURN"

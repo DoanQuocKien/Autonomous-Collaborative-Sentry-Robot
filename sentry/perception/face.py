@@ -109,8 +109,11 @@ def face_sharpness(image, box):
 class InsightFaceEncoder:
     """Detect faces and extract normalized 512D embeddings."""
 
-    def __init__(self, app=None, device="cuda", model_root=None):
+    def __init__(self, app=None, device="cuda", model_root=None, model=None):
         if app is None:
+            if model is None:
+                from sentry.config import load
+                model = load()["face"]["model"]
             if device not in ("cuda", "cpu"):
                 raise ValueError("device must be cuda or cpu")
 
@@ -124,7 +127,7 @@ class InsightFaceEncoder:
             )
 
             app = FaceAnalysis(
-                name="buffalo_s",
+                name=model,
                 **({"root": str(model_root)} if model_root is not None else {}),
                 allowed_modules=["detection", "recognition"],
                 providers=providers,

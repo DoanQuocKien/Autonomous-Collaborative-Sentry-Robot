@@ -1,0 +1,66 @@
+{
+ "step": 8,
+ "n_frames": 102,
+ "models": {
+  "yolov8n.pt": {
+   "KR": {
+    "n": 35,
+    "found@0.25": 0.743,
+    "found@0.50": 0.686,
+    "median_conf": 0.676
+   },
+   "HNHL": {
+    "n": 33,
+    "found@0.25": 0.818,
+    "found@0.50": 0.606,
+    "median_conf": 0.544
+   },
+   "DQK": {
+    "n": 34,
+    "found@0.25": 0.265,
+    "found@0.50": 0.118,
+    "median_conf": 0.149
+   }
+  },
+  "yolov8s.pt": {
+   "KR": {
+    "n": 35,
+    "found@0.25": 0.857,
+    "found@0.50": 0.829,
+    "median_conf": 0.881
+   },
+   "HNHL": {
+    "n": 33,
+    "found@0.25": 0.939,
+    "found@0.50": 0.848,
+    "median_conf": 0.902
+   },
+   "DQK": {
+    "n": 34,
+    "found@0.25": 0.794,
+    "found@0.50": 0.794,
+    "median_conf": 0.871
+   }
+  },
+  "yolov8n-pose.pt": {
+   "KR": {
+    "n": 35,
+    "found@0.25": 0.829,
+    "found@0.50": 0.8,
+    "median_conf": 0.811
+   },
+   "HNHL": {
+    "n": 33,
+    "found@0.25": 0.939,
+    "found@0.50": 0.909,
+    "median_conf": 0.787
+   },
+   "DQK": {
+    "n": 34,
+    "found@0.25": 0.765,
+    "found@0.50": 0.647,
+    "median_conf": 0.719
+   }
+  }
+ }
+}

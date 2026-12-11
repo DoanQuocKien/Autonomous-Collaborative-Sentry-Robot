@@ -26,7 +26,7 @@ from tools.evaluate_coverage import (
 
 def test_coverage_config_loads_toml_and_validates():
     cfg = CoverageConfig.from_toml()
-    assert cfg.detection_radius_m == pytest.approx(3.0)
+    assert cfg.detection_radius_m == pytest.approx(2.4)
     assert cfg.coverage_target == pytest.approx(0.90)
     assert cfg.robot_radius_m == pytest.approx(0.15)
 

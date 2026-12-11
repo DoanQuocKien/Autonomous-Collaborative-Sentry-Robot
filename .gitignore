@@ -51,3 +51,5 @@ dist/
 reports/midterm_report.pdf
 reports/midterm_report.pdf.json
 esp32/**/secrets.h
+.claude/worktrees/
+.claude/settings.local.json

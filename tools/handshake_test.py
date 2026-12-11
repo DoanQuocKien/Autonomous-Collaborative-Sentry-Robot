@@ -20,6 +20,7 @@ import cv2
 import numpy as np
 
 from tools.record_d2 import beep, jpegs
+from sentry.config import require_private
 
 SEG_S, SKIP_S = 5.0, 1.5
 
@@ -164,6 +165,7 @@ def main():
     ap.add_argument("--start-delay", type=float, default=8.0)
     ap.add_argument("--no-beep", action="store_true")
     a = ap.parse_args()
+    require_private(a.out)
     root = Path(a.out) / a.name
     if a.ip == "auto" and a.phase != "eval":
         from sentry.net.discover import find_esp32

@@ -1,6 +1,6 @@
 """Watch / record the ESP32-CAM stream (640x480 from the GC2145, see docs/ESP32-CAM.md). Prints one line per second and can save stills or show a live window.
 
-    python -m tools.esp_tile_rx --seconds 60 --save reports/<handle>/week-NN/camera
+    python -m tools.esp_tile_rx --seconds 60 --save data/camera
     python -m tools.esp_tile_rx --show            # live window, q to quit
 Allow python through the Windows firewall for UDP on Private networks.
 """
@@ -11,6 +11,7 @@ from pathlib import Path
 import cv2
 
 from sentry.espcam import TileReceiver
+from sentry.config import require_private
 
 
 def main():
@@ -23,6 +24,8 @@ def main():
     ap.add_argument("--wb", default="gray", choices=["gray", "none"], help="white balance")
     ap.add_argument("--gamma", type=float, default=1.0)
     a = ap.parse_args()
+    if a.save:
+        require_private(a.save, 'door-camera pictures')
     rx = TileReceiver(a.port, a.pattern, a.wb, a.gamma).start()
     t0 = time.perf_counter()
     t_rep, t_save = t0 + 1, 0.0

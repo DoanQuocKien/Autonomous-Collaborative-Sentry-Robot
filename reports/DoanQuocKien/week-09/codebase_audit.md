@@ -1,0 +1,66 @@
+# Codebase and data audit (2026-12-06, read-only)
+
+Scope: `data/`, `calib/`, `reports/`, code on branch `DoanQuocKien/w09-pursuit-explore` (HEAD be388ae) and `origin/main` (a7014dc, 2026-12-04), checked against `docs/Task Status.md` and plan sections 4.3 and 5. Nothing was changed except this file.
+Tags: **VERIFIED** = file opened and number read or recomputed here; **HINT** = indirect evidence only, needs a proper measurement before anyone claims it.
+
+## 1. Existing data that answers open or UNVERIFIED ledger rows (ranked by value)
+
+| # | Ledger row | Evidence (path, key) | Number | Threshold | Verdict |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| 1 | Fisheye calibration (`Task Status.md:32`, UNVERIFIED) | `calib/camera.json:30` `rms_px`; also `reports/DoanQuocKien/week-02.md:52,66`, `week-02/fisheye_metrics.json` | 0.829 px, 52 of 58 views, 2026-10-11 | < 1.0 px | **VERIFIED, met** (old robot). HINT: the new robot (11-26) was not recalibrated; if the camera module changed, redo it |
+| 2 | GPU budget (`Task Status.md:52`, UNVERIFIED) | `reports/DoanQuocKien/week-06/gpu_rtx4050_1113/pipeline_both.json` (`fps`, `device_used_peak_gib`); `week-06/classroom_1111_pm/README.md:184` for the 5 Hz door run (`pipeline_both_5hz.json`) | RTX 4050, all models resident: VRAM peak 0.894 GiB; 9.20 fps when every model runs every frame; **19.23 fps, 0.890 GiB with the door pipeline at 5 Hz** | VRAM <= 5.5 GB, >= 15 FPS | **VERIFIED, met with the 5 Hz door schedule, not met every-frame.** The 5 Hz scheduler exists only in the profiler (README:186). Suggested status: PARTIAL |
+| 3 | Obstacle distance (`Task Status.md:34`, UNVERIFIED) | `reports/DoanQuocKien/week-06/experiment_B/results/judge_org_ft.json` (tape ruler `data/D1_obstacles_1015/obstacles_1015.csv`, 24 objects 0.32-1.98 m) | recomputed here: ORG fine-tune, 8 of 24 objects found, relative error median **6.6 %**, max 58 % (n = 8, so p90 is about 42-58 %); configured detector: 1 of 24 found (9.1 %); free-space output: median 12.9 % (n = 6) | median <= 10 %, p90 <= 20 % | **VERIFIED numbers, NOT MET** (p90 fails, 2/3 of objects not found, and it is not the deployed detector). Also `week-02/small_objects_1018/README.md:15-17`: open-vocabulary -7 to -14 % at 1.0 m (5 items) |
+| 4 | Sector logging (`Task Status.md:43`, UNVERIFIED) | `reports/kouun-rokku/week-04/sector_accuracy.json` (`accuracy` 0.9967, 300 trajectories); `week-04/phase2_replay_summary.json` (30/30) | 99.7 % and 100 % | >= 90 % on D2 | **HINT only.** Both inputs are synthetic: `tools/evaluate_sector_accuracy.py:25` `generate_benchmark_trajectories` (random), `tools/replay_phase2.py:55-98` (scripted x shifts, dummy crops). No real D2 track was scored. Ledger should say "T0 synthetic 99.7 %, real D2 open" |
+| 5 | Video uplink on the new robot (`Task Status.md:30,73`) | per-frame `t_cap` (robot) and `t_rx` (laptop) in `data/{D4,D4_lunges,D6_reid_1128_s1,D7_neg_1128,d3b_1205}/jetbot_meta.jsonl` (new robot, 11-27..12-05) | clocks are not synced, so only the spread is measurable: excess of `t_rx - t_cap` over the 30 s window minimum, p95 = 28 / 67 / 18 / 86 / 91 ms; frame rate 19.7-20.0 fps | p95 < 50 ms, >= 20 FPS | **HINT.** Jitter alone is above 50 ms in 3 of 5 recordings, so the latency p95 cannot be below 50 ms there; FPS meets 20. A real number still needs `clock_sync` (the `latency_1111` method). Script: this audit's one-off `lat2.py` logic (30 s windows, minimum-subtracted) |
+| 6 | Link-loss stop C2 (`Task Status.md:11,72`) | `data/link_safety/home_1_1`, `home_2_1`, `home_3_1` `summary.json`; `home_1_2` all 5 trials invalid | upper bounds 0.48-0.60 s (include video delay) | <= 350 ms | **VERIFIED, already in the ledger; no new data.** Design bound: `jetson/robot_udp.py:142` watchdog default 0.3 s, so a robot-side log of the last packet and the stop call would settle it |
+| 7 | min_pwm on the new robot (C5) | `calib/motion.json` `min_pwm` 0.12, `date` 2026-10-11; still in every 12-02 run (`data/explore/c6_live_1202b_2/summary.json` `settings.min_pwm`) | none | n/a | **No result exists.** `data/dr_path/c5_1202_s{1,2}/commands.csv` + frames are speed/veer only (NOTE.txt: not an acceptance run) |
+| 8 | Room map (`Task Status.md:49`) | `data/explore/c6_live_1202b_2/grid.npz` (and 4 other 12-02 explore runs) | maps exist, no tape positions recorded | >= 80 % of 20 obstacles within 20 cm | **No ground truth: cannot be answered from the data** |
+| 9 | Handshake (C8) | `data/handshake/` newest folder `class_door_1120` | nothing after 11-20 | 10/10, 10/10 | ledger already right |
+| 10 | Placeholders `detection_radius_m`, `lock_similarity` | `reports/DoanQuocKien/week-09/session-1205.md:18-19,50-52` | same-day impostor p99 0.684 (FAR 1 %); at 0.70 r_det DQK 3.0 / KR 2.4 / HNHL 4.2 m; door enrolment never locks at 0.70 | n/a | **VERIFIED.** At the deployed 0.70 the conservative r_det is **2.4 m** (KR), below the 3.0 m placeholder; per-mark thresholds (0.71 at 1.2 m to 0.58 at 4.8 m, line 28) give 4.8 m for all three, in-sample |
+
+## 2. Recordings that could be reused and are not used by any script
+
+Checked by grepping `tools/`, `sentry/`, `tests/`, `reports/*/week-07..09` (*.py) on this branch and `origin/main`.
+
+1. **Extra walking minutes for strike false triggers** (VERIFIED). The false-trigger evaluators on main read only `data/D4` (`git grep` of `tools/evaluate_strike_false_triggers.py`, `tools/detect_lunges.py`, `tools/tune_d4.py`, `sentry/app/strike_eval.py`). Robot-camera walking that is never scored for strikes: `D6_reid_1128_s1` 9.8 min, `s1b` 3.9, `s2` 9.4, `D7_neg_1128` 8.8 (used only by `week-08/lunge_pixels/scripts/d7_area_rule.py`), `d3b_1205` 55.3 min. About 30-85 extra minutes against the 7.8 false triggers per 5 min estimate (minutes with a person in view not counted here: HINT).
+2. **Public face benchmarks downloaded, never evaluated** (VERIFIED): `data/public/fr_eval/` holds `lfw.bin`, `cfp_fp.bin`, `cfp_ff.bin`, `agedb_30.bin`, `calfw.bin`, `cplfw.bin`, `talfw.bin`; no script reads them (only the download command in `week-09/face_finetune_research.md:99`). A TAR at FAR 1 % on LFW/CPLFW for the deployed buffalo_s is a cheap outside-identity check for the face row now that outside volunteers are dropped (C10).
+3. **`data/rdet/kr_1`** (VERIFIED): 741 frames + `steps/`, no `log.csv`/`summary.json`, referenced nowhere (only `kr_2` is used). A second KR run on 12-05 is worth one cross-score: KR is the r_det bottleneck (2.4 m). Check first why it has no log (aborted run?). `rdet/r1_1` is marked INVALID (`INVALID.txt`).
+4. **Head-and-chest door crops** (VERIFIED unused): `data/esp32_door_1113/run2_guided_enrolment/seq_{1.8,2.4,3.0}_{away,straight}.jpg` (6 ESP32 frames at known distances) and `data/whitelist_1116/DQK.npz`. Small, but labelled by distance for the open "door head-and-chest person model" row (`Task Status.md:76`).
+5. **`data/d3b_1205/jetbot/`** robot-camera stream during the door walk-ins (55 min, 65 k frames): only the crossing segment and the door crops are used (`door_lock_replay.py`, `door_to_robot_rdet.py`). The robot view of each walk-in is a free robot-view query set for C3b (segments in `data/d3b_1205/segments.csv`). HINT: whether each person is in the robot view during those segments is not checked.
+6. `data/Market-1203 dataset.zip` (root of `data/`): referenced nowhere; likely a leftover copy next to `data/public/market1501` (HINT, contents not opened).
+
+## 3. Code not wired, divergent, duplicated or placeholder
+
+1. **This branch is far from main** (VERIFIED). Merge base 6e9a6dc. `origin/main` has 28 files this branch lacks, including `sentry/perception/pose.py` (LungeDetector), `sentry/perception/exit.py`, `sentry/app/strike_eval.py`, `sentry/app/edge_fallback.py`, `sentry/app/exit_monitor.py`, `jetson/obstacle_layer.py`, `tools/detect_lunges.py`, `tools/stage_a_parity.py`; this branch has 12 files main lacks (`sentry/nav/stuck.py`, `tools/rdet_session.py`, `tools/trial_ui.py`, `tools/reid_export.py`, `tools/d4_eval.py`, ...). The local `main` ref is stale (e24d7e2). Rebase or merge before wiring #155.
+2. **LungeDetector not live** (VERIFIED, matches `Task Status.md:77`): `origin/main:sentry/perception/pose.py:52`; its only users are the offline `tools/detect_lunges.py` and `tools/evaluate_strike_false_triggers.py`; `origin/main:tools/pursue_live.py:384` `--evade` injects STRIKE from key `e` only.
+3. **Coverage planner not on main** (VERIFIED): `sentry/nav/coverage.py` exists only on `origin/kouun-rokku/w09-coverage-search`.
+4. **Door 5 Hz scheduler only in the profiler** (HINT, from `week-06/classroom_1111_pm/README.md:186`, code not traced): the GPU budget passes only with it, so the live app needs the same schedule.
+5. **Config placeholders and their evidence** (VERIFIED lines):
+   - `config.toml:81` `detection_radius_m = 3.0` PLACEHOLDER: evidence for 2.4 m at 0.70 (section 1, row 10).
+   - `config.toml:218` `lock_similarity = 0.70` provisional: same-day impostor p99 0.684, max 0.720 (`session-1205.md:18`); door enrolment never acquires at 0.70 (`:50`), so the lock must use robot-view enrolment and a robot-view threshold (still open).
+   - `config.toml:185` `[reid] model` provisional: no encoder beat osnet_ain_x1_0 on the 12-05 frames (`session-1205.md:29,39`), enough to freeze it with the 3-identity limit.
+   - `calib/motion.json` `min_pwm` 0.12 and gains dated 2026-10-11 (old robot): zeroes the right wheel in the strike pulse (`week-08/evasion_floor_1128/README.md:13`).
+   - `config.toml:264` `[tower] marker_m = 0.05` "printed edge not measured yet": a ruler measurement, 1 minute.
+   - `config.toml:294` `[door_live]` provisional; `config.toml:11` `control_key` file missing, so control packets are unsigned (C15).
+6. **Duplicates / dead code** (VERIFIED): `reports/DoanQuocKien/week-08/reid_emulation/scripts/log_tracks.py` and `log_tracks_s1.py` are 27-line near copies (4 diff lines). `tools/` holds 20 one-off report builders and checkers of the November report package (`tools/build_m*_hnhl*.py` x13, `tools/check_m*`, `export_m*`, `render_m*`): candidates to move under `reports/HuynhNguyenHoaiLoc/` or delete. Stale worktrees (`git worktree list`): 7 "prunable" under an old temp scratchpad, `.claude/worktrees/agent-a4f311c6b69c31f7f` (locked), `D:/CS532/wt113`, `D:/CS532/wt132`.
+7. **Skipped tests** (VERIFIED): no unconditional skips; all skips are data/GPU/dependency gated (`tests/test_calibrate_fisheye.py:46` needs `data/D1/checkerboard`, `tests/test_entrance.py:167` XFeat weights, `test_reid_gpu.py`, `test_tracker_gpu.py`, `test_issue43_gpu.py` need CUDA). On KR's CPU laptop they never run; run `pytest -m gpu` on DQK's laptop before freezing.
+
+## 4. Risks
+
+1. **Faces in the public repo** (VERIFIED, decided): `team_data/D2_1028.zip` (11.7 MB, tracked) holds the team's faces and incidental cafe bystanders; its password is in `docs/Team Data Sharing.md` (line 19 says so). Accepted by the team (`docs/Implementation Plan.md:115`), but the bystanders did not consent; stays in history forever. Also tracked: 397 masked D5 frames (`data/D5/*`), 86 chair frames (`assets/d1/obstacles_2026-10-15/`), `reports/DoanQuocKien/week-06/classroom_1111_pm/data/chair_range_frames_1113_blurred.zip` (2.5 MB).
+2. **Default robot credentials documented publicly** (HINT): `reports/DoanQuocKien/week-01/robot_checks.md:15` Jupyter on :8888 with password `jetbot`; `reports/DoanQuocKien/week-01/robot_remote_checks.txt:88` shows the container `privileged=true net=host`. On a shared hotspot anyone in range with the repo could reach a school-owned robot. Whether the password is still the default was not checked.
+3. **Unsigned control** (VERIFIED): `data/control.key` absent (`config.toml:11`), so `robot_udp` accepts unsigned packets (C15).
+4. **`.claude/` is untracked but not ignored** (VERIFIED, `git status --ignored .claude`): only `settings.local.json` is ignored; a `git add -A` would add the locked agent worktree copy and settings.
+5. **No large-file problem**: biggest tracked file is the D2 zip (11.7 MB); everything else < 2.5 MB (VERIFIED, 2480 tracked files).
+6. **Stale or contradictory ledger lines** (VERIFIED):
+   - `docs/Task Status.md:30` "128 ms measured 12-11" vs `:73` `latency_1111` (old robot, 11-11): date typo.
+   - `:13` C3b "OPEN, scheduled 2026-12-05" vs `:68-70` DONE / PARTIAL / DONE negative for the same task.
+   - `:32` fisheye UNVERIFIED and `:52` GPU budget UNVERIFIED while the numbers exist (section 1, rows 1-2).
+   - `:43` sector UNVERIFIED: should state the synthetic 99.7 % and that real D2 is open.
+   - `:77` "detector on main" is true for `origin/main` only, not for the working branch.
+   - `CLAUDE.md` still describes the MPU6050 as being fixed for an old deadline; a branch `DoanQuocKien/w08-drop-mpu6050` exists in the worktree list (HINT: check whether the gyro was dropped and update the sentence).
+
+## Method notes
+- Relative obstacle error recomputed from `judge_*.json` `sets.*.objects.*` (`found_fraction >= 0.5`, `|median_error_m| / tape_m`).
+- Uplink spread: `t_rx - t_cap` per frame, split into 30 s windows, minus each window's minimum (removes clock offset and drift), pooled percentiles. It is a lower bound on the latency spread, not the latency.
+- Not run: any robot tool, training, or git command that changes state.
