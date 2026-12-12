@@ -127,17 +127,21 @@ class OccupancyGrid:
         yield from touching(x1, y1)[1:]
         yield er, ec
 
-    def update(self, pose, obstacles=(), seen_floor=()):
+    def update(self, pose, obstacles=(), seen_floor=(), carve_obstacle_rays=False):
         """Both sequences contain GroundPoint in the rectified camera ground frame.
 
         Insert all occupied endpoints BEFORE floor rays. An obstacle ray itself
         never clears floor. Only independently confirmed seen_floor rays do.
+        carve_obstacle_rays (default False = old behaviour): also clear the floor between the lens and each
+        obstacle endpoint (the camera saw that floor); the endpoint itself stays OCCUPIED.
         """
         robot_cell = self.world_to_cell(pose.x_m, pose.y_m)
         if robot_cell is None:
             raise ValueError("robot outside map; choose a larger/configured extent")
         obstacle_world = [self.ground_to_world(pose, p) for p in obstacles]
         floor_world = [self.ground_to_world(pose, p) for p in seen_floor]
+        if carve_obstacle_rays:
+            floor_world = obstacle_world + floor_world
         for xy in obstacle_world:
             cell = self.world_to_cell(*xy)
             if cell is not None:

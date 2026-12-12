@@ -28,6 +28,7 @@ from pathlib import Path
 
 from sentry.config import frames_allowed, load
 from sentry.nav.explore import ExploreSettings, Explorer, fresh_command
+from sentry.nav.freespace import fan_columns, seen_floor_points
 from sentry.nav.gridmap import OccupancyGrid, Pose2D
 from sentry.nav.stuck import MotionGauge, StuckDetector
 from sentry.nav.wheel_model import WheelModel
@@ -86,6 +87,8 @@ def main():
     fr.add_argument("--no-save-frames", dest="save_frames", action="store_false", help="do not save the raw frames")
     ap.set_defaults(save_frames=None)                    # default: saved when --out is under data/, never elsewhere
     ap.add_argument("--no-stuck", action="store_true", help="switch the image-based stuck detector off")
+    ap.add_argument("--carve-free", action="store_true", help="OFF by default: also mark the floor between the lens and each detected obstacle endpoint FREE (sentry/nav/freespace.py)")
+    ap.add_argument("--carve-fan", action="store_true", help="OFF by default, needs --carve-free: also carve a fan of floor rays at [freespace] range_m where no detection box covers the column (can leak through walls the detector misses)")
     a = ap.parse_args()
     try:
         a.save_frames = frames_allowed(a.out, a.save_frames)
@@ -98,6 +101,8 @@ def main():
     a.ip = resolve(a.ip)
     password = jetbot_ssh.password(a.password)
     settings = ExploreSettings(box_half_m=a.box, max_time_s=a.seconds)
+    if a.carve_fan and not a.carve_free:
+        ap.error("--carve-fan needs --carve-free")
     ssh = jetbot_ssh.connect(a.ip, a.user, password)
 
     volts0 = ina219_bus_volts(jetbot_ssh.sudo(ssh, "i2cget -y 1 0x41 0x02 w", password))
@@ -110,6 +115,8 @@ def main():
     print("camera pose %s | floor %s | box +/-%.1f m | %.0f s" % (geo.session, a.floor, a.box, a.seconds))
     explorer = Explorer(settings, geo.size)
     grid = OccupancyGrid.from_config()
+    fs_cfg = load()["freespace"]
+    fan_cols = fan_columns(geo, fs_cfg["range_m"], fs_cfg["step_px"]) if a.carve_fan else None
     model = WheelModel()
     control_port = load()["net"]["control_port"]
     cmd = {"v": 0.0, "w": 0.0, "t": time.time()}
@@ -250,7 +257,11 @@ def main():
             cmd.update(v=c.v, w=c.w, t=now)
             state_t[c.state] = state_t.get(c.state, 0.0) + dt
             if obs is not None:
-                grid.update(Pose2D(x, y, yaw), obs.ground_points)
+                if a.carve_free:
+                    fan = seen_floor_points(geo, obs, fs_cfg["range_m"], fs_cfg["step_px"], fs_cfg["margin_px"], fan_cols) if a.carve_fan else ()
+                    grid.update(Pose2D(x, y, yaw), obs.ground_points, fan, carve_obstacle_rays=True)
+                else:
+                    grid.update(Pose2D(x, y, yaw), obs.ground_points)       # unchanged default
                 near = nearest_resolved(obs)
                 if near is not None and (min_near is None or near < min_near):
                     min_near = near
@@ -304,7 +315,7 @@ def main():
     summary = {"label": a.label, "dry_run": a.dry_run, "end_reason": end["reason"], "seconds": round(time.time() - t0, 1), "path_m_dead_reckoned": round(path_m, 2),
                "time_in_state_s": {k: round(v, 1) for k, v in state_t.items()}, "min_resolved_distance_m": min_near, "frames_with_unresolved_obstacle": n_unres,
                "frames": len(rows), "detect_ms_mean": round(sum(det_ms) / len(det_ms), 1) if det_ms else None, "battery_v_start": volts0, "battery_v_end": volts1,
-               "camera_pose_session": geo.session, "camera_pose_file": a.camera_pose, "floor_type": a.floor, "settings": asdict(settings), "image_noise_floor": sdet.noise, "stuck_margin": a.stuck_margin, "stuck_events": sum(r[-1] for r in rows),
+               "camera_pose_session": geo.session, "camera_pose_file": a.camera_pose, "floor_type": a.floor, "carve_free": a.carve_free, "carve_fan": a.carve_fan, "settings": asdict(settings), "image_noise_floor": sdet.noise, "stuck_margin": a.stuck_margin, "stuck_events": sum(r[-1] for r in rows),
                "collisions_reported_by_operator": collisions, "date": time.strftime("%Y-%m-%d %H:%M")}
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     print("saved", run_dir)

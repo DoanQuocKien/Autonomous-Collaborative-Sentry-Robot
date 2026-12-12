@@ -347,3 +347,8 @@ prompt_window_s = 10.0
 # tools/deploy_live --find-door (sentry/app/find_door_runner.py); range = ref_range_m (entrance.json, measured once per room) * (ref_area / area)^(1/exponent)
 stand_off_m = 2.25               # the robot is 2.0-2.5 m from the door: the tower stands 0.25 m closer, inside the 1.5-3.0 m entrance window
 area_exponent = 2.0              # 2026-11-20 data 2.0-2.4; the older fit (tools.approach_door default) is 1.6
+
+[freespace]                          # sentry/nav/freespace.py + tools.explore_live --carve-free (opt-in; off in live runs unless the flag is passed)
+range_m = 1.2                        # fan of floor rays at this ground range; keep short: undetected walls are carved through (MEASURE false_free on the robot)
+step_px = 4                          # fan column spacing (about 0.8 deg per column: no unknown gaps between rays at 1.2 m with 0.1 m cells)
+margin_px = 12                       # columns this close to a detection box are not carved
