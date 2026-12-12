@@ -61,7 +61,8 @@ REACQ_DIST_GATE_M = 1.0
 REACQ_MAX_LOST_S = 3.0
 
 
-COLS = ["t", "track_id", "dist_m", "forward_m", "left_m", "yaw_err", "feet_cut", "range_src", "foot_forward_m", "v_req", "w_req", "v", "w", "suppressed", "mode", "event", "obstacle_m", "obstacle_blocked", "tracks", "reid_cos"]
+COLS = ["t", "track_id", "dist_m", "forward_m", "left_m", "yaw_err", "feet_cut", "range_src", "foot_forward_m", "v_req", "w_req", "v", "w", "suppressed", "mode", "event", "obstacle_m", "obstacle_blocked", "tracks", "reid_cos",
+        "pitch_reg_deg", "pitch_est_deg", "pitch_frame_deg", "pitch_disagree_deg", "pitch_run", "roll_est_deg", "pitch_used_deg", "pitch_conf", "dist_reg_m"]
 
 
 def obstacle_input(obs, size, unresolved_bottom=None):
@@ -200,8 +201,10 @@ class Pursuit(object):
     """The pure decision logic (no hardware): feed it the tracked boxes of each frame, get (v, w) and a log row. Testable with fakes."""
 
     def __init__(self, controller, model, ground_point, undistort_points, size, lock_range_m=3.5, lost_stop_s=OBS_STALE_S, lost_end_s=5.0, feet_row_offset_px=0.0, integrate=True, trunk_fn=None,
-                 lunge_detector=None, state_machine=None, evasion=None, strike_lock=None, reid_gate=None):
+                 lunge_detector=None, state_machine=None, evasion=None, strike_lock=None, reid_gate=None, jump_gate=None):
         self.reid_gate = reid_gate                 # None = lock changes by geometry only (default); dict(similarity, margin, enrol_frames): see _appearance_ok
+        self.jump_gate = jump_gate                 # None = off; dict(distance_m, max_dt_s, hold_s, range_m): see _jump_check
+        self._jump_prev, self._no_lock_until, self.target_box = None, -1e9, None
         self._ref_vecs, self._ref = [], None       # OSNet vectors of the first locked person while no other box touches it -> fixed reference
         self.trunk_fn = trunk_fn                  # callable(kxy, kconf) -> (forward_m, left_m) or None; None = foot-row range only
         self._trunk_hist = {}                      # track id -> recent (forward, left) from the trunk length
@@ -260,7 +263,7 @@ class Pursuit(object):
         """The manoeuvre is over (seconds of blind driving): forget the target and the controller state, so the largest person within the lock range is locked again (the tracker may have given the person a new id)."""
         self.target_id, self.t_seen, self.last_seen = None, None, None
         self._lost_ref = t                         # no person seen since the handover: --lost-end-s counts from here
-        self._dist_hist, self._trunk_hist, self._yaw_phase = [], {}, 0
+        self._dist_hist, self._trunk_hist, self._yaw_phase, self._jump_prev = [], {}, 0, None
         self._parked = False
         self.ctl.reset()
         if self.lunge_detector is not None:
@@ -278,6 +281,21 @@ class Pursuit(object):
             return False
         s = float(self._ref @ v)
         return s >= self.reid_gate["similarity"] and all(s - float(self._ref @ u) >= self.reid_gate["margin"] for k, u in appearance.items() if k != tid)
+
+    def _jump_check(self, t, valid):
+        """Motion-consistency gate (2026-12-12, d3_1211 39.2 s): the HELD id's floor position moved more than `distance_m` since the previous frame (no walking person or
+        robot does that in `max_dt_s`), so the tracker moved the id onto another person's legs. Drop the target and lock nobody for `hold_s` (the id is not re-trusted).
+        Needs a floor point in both frames (with the feet cut off, YAW_ONLY, nothing can be checked) and a SECOND person in view (an id transfer needs one; a lone person's box-bottom jitter reads
+        as 1 m jumps at 1.5 m range with this low, upward-looking camera: 3 false drops in d3_1211 without this condition). -> True when it fired."""
+        prev, cur = self._jump_prev, valid.get(self.target_id)
+        gp = cur[1] if cur is not None else None
+        self._jump_prev = None if gp is None else (self.target_id, gp.forward_m, gp.left_m, t)
+        if self.jump_gate is None or prev is None or gp is None or prev[0] != self.target_id or t - prev[3] > self.jump_gate["max_dt_s"] or len(valid) < 2:
+            return False
+        if math.hypot(gp.forward_m - prev[1], gp.left_m - prev[2]) <= self.jump_gate["distance_m"] or min(gp.distance_m, math.hypot(prev[1], prev[2])) > self.jump_gate["range_m"]:
+            return False                              # beyond range_m the foot-row range itself jitters by more than distance_m (0.09 m per px at 1.6 m): D4 9.9 s, a far person, 1 false drop
+        self.target_id, self._no_lock_until, self._jump_prev = None, t + self.jump_gate["hold_s"], None
+        return True
 
     def _enrol(self, valid, appearance):
         """Reference = mean of the first `enrol_frames` vectors of the locked person taken while no other box overlaps it (no merge, no occluder). Fixed after that."""
@@ -329,14 +347,15 @@ class Pursuit(object):
                 src[tid] = "trunk"
                 valid[tid] = (xyxy, GroundPoint(fwd, left), cut, ye)                 # the trunk range replaces the foot-row range (the feet may even be cut off)
                 src[tid] = ("trunk", gp.forward_m if gp is not None else None)
-        rejected = False
-        if self.target_id is None:
+        rejected = jumped = self._jump_check(t, valid)
+        locking = t >= self._no_lock_until
+        if self.target_id is None and locking:
             cands = [(max(0.0, (b[0][2] - b[0][0]) * (b[0][3] - b[0][1])), tid) for tid, b in valid.items() if b[1] is not None and b[1].distance_m <= self.lock_range_m]
             ok = [c for c in cands if self._appearance_ok(c[1], appearance)]
             rejected = len(ok) < len(cands)
             if ok:
                 self.target_id = max(ok)[1]
-        if self.target_id is not None and self.target_id not in valid and self.t_seen is not None and self.last_seen is not None and t - self.t_seen <= REACQ_MAX_LOST_S:
+        if locking and self.target_id is not None and self.target_id not in valid and self.t_seen is not None and self.last_seen is not None and t - self.t_seen <= REACQ_MAX_LOST_S:
             # the tracker may have given the same person a new id after a blur: re-lock only on ONE person near the last position
             near = [tid for tid, b in valid.items() if abs(b[3] - self.last_seen[0]) <= REACQ_YAW_GATE
                     and (b[1] is None or self.last_seen[1] is None or abs(b[1].distance_m - self.last_seen[1]) <= REACQ_DIST_GATE_M)]
@@ -348,6 +367,7 @@ class Pursuit(object):
                     rejected = True                                   # 2026-12-11 (d3_1211 66.7 s): the one box left was the distractor walking in front of the target
         if self.target_id in valid:
             self._enrol(valid, appearance)
+        self.target_box = valid[self.target_id][0] if self.target_id in valid else None
 
         strike_triggered = False
         if self.lunge_detector is not None and (fresh is None or fresh()):
@@ -544,6 +564,8 @@ class Pursuit(object):
             row["reid_cos"] = round(float(self._ref @ appearance[self.target_id]), 3)
         if reacq:
             row["event"] = "REACQUIRE"
+        elif jumped:
+            row["event"] = "JUMP_REJECT"
         elif rejected and self.target_id not in valid:
             row["event"] = "REID_REJECT"
         self.rows.append(row)
@@ -686,6 +708,8 @@ def main():
     ap.add_argument("--tower-avoid", action="store_true", help="the ESP32 tower (50 mm ArUco ids 10-13 on its faces, [tower] in config.toml): inside trigger_m turn 90 deg away, 0.8 m sideways, turn back, straight on until clear, then re-lock the target (sentry/nav/tower_avoid.py; the manoeuvre is open loop and UNTESTED with a person)")
     ap.add_argument("--reid-gate", action="store_true", default=None, help="OSNet re-ID gate on every lock change (default [pursuit] reid_gate; one more OSNet pass per person per frame)")
     ap.add_argument("--reid-similarity", type=float, default=None, help="gate cosine (default [pursuit] reid_gate_similarity)")
+    ap.add_argument("--jump-gate", action="store_true", default=None, help="motion-consistency gate: drop the target when its floor position jumps more than [pursuit] jump_gate_distance_m between frames (tracker id transfer; default [pursuit] jump_gate, off)")
+    ap.add_argument("--auto-pitch", choices=("log", "apply"), default=None, help="person-based camera pitch (sentry/perception/person_tilt.py): log = estimate columns in log.csv only (pitch_*, roll_est_deg, dist_reg_m), apply = also move the live pitch when confident (needs the pose model; default off)")
     ap.add_argument("--out", default="data/pursuit")
     ap.add_argument("--status", default="data/pursuit/live_status.json", help="live numbers for tools.trial_ui, rewritten every frame (empty string: off)")
     a = ap.parse_args()
@@ -737,8 +761,13 @@ def main():
         embed = make_embedder(load()["reid"])
         effective_config["reid_gate"] = reid_gate
         print("re-ID gate ON: %s" % reid_gate, flush=True)
+    jump_gate = None
+    if a.jump_gate or (a.jump_gate is None and pc.get("jump_gate", False)):
+        jump_gate = dict(distance_m=float(pc["jump_gate_distance_m"]), max_dt_s=float(pc["jump_gate_max_dt_s"]), hold_s=float(pc["jump_gate_hold_s"]), range_m=float(pc["jump_gate_range_m"]))
+        effective_config["jump_gate"] = jump_gate
+        print("jump gate ON: %s" % jump_gate, flush=True)
     pursuit = Pursuit(ctl, model, ground_point, geom.undistort_points, geom.size, a.lock_range, lost_end_s=a.lost_end_s, feet_row_offset_px=feet_off,
-                      integrate=not a.dry_run and not a.evade_only, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock, reid_gate=reid_gate)
+                      integrate=not a.dry_run and not a.evade_only, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock, reid_gate=reid_gate, jump_gate=jump_gate)
     pursuit.search_w = 0.5 if a.search else 0.0
     tower_ta = tower_obj = look = None
     tower_state = {"pending": False}
@@ -755,12 +784,21 @@ def main():
     pose_fn = None
     need_pose = (
         a.range_source == "trunk"
+        or a.auto_pitch is not None
         or (lunge_detector is not None and (a.evade_pose or lunge_detector.settings.ankle_rise_fraction > 0.0))
     )
     if need_pose:
         pose_fn = make_pose(a.pose_weights, load())
         if a.range_source == "trunk":
             pursuit.trunk_fn = lambda kxy, kconf: trunk_range(kxy, kconf, geom.undistort_points, geom.K, geom.pitch, trunk_m, trunk_conf)
+    auto_pitch = ref_geom = None
+    if a.auto_pitch is not None:
+        import copy
+        from sentry.perception.person_tilt import AutoPitch
+        ref_geom = copy.copy(geom)                                              # the registered pose, never moved: the range it gives is logged next to the live one
+        auto_pitch = AutoPitch(geom, apply=a.auto_pitch == "apply", band_deg=float(pc["auto_pitch_band_deg"]), n_consecutive=int(pc["auto_pitch_n_consecutive"]), alpha=float(pc["auto_pitch_alpha"]))
+        effective_config["auto_pitch"] = dict(mode=a.auto_pitch, band_deg=auto_pitch.band, n_consecutive=auto_pitch.n, alpha=auto_pitch.alpha, registered_deg=auto_pitch.registered)
+        print("auto pitch %s: registered %.2f deg, band +-%.1f deg (obstacle detector keeps its own registered pose)" % (a.auto_pitch, auto_pitch.registered, auto_pitch.band), flush=True)
     if a.no_obstacles:
         print("WARNING --no-obstacles: NO obstacle stop of any kind (pursuit override, forward lock, tower-avoid abort). R1 is the only stop: keep the floor clear.", flush=True)
     print("camera pose %s: pitch %.2f deg, lens %.3f m. Obstacle avoidance is UNTESTED on the robot (floor %s): keep the floor clear, hold R1, release at any problem." % (a.camera_pose, math.degrees(geom.pitch), geom.height_m, a.floor), flush=True)
@@ -817,13 +855,24 @@ def main():
             "t_perceive_in_wall": t0_wall,
             "t_perceive_in_perf": t0_perf,
         }
+        people = pose_fn(frame) if pose_fn is not None else None
         v, w = pursuit.update(
-            t, tracks, pose_fn(frame) if pose_fn is not None else None, obstacles,
+            t, tracks, people, obstacles,
             t_cap=t_cap, epoch=epoch, seq=seq, frame_meta=fmeta, ev_clock=ev_clock,
             on_strike_accepted=on_strike_accepted,
             fresh=lambda: time.perf_counter() - t0_perf <= MAX_PROCESS_S,
             appearance=embed(frame, tracks) if embed is not None else None,
         )
+        if auto_pitch is not None and pursuit.rows:
+            tb, tp = pursuit.target_box, None
+            if tb is not None and people:
+                best = max(((iou(tb, p[0]), p) for p in map(_unpack_pose_person, people)), key=lambda m: m[0])
+                tp = best[1] if best[0] >= TRUNK_IOU else None
+            row = pursuit.rows[-1]
+            row.update(auto_pitch.update(*(tp or (None, None, None))))
+            if tb is not None:
+                gp_reg = foot_point(ref_geom.ground_point, ref_geom.undistort_points, tb, ref_geom.size, pursuit.feet_row_offset_px)[0]
+                row["dist_reg_m"] = None if gp_reg is None else round(gp_reg.distance_m, 3)
         ev_running = evasion is not None and evasion.active(ev_clock if ev_clock is not None else time.perf_counter())
         if time.perf_counter() - t0_perf > MAX_PROCESS_S and not ev_running:  # a slow frame is an old view of the world: never drive on it
             v, w = 0.0, 0.0

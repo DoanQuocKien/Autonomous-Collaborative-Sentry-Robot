@@ -280,6 +280,17 @@ reid_gate = false               # off: tested offline on ONE moving run only (d3
 reid_gate_similarity = 0.65     # d3_1211 replay: KR (distractor) <= 0.58, 0.55 let KR in at 67.7 s; HNHL close-up leg crops read 0.44-0.55 (re-locks wait for a fuller view)
 reid_gate_margin = 0.05
 reid_gate_enrol_frames = 10
+# Motion-consistency gate (--jump-gate, 2026-12-12, reports/DoanQuocKien/week-10/track_tilt_1212.md): the held id moved more than jump_gate_distance_m on the floor between two frames
+# (<= jump_gate_max_dt_s apart): the tracker moved the id onto another person; drop the target and lock nobody for jump_gate_hold_s. ONE moving run (d3_1211), default off.
+jump_gate = false
+jump_gate_distance_m = 0.55
+jump_gate_max_dt_s = 0.25
+jump_gate_hold_s = 1.0
+jump_gate_range_m = 1.2           # only when the nearer of the two floor points is closer than this (a close occluder); farther out the foot-row range jitters more than the 0.55 m
+# Person-based camera pitch (--auto-pitch log|apply, sentry/perception/person_tilt.py AutoPitch): the estimate is always logged; apply needs n consecutive agreeing frames and a value within band of the registered pitch.
+auto_pitch_band_deg = 6.0
+auto_pitch_n_consecutive = 8
+auto_pitch_alpha = 0.05
 
 [tower]
 # ESP32 tower: one 50 mm ArUco marker (ids 10-13) per face, see sentry/nav/tower_avoid.py (dorm range test 2026-11-18: lost at 1.64 / 1.23 / 1.07 m for 0 / 30 / 45 deg faces, reports/DoanQuocKien/week-07/tower_marker_range_1118)

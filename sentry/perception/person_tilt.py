@@ -1,5 +1,5 @@
 """Live camera pitch (and roll) from a standing person: no marker page, no new hardware (week-10 prototype, DQK; evidence in
-reports/DoanQuocKien/week-10/live_tilt_1211.md). NOT wired into tools/pursue_live.py or tools/explore_live.py yet.
+reports/DoanQuocKien/week-10/live_tilt_1211.md). Wired into tools/pursue_live.py behind --auto-pitch log|apply (AutoPitch, 2026-12-12; default off); not in explore_live.
 
 A standing person gives one floor contact (the box bottom, `feet_row_offset_px` higher) and two lengths with a population prior: the shoulder-to-hip
 trunk (0.50 m, as in body_range.py) and the box height (stature 1.70 m). For every candidate pitch the floor contact gives the person's distance, which
@@ -9,6 +9,7 @@ On 2026-11-11 (pitch -4.11 deg from an ArUco page, 3 people, 1.2-2.4 m) the per-
 
 Convention as camera.py: pitch positive = looking DOWN; roll undone about the principal point exactly like CameraGeometry.ground_point. Camera height fixed.
 """
+import copy
 import math
 from collections import deque
 
@@ -112,3 +113,29 @@ class PersonTilt:
         x, p = np.array([e["x"] for e in self.hist]), np.array([e["pitch_deg"] for e in self.hist])
         slope = float(np.polyfit(x, p, 1)[0])
         return float(np.clip(self.roll_deg - slope, -self.roll_range, self.roll_range))
+
+
+class AutoPitch:
+    """tools/pursue_live --auto-pitch: PersonTilt on a PRIVATE copy of the geometry (the live one is untouched unless `apply`), plus the audit values for log.csv.
+    A frame's estimate counts as confident when (1) the two person priors agreed (person_pitch accepted it), (2) `n_consecutive` frames in a row were accepted,
+    (3) the median-filtered pitch is within `band_deg` of the REGISTERED pitch (the pose file's). With `apply`, only then the live pitch moves, by `alpha` of the
+    gap per confident frame (EMA); roll is estimated and logged, never applied (unverified, see live_tilt_1211.md). Never claims accuracy: no ground truth yet."""
+
+    def __init__(self, geometry, apply=False, band_deg=6.0, n_consecutive=8, alpha=0.05, **tilt_kw):
+        self.live, self.apply, self.band, self.n, self.alpha = geometry, apply, band_deg, n_consecutive, alpha
+        self.registered = math.degrees(geometry.pitch)
+        self.tilt = PersonTilt(copy.copy(geometry), **tilt_kw)
+        self.used, self.run = self.registered, 0
+
+    def update(self, box, kxy, kconf):
+        """box/kxy/kconf of the tracked target's pose person, or None. -> dict of log columns (rounded)."""
+        e = None if box is None else self.tilt.update(box, kxy, kconf)
+        self.run = self.run + 1 if e is not None else 0
+        est = self.tilt.pitch_deg if len(self.tilt.hist) >= self.tilt.min_samples else None
+        confident = e is not None and est is not None and self.run >= self.n and abs(est - self.registered) <= self.band
+        if confident and self.apply:
+            self.used += self.alpha * (est - self.used)
+            self.live.set_pitch_deg(self.used)
+        r = lambda v: None if v is None else round(float(v), 3)
+        return dict(pitch_reg_deg=r(self.registered), pitch_est_deg=r(est), pitch_frame_deg=r(e and e["pitch_deg"]), pitch_disagree_deg=r(e and abs(e["trunk_deg"] - e["stature_deg"])),
+                    pitch_run=self.run, roll_est_deg=r(self.tilt.roll_deg), pitch_used_deg=r(math.degrees(self.live.pitch)), pitch_conf=int(confident))
