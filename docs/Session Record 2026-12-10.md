@@ -32,7 +32,7 @@ Camera pitch changes whenever the robot moves (memory `project-camera-tilt-chang
 | D3 wrong lock | cause: the geometric re-acquire rule (one person near the last position) took the single box that covered KR and HNHL; `pursue_live` has no re-ID and does not use the 0.70/0.38 thresholds. Replay fixed to use the run clock (it had replayed out of order at 10 fps). New optional `--reid-gate` (`[pursuit] reid_gate*` in config.toml, off by default; OSNet cosine >= 0.65 and a 0.05 margin): replay 4.0 to 1.33 switches per minute; D3b and D4 stay 0 but do not test the gate; one moving run. Left: the 39.4 s id transfer (OSNet cannot separate the two on leg crops) | `reports/DoanQuocKien/week-10/d3_lock_1211.md`, `tests/test_pursue_reid_gate.py`; commit `31b4ed1` on `DoanQuocKien/w10-d3-lock-gate`, cherry-picked here |
 
 ## 4. Repo state
-- Working branch `DoanQuocKien/w10-audit-fixes` (PR #164, stacked on PR #152, retargeted to main). Last pushed commit when this was written: `6760611`. Both #152 and #164 are OPEN with HNHL's CHANGES_REQUESTED; main requires an approving review, so nothing is merged. Main was merged into both branches on 12-10 (conflicts resolved, full suite 1182 passed, 8 skipped on #164).
+- Working branch `DoanQuocKien/w10-audit-fixes` (PR #164, stacked on PR #152, retargeted to main). Last pushed commit when this was written: `6760611`; see `git log` for the current head (f824b9b on 2026-12-12). Both #152 and #164 are OPEN with HNHL's CHANGES_REQUESTED; main requires an approving review, so nothing is merged. Main was merged into both branches on 12-10 (conflicts resolved, full suite 1182 passed, 8 skipped on #164).
 - Commits of this session on the branch: `9038b8a` D3 ledger + `d3` protocol, `d696fa2` handshake ledger + D3 record, `ecb39f6` Thursday outcome + Saturday list, `fd9100c` tower pose, `984e2c9` stale ledger rows + plan tags + Setup + return checklist, `ea35845` strike study, `8129eb5` strike corrections, `d0b123d` pose-box change, `1cc8e8b` tilt prototype, `6760611` tilt ledger row.
 - Issue comments posted: #159 (C5, min_pwm), #161 (C2, strike status, correction), #157 (r_det 2.4 m, left open until #164 merges).
 - Local leftovers (not part of the repo history): agent worktrees under `.claude/worktrees/` and branches `DoanQuocKien/w10-strike-rule-1211`, `DoanQuocKien/w10-live-tilt`, `worktree-agent-*`, `w09fix`; also `D:/CS532/wt113`, `wt132`. Prune with `git worktree remove` once the D3 agent is done.
@@ -58,6 +58,6 @@ Battery 11.80 V at the last check (12.59 V in the morning): charge before Saturd
 Launch recipe: `export JETBOT_PASSWORD=jetbot PYTHONPATH=.` and `/c/Users/admin/miniconda3/envs/sentry/python.exe -m tools.<name>` from the repo root; hold Start 1.5 s to arm the e-stop, hold R1 to move.
 
 ## 8. Open decisions for DQK
-- Redeploy newer `jetson/obstacle_layer.py` and `espcam.py` to the robot (Saturday's exploration may use obstacle_layer).
+- Redeploy newer `jetson/obstacle_layer.py` and `espcam.py` to the robot (not needed for Saturday: only the edge fallback and bench tools import them, checked 2026-12-12).
 - Wire the person-based tilt estimate into pursuit and exploration only after the Saturday ground truth.
 - HNHL must re-review #152 and #164 before anything merges.
