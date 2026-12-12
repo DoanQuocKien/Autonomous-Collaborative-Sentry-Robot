@@ -124,13 +124,13 @@ def read_log(run_dir):
     return rows
 
 
-def pursuit_samples(run_dir, source="tracker"):
+def pursuit_samples(run_dir, source="tracker", off_path=None):
     """Target stream of a pursuit run. source: tracker (the ByteTrack Kalman box the live detector got), det (raw YOLOv8n
     box with IoU >= 0.4 to it) or pose (YOLOv8n-pose person with IoU >= 0.4 to it, with keypoints, as --evade-pose)."""
     log = read_log(run_dir)
     off = None
     if source != "tracker":
-        p = Path(run_dir) / "offline_1211.jsonl"
+        p = Path(off_path or Path(run_dir) / "offline_1211.jsonl")
         off = {round(r["t"], 3): r for r in (json.loads(l) for l in p.open(encoding="utf-8"))}
     out = []
     for t, tid, dist, tracks in log:
@@ -445,12 +445,12 @@ def sweep(data, out, onsets_path):
 
 
 # ---------------------------------------------------------------- inference
-def infer(run_dir, det_weights, pose_weights, device="0"):
+def infer(run_dir, det_weights, pose_weights, device="0", out_path=None):
     import cv2
     from ultralytics import YOLO
     det, pose = YOLO(str(det_weights)), YOLO(str(pose_weights))
     run_dir = Path(run_dir)
-    out = (run_dir / "offline_1211.jsonl").open("w", encoding="utf-8")
+    out = Path(out_path or run_dir / "offline_1211.jsonl").open("w", encoding="utf-8")
     for t, *_ in read_log(run_dir):
         img = cv2.imread(str(run_dir / "frames" / ("%.3f.jpg" % t)))
         if img is None:
@@ -476,13 +476,14 @@ def main():
     a.add_argument("--det-weights", required=True)
     a.add_argument("--pose-weights", required=True)
     a.add_argument("--device", default="0")
+    a.add_argument("--out", default=None, help="default <run>/offline_1211.jsonl; set for read-only data folders")
     b = sub.add_parser("sweep")
     b.add_argument("--data", required=True, help="the repo's data folder (git-ignored)")
     b.add_argument("--out", required=True)
     b.add_argument("--onsets", default="reports/DoanQuocKien/week-10/strike_1211_lunge_onsets.csv")
     args = ap.parse_args()
     if args.cmd == "infer":
-        infer(args.run, args.det_weights, args.pose_weights, args.device)
+        infer(args.run, args.det_weights, args.pose_weights, args.device, args.out)
     else:
         res = sweep(args.data, args.out, args.onsets)
         print(json.dumps({k: res[k] for k in ("live_replay", "calibration_front")}, indent=1))

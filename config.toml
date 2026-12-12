@@ -62,6 +62,13 @@ evade_duration_s = 0.4
 min_bbox_area_px2 = 400.0
 keypoint_confidence = 0.5
 ankle_rise_fraction = 0.0        # disabled until an explicit D4 calibration
+# Closing-range gate (2026-12-12, reports/DoanQuocKien/week-10/strike_improve_1212.md): 0 = OFF (area cue above). > 0 replaces the area cue
+# by: box height grew > closing_height_growth within closing_height_window_s AND the bottom edge dropped > closing_drop_fraction * height
+# within closing_window_s. Study value 0.02 (not enabled live: recall/false-trigger claim is PARTIAL, needs live-rate data).
+closing_drop_fraction = 0.0
+closing_window_s = 0.5
+closing_height_growth = 0.12
+closing_height_window_s = 0.3
 
 [calibration]
 checkerboard_inner_corners = [9, 6]   # columns, rows (10 x 7 squares)

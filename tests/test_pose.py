@@ -98,3 +98,27 @@ def test_invalid_timestamps_raise_and_clear_history(t):
 def test_settings_are_finite_and_valid(kwargs):
     with pytest.raises(ValueError):
         LungeSettings(**kwargs)
+
+
+def _gated():
+    return LungeDetector(LungeSettings(closing_drop_fraction=.02))
+
+
+def test_closing_gate_ignores_arm_spread_and_gait_jitter_but_fires_on_a_step():
+    d = _gated()   # arms thrown out: area x2 in 0.1 s, same height and bottom edge -> no fire
+    assert not d.update(0., (100, 10, 160, 110)).strike
+    assert not d.update(.1, (70, 10, 190, 110)).strike
+    d.reset()      # head/leg bob at constant range: height +15 %, bottom edge fixed -> no fire
+    assert not d.update(0., (100, 20, 160, 110)).strike
+    assert not d.update(.2, (100, 5, 160, 110)).strike
+    d.reset()      # step toward the camera: height +25 %, bottom edge down 25 px within 0.3 s -> fire
+    assert not d.update(0., (100, 10, 160, 110)).strike
+    r = d.update(.2, (100, 10, 160, 135))
+    assert r.strike and r.reason == 'height_growth_closing'
+
+
+def test_closing_gate_off_by_default_keeps_the_area_cue():
+    assert LungeSettings().closing_drop_fraction == 0
+    d = LungeDetector(LungeSettings())
+    d.update(0., (100, 10, 160, 110))
+    assert d.update(.1, (70, 10, 190, 110)).reason == 'bbox_area_growth'
