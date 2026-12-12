@@ -8,7 +8,7 @@ Task 1 runs `tools.pursue_live --evade` with the automatic `LungeDetector` (KR's
 - **B:** run tomorrow on `main` and skip the session id: needs a check that the robot's new `robot_udp.py` still accepts packets without it (untested).
 - **C:** drop task 1 and run only tasks 2-5 on the current branch (the map-vs-tape script is on `main` only: copy the file).
 
-Common to all robot tasks: `python -m tools.jetbot_status auto` first, stop below 10.5 V (12.40 V on 2026-12-10); e-stop armed with Start held 1.5 s, R1 held to move; speed cap 0.3; `--camera-pose calib/camera_pose_tower_1202_1.json` (newest pose, same mount, no new pose); record raw frames and per-frame logs (faces local only); the robot never runs without one person at the gamepad and the floor around it clear.
+Common to all robot tasks: `python -m tools.jetbot_status auto` first, stop below 10.5 V (12.40 V on 2026-12-10); e-stop armed with Start held 1.5 s, R1 held to move; speed cap 0.3; `--camera-pose calib/camera_pose_tower_1210_1.json` (newest pose, same mount, no new pose); record raw frames and per-frame logs (faces local only); the robot never runs without one person at the gamepad and the floor around it clear.
 
 ---
 
@@ -17,7 +17,7 @@ Common to all robot tasks: `python -m tools.jetbot_status auto` first, stop belo
 
 **Roles.** DQK: gamepad (Start, R1), laptop. HNHL: the lunger, with a foam pad (a cushion or sleeping mat held against the chest, no hard objects). KR: spotter at 2 m to the side (calls stop), logs trial numbers, watches the contact.
 
-**Setup (5 min).** 3 x 3 m cleared floor, robot facing HNHL at 1.5 m, nobody else in view. First `python -m tools.pursue_live --label strike_1211 --camera-pose calib/camera_pose_tower_1202_1.json --evade --evade-pose --dry-run` for 20 s (no commands: confirms the detector sees HNHL and the frame rate is about 20 fps).
+**Setup (5 min).** 3 x 3 m cleared floor, robot facing HNHL at 1.5 m, nobody else in view. First `python -m tools.pursue_live --label strike_1211 --camera-pose calib/camera_pose_tower_1210_1.json --evade --evade-pose --dry-run` for 20 s (no commands: confirms the detector sees HNHL and the frame rate is about 20 fps).
 
 **Trials.**
 1. **Lunges (10, about 12 min).** HNHL stands at 1.5 to 2.0 m, then lunges toward the robot with the pad, one lunge per 10 s, KR calls the trial number. DQK holds R1. For each trial the log records: STRIKE fired yes or no, frame-to-command latency, evade pulse executed (v = -1.0 scaled by the 0.3 cap, w = +/-0.8, 400 ms), robot displacement, pad contact yes or no.
@@ -38,7 +38,7 @@ Common to all robot tasks: `python -m tools.jetbot_status auto` first, stop belo
 
 **Roles.** DQK: gamepad. HNHL and KR: the two walkers. HNHL is the target (largest person within 3.5 m at the first valid frame); KR is the distractor who crosses.
 
-**Run.** `python -m tools.pursue_live --label d3_1211 --camera-pose calib/camera_pose_tower_1202_1.json --seconds 180 --search`. Sequence (3 min): 40 s HNHL walks away slowly in a straight line, robot follows; 40 s HNHL walks, KR crosses between robot and HNHL twice; 40 s HNHL stops 3 s (hold) then resumes; 40 s both walk side by side, then separate; 20 s KR leaves view and returns. KR does not wear the same top as HNHL (both wore black jackets on 12-05: change one).
+**Run.** `python -m tools.pursue_live --label d3_1211 --camera-pose calib/camera_pose_tower_1210_1.json --seconds 180 --search`. Sequence (3 min): 40 s HNHL walks away slowly in a straight line, robot follows; 40 s HNHL walks, KR crosses between robot and HNHL twice; 40 s HNHL stops 3 s (hold) then resumes; 40 s both walk side by side, then separate; 20 s KR leaves view and returns. KR does not wear the same top as HNHL (both wore black jackets on 12-05: change one).
 
 **Pass criteria (plan).** ID switches <= 1 per minute in two-person scenes; re-lock after a crossing recorded. **Pursuit band is not a criterion** (C7 abandoned).
 **Output.** `data/pursuit/d3_1211_<n>/`; replay with `python -m tools.reid_passes` for the per-minute switches. Ledger rows: C3, Tracking, C4.
@@ -48,11 +48,11 @@ Common to all robot tasks: `python -m tools.jetbot_status auto` first, stop belo
 ---
 
 ## Task 3. C6 leftovers: hug test, map against tape, sweet-spot 5 of 5 (DQK robot, KR tape and script, HNHL observer, 40 min)
-**What exists.** Phase 1 ran on the robot on 12-02 (two full 92 s runs, about 16 m of dead-reckoned path, maps in `data/explore/c6_live_1202_*/grid.npz`). The stuck detector fired only in a dry run, never on a real hug. KR's `tools.evaluate_map_tape` exists on `main` and has never produced an output. The sweet-spot was run 6 times on rooms declared from tape (2 strict), never on a map the robot built.
+**What exists.** Phase 1 ran on the robot on 12-02 (two full 92 s runs, about 16 m of dead-reckoned path, maps in `data/explore/c6_live_1202_*/grid.npz`). The stuck detector fired only in a dry run, never on a real hug. KR's `tools.evaluate_map_tape` exists on `main` and on this branch and has never produced an output. The sweet-spot was run 6 times on rooms declared from tape (2 strict), never on a map the robot built.
 
-**3a. Stuck-detector hug test (10 min).** Drive `python -m tools.explore_live --label hug_1211 --floor glossy --camera-pose calib/camera_pose_tower_1202_1.json --seconds 60` toward a wall with the box limit relaxed (`--box 3`), HNHL ready at the wall. Three trials: head-on, 45 degrees, into a corner. Pass: the stuck detector fires and the robot backs away within 5 s each time (log field `stuck_events` > 0), no collision damage; the operator logs contact. This is a real hug: keep the speed cap at 0.3 and a foam pad on the wall.
+**3a. Stuck-detector hug test (10 min).** Drive `python -m tools.explore_live --label hug_1211 --floor glossy --camera-pose calib/camera_pose_tower_1210_1.json --seconds 60` toward a wall with the box limit relaxed (`--box 3`), HNHL ready at the wall. Three trials: head-on, 45 degrees, into a corner. Pass: the stuck detector fires and the robot backs away within 5 s each time (log field `stuck_events` > 0), no collision damage; the operator logs contact. This is a real hug: keep the speed cap at 0.3 and a foam pad on the wall.
 
-**3b. Map against tape (15 min).** Place 20 tape-marked obstacles (chairs, boxes, plants: the detector's classes) around the arena. KR measures each (x, y) with the tape and writes `obstacles_tape.csv` (world metres, schema in the script header). DQK runs `python -m tools.explore_live --label map_1211 --floor glossy --camera-pose calib/camera_pose_tower_1202_1.json --seconds 180`, then `python -m tools.evaluate_map_tape --map data/explore/map_1211_<n>/grid.npz --tape obstacles_tape.csv --out reports/DoanQuocKien/week-10/map_vs_tape_1211.json`. Pass: >= 80 % of 20 obstacles have an occupied cell within 20 cm. **Expected:** dead-reckoning heading error is about +/-10 degrees per metre, so the map may fail; the result is the first measured number. Walls are not detected, only obstacles.
+**3b. Map against tape (15 min).** Place 20 tape-marked obstacles (chairs, boxes, plants: the detector's classes) around the arena. KR measures each (x, y) with the tape and writes `obstacles_tape.csv` (world metres, schema in the script header). DQK runs `python -m tools.explore_live --label map_1211 --floor glossy --camera-pose calib/camera_pose_tower_1210_1.json --seconds 180`, then `python -m tools.evaluate_map_tape --map data/explore/map_1211_<n>/grid.npz --tape obstacles_tape.csv --out reports/DoanQuocKien/week-10/map_vs_tape_1211.json`. Pass: >= 80 % of 20 obstacles have an occupied cell within 20 cm. **Expected:** dead-reckoning heading error is about +/-10 degrees per metre, so the map may fail; the result is the first measured number. Walls are not detected, only obstacles.
 
 **3c. Sweet-spot on the built map (15 min).** On the map from 3b, run the sweet-spot selector (KR's tooling, `sentry/nav`) five times with the robot restarted from different spots. Pass: the chosen spot satisfies the 3 spec conditions in 5 of 5 runs (door 1.5-3.0 m, 1 m from furniture and walls, door in view). Plan decision 12-02: the map must come from what the robot sees, no taped declaration.
 
@@ -74,7 +74,7 @@ Common to all robot tasks: `python -m tools.jetbot_status auto` first, stop belo
 4. `python -m tools.handshake_test eval --name door_1211`.
 Pass: 10 of 10 accepts, 10 of 10 rejects, in one session, new reference, new sweep, trials never reused.
 
-**Find-door, 3 to 5 runs (15 min).** `python -m tools.session_run --label fd_1211 --camera-pose calib/camera_pose_tower_1202_1.json -- --handshake data/handshake/door_1211 --tower-place --wait 120` (needs `ref_range_m` in `data/entrance/class_door/entrance.json`; the ArUco boards around the robot as in `tools.scan_boards`). Pass: at least 3 of 5 runs reach STANDBY with the door located. Use `--no-pursuit` to stop after the first stage.
+**Find-door, 3 to 5 runs (15 min).** `python -m tools.session_run --label fd_1211 --camera-pose calib/camera_pose_tower_1210_1.json -- --handshake data/handshake/class_door_low2 --tower-place --wait 120` (needs `ref_range_m` in `data/entrance/class_door/entrance.json`; the ArUco boards around the robot as in `tools.scan_boards`). Pass: at least 3 of 5 runs reach STANDBY with the door located. Use `--no-pursuit` to stop after the first stage.
 
 **Output.** `data/handshake/door_1211/results.json`, `data/deploy/fd_1211_<n>/`. Ledger rows: C8, ESP32 handshake.
 
@@ -86,7 +86,7 @@ Pass: 10 of 10 accepts, 10 of 10 rejects, in one session, new reference, new swe
 **What exists.** Only the two 12-02 Phase 1 runs of about 92 s, collisions never logged (`collisions_reported_by_operator` null), no furniture setup. Wires: recall 0.000 (NOT MET, known miss, not part of this task).
 
 **Setup (5 min).** Clear 3 x 3 m, 4 pieces of furniture the detector knows (chair, plant, box that counts as suitcase, table) placed by HNHL and KR; nobody stands in the arena (people are not obstacles to the detector).
-**Run (5 x 3 min, 20 min with resets).** `python -m tools.explore_live --label rep_1211 --floor glossy --camera-pose calib/camera_pose_tower_1202_1.json --seconds 180` five times, furniture moved between runs. The operator tells the tool the collisions at the end of each run (`collisions_reported_by_operator`): a collision is any contact, not only damage. DQK holds R1; HNHL and KR each watch one side and call contact. Repulsion distance 0.6 m (config).
+**Run (5 x 3 min, 20 min with resets).** `python -m tools.explore_live --label rep_1211 --floor glossy --camera-pose calib/camera_pose_tower_1210_1.json --seconds 180` five times, furniture moved between runs. The operator tells the tool the collisions at the end of each run (`collisions_reported_by_operator`): a collision is any contact, not only damage. DQK holds R1; HNHL and KR each watch one side and call contact. Repulsion distance 0.6 m (config).
 **Pass.** 0 collisions in 5 x 3 min. **Expected:** on the glossy floor most obstacles have no distance (issue #43), so the robot stops instead of detouring; stops are fine, contact is not.
 **Output.** `data/explore/rep_1211_<n>/`; ledger rows: Obstacle repulsion, C9.
 
