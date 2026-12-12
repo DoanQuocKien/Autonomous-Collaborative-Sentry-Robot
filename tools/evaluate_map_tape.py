@@ -21,6 +21,7 @@ import argparse
 import csv
 import hashlib
 import json
+import sys
 import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -313,7 +314,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         grid = OccupancyGrid.load(args.map)
         base = OccupancyGrid.load(args.baseline_map) if args.baseline_map is not None else None
         pose = _parse_pose_arg(args.pose)
-        obs, excluded = load_tape_obstacles(args.tape, default_pose=pose)
+        try:
+            obs, excluded = load_tape_obstacles(args.tape, default_pose=pose)
+        except ValueError as e:                              # bad tape input is exit 2, not a traceback that looks like a failed gate (exit 1)
+            print("ERROR: bad tape CSV: %s" % e, file=sys.stderr)
+            return 2
         report = evaluate_map_against_tape(
             grid,
             obs,
