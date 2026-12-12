@@ -209,10 +209,13 @@ def control_loop(runner, model, cmd, end, get_flag, get_link, seconds, clock=tim
     return rows, (x, y, yaw), path
 
 
-def make_handshake(folder):
-    """EntranceDetector enrolled with the ESP32's own reference frames and calibrated on the sweep (as tools.handshake_test eval)."""
+def make_handshake(folder, from_robot=False):
+    """EntranceDetector enrolled with the ESP32's own reference frames and calibrated on the sweep (as tools.handshake_test eval). from_robot: returned EMPTY, enrolled later by enrol_from_robot()."""
     import cv2
     from sentry.perception.entrance import EntranceConfig, EntranceDetector
+    if from_robot:
+        print("handshake detector: reference = the robot's own frame at the stand-off (sweep from %s)" % folder, flush=True)
+        return EntranceDetector(None, EntranceConfig())
     root = Path(folder)
     refs = [cv2.imread(str(p)) for p in sorted((root / "ref").glob("r*.jpg"))]
     sweep = [cv2.imread(str(p)) for p in sorted((root / "sweep").glob("s*.jpg"))]
@@ -223,6 +226,27 @@ def make_handshake(folder):
     thr = det.calibrate(sweep[::2] if len(sweep) > 60 else sweep)
     print("handshake detector: %d reference frames, XFeat threshold %s" % (len(refs), thr[0]), flush=True)
     return det
+
+
+def enrol_from_robot(det, robot_frame, folder, hfov, pitch, min_inliers=0, save_to=None, yaw=0.0):
+    """Render the robot's frame as the ESP32 view, enrol it as the only reference and calibrate the XFeat threshold on the sweep. -> the rendered view."""
+    import cv2
+    from sentry.perception.virtual_view import load_fisheye, render_esp_view
+    K, D, size = load_fisheye()
+    view = render_esp_view(robot_frame, K, D, hfov_deg=hfov, pitch_deg=pitch, yaw_deg=yaw, size=(640, 480))
+    det.enroll_esp32([view])
+    if min_inliers > 0:
+        det.xfeat_thr = min_inliers                     # the fixed floor replaces the sweep calibration (it was 2-4 s at the stand-off, while R1 is held)
+    else:
+        sweep = [cv2.imread(str(p)) for p in sorted((Path(folder) / "sweep").glob("s*.jpg"))]
+        if not sweep:
+            raise SystemExit("%s needs sweep/s*.jpg" % folder)
+        det.calibrate(sweep[::4])
+    thr = (det.xfeat_thr,)
+    print("handshake reference from the robot: XFeat threshold %s (hfov %.0f, pitch %+.0f)" % (thr[0], hfov, pitch), flush=True)
+    if save_to is not None:
+        cv2.imwrite(str(save_to), view)
+    return view
 
 
 def new_run_dir(out, label):
@@ -278,6 +302,11 @@ def main():
     ap.add_argument("--servo-stop", type=float, default=0.87, help="--servo-marker: stop at this camera-to-board range (m) = the sweet spot's distance to the board")
     ap.add_argument("--min-battery", type=float, default=MIN_BATTERY_V, help="refuse to start below this pack voltage (project rule: 11.1 V is OK, 10.5 V stop; the speed model is calibrated at 11.8-12.2 V)")
     ap.add_argument("--no-save-frames", action="store_true", help="by default every robot video frame of the run is saved (JPEG q80, with its time) in <run>/frames for later analysis; faces may be in them: data/ stays local")
+    ap.add_argument("--handshake-from-robot", action="store_true", help="the --handshake folder supplies only sweep/ (negatives); the reference is the ROBOT's own frame at the stand-off, rendered as the ESP32's flat narrow view (sentry/perception/virtual_view.py), so the tower's mounting angle does not matter")
+    ap.add_argument("--aim-deg", type=float, default=0.0, help="--find-door: the detected door bearing the Sentry centres on, in degrees (+ = door to the left). The detector centres on its inlier centroid, which sat about 8 deg right of the visual door centre on 2026-12-12 (detector +5, tape/image about 13), so +8 aims the Sentry at the visual centre")
+    ap.add_argument("--hs-hfov", type=float, default=35.0, help="--handshake-from-robot: virtual horizontal field of view in degrees (matched to the ESP32, not calibrated; offline 2026-12-12: 35-40 separated best)")
+    ap.add_argument("--hs-min-inliers", type=int, default=60, help="--handshake-from-robot: XFeat inlier floor. The sweep-only threshold (about 27) is too low: tower frames from the wrong pose still see part of the door and reach 41-54 inliers, true placements gave 83-117 offline")
+    ap.add_argument("--hs-pitch", type=float, default=20.0, help="--handshake-from-robot: virtual up-tilt in degrees (the tower sits low and aims up at the door)")
     ap.add_argument("--hs-span", type=float, default=5.0, help="handshake rule: window in seconds (the detector answers at about 1.5-2.2 fps in a live run: 5 s holds 7-11 answers)")
     ap.add_argument("--hs-frames", type=int, default=6, help="handshake rule: at least this many detector answers in the window")
     ap.add_argument("--hs-frac", type=float, default=0.7, help="handshake rule: at least this fraction of them in view (the camera is placed still: a real placement gives a steady majority)")
@@ -363,7 +392,8 @@ def main():
         if a.esp_ip is None:
             raise SystemExit("no ESP32 found on this network (is it powered and on the hotspot? give --esp-ip)")
         print("ESP32 found at %s" % a.esp_ip, flush=True)
-    detector = None if a.handshake == "manual" else make_handshake(a.handshake)
+    detector = None if a.handshake == "manual" else make_handshake(a.handshake, a.handshake_from_robot)
+    hs_robot = {"on": bool(a.handshake_from_robot and detector is not None), "ready": False, "frame": None, "view": None}
     sm = StateMachine()                                                  # StateMachineConfig.from_toml(): config.toml [thresholds] + [state_machine]
     pose_now = {"p": (0.0, 0.0, 0.0)}
     fixer, fixed = None, {"m": None, "servo": None}
@@ -372,6 +402,7 @@ def main():
         s = fixed["servo"]
         return (s[1], s[2]) if s is not None and time.time() - s[0] < 0.6 else None
     servo_tr, servo_log, frames_buf = None, [], []
+    esp_frames = []
     hs_log, frame_log, fix_n = [], [], {"calls": 0, "hits": 0}      # every handshake answer (t, in_view, inliers), every robot frame (t_wall, seq, t_cap), MarkerFix calls and non-None results
     if a.servo_marker is not None:
         from sentry.nav.localization import LocalizationTracker
@@ -389,7 +420,7 @@ def main():
         fd_ref = reference_scale(a.entrance)
         if a.stand_off is not None and fd_ref is None:
             raise SystemExit("ABORT: --stand-off needs ref_range_m in %s/entrance.json (the one-time enrolment scale)" % a.entrance)
-        runner = FindDoorRunner(sm, speaker, ref=fd_ref, stand_off_m=a.stand_off, exponent=a.area_exponent)
+        runner = FindDoorRunner(sm, speaker, ref=fd_ref, stand_off_m=a.stand_off, exponent=a.area_exponent, aim_deg=a.aim_deg)
         entrance_det = EntranceDetector.load(a.entrance, camera=Camera.from_json("calib/camera.json"))
         print("entrance detector loaded from %s; the robot measures the door, centres on it%s, no coordinates" % (a.entrance, "" if a.stand_off is None else " and drives to a %.2f m stand-off" % a.stand_off), flush=True)
     elif a.door is not None:
@@ -433,8 +464,12 @@ def main():
                 frame = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
                 if frame is None:
                     continue
+                if hs_robot["on"] and not hs_robot["ready"]:
+                    continue                                   # no reference yet: the robot has not reached the stand-off
                 res = detector.detect(frame)
                 now = time.time()
+                if len(esp_frames) < 600 and esp["frames"] % 2 == 0:
+                    esp_frames.append((now, jpg))                 # the tower's own view, for the angle needed to see people entering (local only, like every frame)
                 window.add(now, res.in_view)
                 esp.update(in_view=window.in_view(now), t=now, inliers=int(res.inliers), single_frame=bool(res.in_view))
                 esp["frames"] += 1
@@ -510,6 +545,7 @@ def main():
                 if f is None:
                     continue
                 link["t"] = time.time()
+                hs_robot["frame"] = f.frame_bgr
                 frame_log.append((round(time.time(), 3), f.seq, f.t_cap))
                 if not a.no_save_frames:
                     ok_, jpg = cv2.imencode(".jpg", f.frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, 80])
@@ -576,6 +612,16 @@ def main():
         threads.extend([threading.Thread(target=sender), threading.Thread(target=watcher), threading.Thread(target=frames)])
     if detector is not None:
         threads.append(threading.Thread(target=esp_reader))
+    if hs_robot["on"]:
+        def robot_reference():
+            while not done.is_set() and sm.state != State.WAIT_CAMERA:
+                time.sleep(0.1)
+            time.sleep(0.5)                                    # the robot has just stopped: let the frame settle
+            if done.is_set() or hs_robot["frame"] is None:
+                return
+            hs_robot["view"] = enrol_from_robot(detector, hs_robot["frame"].copy(), a.handshake, a.hs_hfov, a.hs_pitch, a.hs_min_inliers)
+            hs_robot["ready"] = True
+        threads.append(threading.Thread(target=robot_reference))
     if gate is not None:
         def tower_prompt():
             while not done.is_set():
@@ -671,6 +717,13 @@ def main():
                 w_ = csv.writer(fh)
                 w_.writerow(head)
                 w_.writerows(data)
+    if esp_frames:
+        (run_dir / "esp_frames").mkdir(exist_ok=True)
+        for t_, jpg in esp_frames:
+            (run_dir / "esp_frames" / ("%.3f.jpg" % t_)).write_bytes(jpg)
+    if hs_robot["view"] is not None:
+        import cv2
+        cv2.imwrite(str(run_dir / "hs_robot_reference.jpg"), hs_robot["view"])      # the rendered ESP-like view that was the reference; the robot frame itself is in frames/
     if frames_buf:
         (run_dir / "frames").mkdir(exist_ok=True)
         for t_, jpg in frames_buf:

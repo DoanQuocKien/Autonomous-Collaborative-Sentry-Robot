@@ -61,3 +61,14 @@ Launch recipe: `export JETBOT_PASSWORD=jetbot PYTHONPATH=.` and `/c/Users/admin/
 - Redeploy newer `jetson/obstacle_layer.py` and `espcam.py` to the robot (not needed for Saturday: only the edge fallback and bench tools import them, checked 2026-12-12).
 - Wire the person-based tilt estimate into pursuit and exploration only after the Saturday ground truth.
 - HNHL must re-review #152 and #164 before anything merges.
+
+## 9. Saturday 12-12 solo session: what happened (DQK alone; report `reports/DoanQuocKien/week-10/robot_day_1212.md`)
+- Find-door -> STANDBY: 4 of 5 (acceptance 3 of 5 met). Sentry-frame handshake reference, `--aim-deg -7` for the stop offset; run 3 failed (time limit), cause not found.
+- `e` pulse on the floor: 0.14 / 0.13 m back, 45 deg right (11-28 record: 72-90 deg), 2 pulses.
+- Hug test, 3 trials on the padded wall: stuck detector missed the head-on push each time, caught side contacts later.
+- C9 exploration with chairs: not run; the start check blocks on any visible distance-less chair on the glossy floor.
+- Strike recording: stopped by decision, no new data.
+- Not done / dropped: C9 repulsion runs, map against tape (no map), sweet-spot, strike data, D3 live re-run, C5 re-run.
+- Robot state at the end: battery 11.38 V (charge), 5 W mode, clean shutdown; only its own run logs changed.
+- Uncommitted at the end of the session: `sentry/perception/virtual_view.py`, `tests/test_virtual_view.py`, `tools/deploy_live.py` (`--handshake-from-robot`, `--aim-deg`, Tower frames saved per run), `calib/camera_pose_tower_1212_1.json`, this report folder.
+

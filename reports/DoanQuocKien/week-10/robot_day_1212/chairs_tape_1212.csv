@@ -1,0 +1,4 @@
+obstacle_id,label,x_m,y_m
+c1,chair,1.2,0.0
+c2,chair,1.2,0.6
+c3,chair,0.6,-1.2
