@@ -89,3 +89,15 @@ def test_session_forwards_evade_to_stage2_pursuit(monkeypatch, tmp_path):
     assert exc.value.code == 0
     assert len(calls) == 2
     assert '--evade' in calls[1]
+
+
+@pytest.mark.parametrize('tail,count', [([], 1), (['--', '--wait', '5'], 1), (['--', '--camera-pose', 'own.json'], 1)])
+def test_stage1_gets_camera_pose_once(monkeypatch, tmp_path, tail, count):
+    monkeypatch.chdir(tmp_path)
+    calls = []
+    monkeypatch.setattr(sys, 'argv', ['session_run', '--label', 'take', '--camera-pose', 'pose.json', '--no-pursuit'] + tail)
+    monkeypatch.setattr(session_run.subprocess, 'call', lambda c: calls.append(c) or 1)
+    with pytest.raises(SystemExit):
+        session_run.main()
+    assert calls[0].count('--camera-pose') == count
+    assert calls[0][calls[0].index('--camera-pose') + 1] == ('own.json' if 'own.json' in tail else 'pose.json')

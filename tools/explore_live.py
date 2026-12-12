@@ -275,18 +275,25 @@ def main():
             th.join()
         rx.close()
 
-    volts1 = ina219_bus_volts(jetbot_ssh.sudo(ssh, "i2cget -y 1 0x41 0x02 w", password))
+    try:
+        volts1 = ina219_bus_volts(jetbot_ssh.sudo(ssh, "i2cget -y 1 0x41 0x02 w", password))
+    except Exception:
+        volts1 = None                                        # SSH lost during the run (an end reason): the log and grid must still be saved
     time.sleep(1.2)
     beep(1000, 300)
     beep(1000, 300)
-    print("ENDED: %s | %.1f s | path %.1f m | battery %.2f -> %.2f V" % (end["reason"], time.time() - t0, path_m, volts0, volts1))
+    print("ENDED: %s | %.1f s | path %.1f m | battery %.2f -> %s V" % (end["reason"], time.time() - t0, path_m, volts0, "?" if volts1 is None else "%.2f" % volts1))
     collisions = None
     if not a.dry_run:
-        try:
-            raw = input("Collisions or touches during the run (number, Enter to skip): ").strip()
-            collisions = int(raw) if raw else None
-        except (EOFError, ValueError):
-            collisions = None
+        for _ in range(3):                                   # a typo is asked again, not silently dropped
+            try:
+                raw = input("Collisions or touches during the run (number, Enter to skip): ").strip()
+                collisions = int(raw) if raw else None
+                break
+            except ValueError:
+                print("not a number: type 0, 1, 2 ... or just Enter")
+            except (EOFError, KeyboardInterrupt, OSError):
+                break
     if run_dir is None:
         raise SystemExit("nothing to save: the run never started")
     with open(run_dir / "log.csv", "w", newline="") as fh:

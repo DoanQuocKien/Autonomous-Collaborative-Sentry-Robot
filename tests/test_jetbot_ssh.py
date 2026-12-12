@@ -65,3 +65,8 @@ def test_sudo_prompt_text_from_stderr_is_not_part_of_the_output():
             return Stream(), Stream(b"0xd25d\n"), Stream(b"[sudo] password for jetbot:")   # what the real robot printed
 
     assert jetbot_ssh.sudo(Client(), "i2cget -y 1 0x41 0x02 w", "pw") == "0xd25d"
+
+
+def test_unreachable_robot_gives_a_clear_error_not_a_stack_trace(tmp_path):
+    with pytest.raises(jetbot_ssh.RobotSSHError, match="SSH"):
+        jetbot_ssh.connect("127.0.0.1", "jetbot", "x", pin=tmp_path / "pin", timeout=1)   # nothing listens on port 22 here (or the login is refused)

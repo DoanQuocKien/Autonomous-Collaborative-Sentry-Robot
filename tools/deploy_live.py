@@ -618,7 +618,10 @@ def main():
     if ssh is not None:
         from tools import jetbot_ssh
         from tools.jetbot_status import ina219_bus_volts
-        volts1 = ina219_bus_volts(jetbot_ssh.sudo(ssh, "i2cget -y 1 0x41 0x02 w", password))
+        try:
+            volts1 = ina219_bus_volts(jetbot_ssh.sudo(ssh, "i2cget -y 1 0x41 0x02 w", password))
+        except Exception:
+            volts1 = None                                    # SSH lost during the run: end voltage unknown, the evidence below must still be saved
     time.sleep(1.2)
     beep(1000, 300)
     beep(1000, 300)
