@@ -15,7 +15,8 @@ from sentry.app.phase2_pipeline import OSNetAppearanceExtractor, Phase2Pipeline
 from sentry.config import DEFAULT_PATH, load
 from sentry.net.frame import VideoFrame
 from sentry.net.mjpeg_rx import MJPEGReceiver
-from sentry.perception.face import FaceVerifier, InsightFaceEncoder, load_whitelist
+from sentry.perception.face import (FaceVerifier, InsightFaceEncoder, face_threshold, load_whitelist, make_face_encoder,
+                                    read_whitelist_meta)
 from sentry.perception.obstacle import YOLOPredictor
 from sentry.perception.sector import SectorConfig
 from sentry.perception.tracker import PersonTracker
@@ -71,7 +72,15 @@ def replay_frames(path, manifest):
         yield VideoFrame(row["seq"], row["t"], row["t"], row["t"], bgr, payload)
 
 
-def load_door_encoder(config_path):
+def face_options(cfg, model=None, synthetic=None, decision_frames=None):
+    """(model, synthetic enrolment, decision frames): CLI value, else [face] in config.toml; the defaults are the legacy path."""
+    f = cfg.get("face", {})
+    return (model or f.get("model", "buffalo_s"),
+            bool(f.get("synthetic_enrol", False) if synthetic is None else synthetic),
+            int(f.get("decision_frames", 0) if decision_frames is None else decision_frames))
+
+
+def load_door_encoder(config_path, model="buffalo_s"):
     cfg = load(config_path)
     base = Path(config_path).resolve().parent
     face_root = (base / cfg["pipeline_profile"]["face_root"]).resolve()
@@ -79,6 +88,8 @@ def load_door_encoder(config_path):
         if not (face_root / "models" / "buffalo_s" / name).is_file():
             raise FileNotFoundError("fetch local InsightFace weights first: " + name)
     face_device = "cpu" if str(cfg["reid"]["device"]) == "cpu" else "cuda"
+    if model != "buffalo_s":   # adaface_ir50: buffalo_s detects and aligns, IR50 embeds; falls back to buffalo_s with a message
+        return make_face_encoder(model, device=face_device, model_root=face_root)[0]
     return InsightFaceEncoder(device=face_device, model_root=face_root)
 
 
@@ -102,10 +113,19 @@ def warmup_models(monitor, iterations):
                 duration_s=time.perf_counter() - started, excluded_from_entries=True)
 
 
-def build_monitor(config_path, whitelist_dir, settings, emit, *, live, warmup=True):
+def build_monitor(config_path, whitelist_dir, settings, emit, *, live, warmup=True,
+                  face_model=None, synthetic_enrol=None, decision_frames=None):
     cfg = load(config_path)
     base = Path(config_path).resolve().parent
-    whitelist = load_whitelist(whitelist_dir)
+    model, synthetic, n_frames = face_options(cfg, face_model, synthetic_enrol, decision_frames)
+    encoder = load_door_encoder(config_path, model)
+    model = getattr(encoder, "model_name", "buffalo_s")      # the effective model after a fallback
+    meta = read_whitelist_meta(whitelist_dir)
+    if meta["model"] != model or (synthetic and not meta["synthetic"]):
+        raise ValueError("whitelist %s was enrolled with %s; the monitor runs %s%s: enrol again or pick the matching "
+                         "--face-model / --whitelist" % (whitelist_dir, meta, model, " (synthetic)" if synthetic else ""))
+    synthetic = meta["synthetic"]
+    whitelist = load_whitelist(whitelist_dir, many=synthetic)
     appearance = OSNetAppearanceExtractor(config_path=config_path, device=cfg["reid"]["device"])
     rs, ts = cfg["reid"], cfg["tracking"]
     dl = cfg["door_live"]
@@ -114,12 +134,12 @@ def build_monitor(config_path, whitelist_dir, settings, emit, *, live, warmup=Tr
         dict(cfg["obstacle"], class_ids=[0], confidence=dl.get("person_confidence", ts["track_low_thresh"]),
              imgsz=rs["person_imgsz"], device=rs["person_device"]))
     tracker = PersonTracker(detector, appearance.encoder, ts, rs)
-    encoder = load_door_encoder(config_path)
-    pipeline = Phase2Pipeline(FaceVerifier(whitelist, cfg["thresholds"]["whitelist_cosine"]),
+    pipeline = Phase2Pipeline(FaceVerifier(whitelist, face_threshold(model, synthetic, cfg)),
                               appearance, sector_config=SectorConfig.from_toml(cfg))
     monitor = DoorMonitor(tracker, encoder, pipeline, settings, emit,
-                          decision_clock=time.perf_counter if live else None)
-    monitor.runtime_info = dict(
+                          decision_clock=time.perf_counter if live else None, decision_frames=n_frames)
+    monitor.face_recipe = dict(face_model=model, synthetic_enrol=synthetic, decision_frames=n_frames)
+    monitor.runtime_info = dict(face_recipe=monitor.face_recipe,
         osnet_device=str(appearance.encoder.device),
         person_weights_sha256=hashlib.sha256(person_path.read_bytes()).hexdigest(),
         face_models={name: dict(sha256=hashlib.sha256(Path(model.model_file).read_bytes()).hexdigest(),
@@ -197,6 +217,9 @@ def main(argv=None):
     parser.add_argument("--save-snapshots", action="store_true")
     parser.add_argument("--save-overlay", action="store_true", help="save private MJPEG AVI and timestamp index")
     parser.add_argument("--display", action="store_true", help="preview, Esc finishes the run")
+    parser.add_argument("--face-model", choices=("buffalo_s", "adaface_ir50"), help="face embedder (default [face] model; IR50 needs an IR50 whitelist)")
+    parser.add_argument("--synthetic-enrol", action="store_true", default=None, help="whitelist holds synthetic-variant enrolments (enroll_door --synthetic)")
+    parser.add_argument("--decision-frames", type=int, help="N > 0: decide each entry on its first N detected faces (top-3 mean); 0 = legacy voting")
     parser.add_argument("--diagnostics", action="store_true", help="private per-frame rejection counts and wall timings")
     args = parser.parse_args(argv)
     if not math.isfinite(args.seconds) or args.seconds <= 0:
@@ -219,12 +242,14 @@ def main(argv=None):
         log.flush()
         rows.append(row)
 
-    monitor = build_monitor(args.config, args.whitelist, settings, emit, live=manifest is None)
+    recipe = {k: v for k, v in dict(face_model=args.face_model, synthetic_enrol=args.synthetic_enrol,
+                                    decision_frames=args.decision_frames).items() if v is not None}   # none given: legacy call
+    monitor = build_monitor(args.config, args.whitelist, settings, emit, live=manifest is None, **recipe)
     # Reserve a new output after preflight. Partial runs keep logs and a failed status.
     out.mkdir(parents=True, exist_ok=False)
     metadata = dict(settings=asdict(settings), threshold=monitor.pipeline.face_verifier.threshold,
                     session_id=monitor.session_id,
-                    threshold_calibrated=False, appearance_model_id=monitor.tracker.encoder.model_id,
+                    threshold_calibrated=False, face_recipe=getattr(monitor, "face_recipe", None), appearance_model_id=monitor.tracker.encoder.model_id,
                     camera="esp32", timestamp_source="laptop_mjpeg_receive" if manifest is None else manifest["timestamp_source"],
                     replay=manifest is not None, t1_passed=False, motor_commands_sent=0,
                     config_sha256=hashlib.sha256(args.config.read_bytes()).hexdigest(),

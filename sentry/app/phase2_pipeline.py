@@ -150,6 +150,7 @@ class Phase2Pipeline:
         decision_timestamp=None,
         decision_clock=None,
         entry_metadata=None,
+        face_decision=None,
     ) -> Phase2EventResult:
         """Process one entrance sequence.
 
@@ -164,6 +165,7 @@ class Phase2Pipeline:
             decision_timestamp: enqueue/event time; defaults to entry time for legacy callers
             decision_clock: optional clock sampled after inference, just before enqueue
             entry_metadata: provenance fields; model identity fields are protected
+            face_decision: optional (identity, score, accepted) from face.EntryDecider; replaces the vote over face_embeddings
         """
         if timestamp is not None:
             if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)) or not math.isfinite(float(timestamp)):
@@ -204,7 +206,9 @@ class Phase2Pipeline:
             if face_embedding is not None:
                 raise ValueError("provide either one embedding or multiple face embeddings")
             samples = list(face_embeddings)
-            authorized_id, best_score, authorized = self.face_verifier.verify_many(samples, minimum_face_votes)
+            authorized_id, best_score, authorized = (
+                face_decision if face_decision is not None
+                else self.face_verifier.verify_many(samples, minimum_face_votes))
             face_embedding = samples[0]
         elif face_embedding is not None:
             authorized_id, best_score, authorized = self.face_verifier.verify(face_embedding)

@@ -61,7 +61,7 @@ REACQ_DIST_GATE_M = 1.0
 REACQ_MAX_LOST_S = 3.0
 
 
-COLS = ["t", "track_id", "dist_m", "forward_m", "left_m", "yaw_err", "feet_cut", "range_src", "foot_forward_m", "v_req", "w_req", "v", "w", "suppressed", "mode", "event", "obstacle_m", "obstacle_blocked", "tracks", "reid_cos",
+COLS = ["t", "track_id", "dist_m", "forward_m", "left_m", "yaw_err", "feet_cut", "range_src", "foot_forward_m", "v_req", "w_req", "v", "w", "suppressed", "mode", "event", "obstacle_m", "obstacle_blocked", "tracks", "reid_cos", "probe_frac", "reid_abs", "reid_rel", "reid_rel_ema", "reid_gate", "lock_state",
         "pitch_reg_deg", "pitch_est_deg", "pitch_frame_deg", "pitch_disagree_deg", "pitch_run", "roll_est_deg", "pitch_used_deg", "pitch_conf", "dist_reg_m"]
 
 
@@ -201,11 +201,15 @@ class Pursuit(object):
     """The pure decision logic (no hardware): feed it the tracked boxes of each frame, get (v, w) and a log row. Testable with fakes."""
 
     def __init__(self, controller, model, ground_point, undistort_points, size, lock_range_m=3.5, lost_stop_s=OBS_STALE_S, lost_end_s=5.0, feet_row_offset_px=0.0, integrate=True, trunk_fn=None,
-                 lunge_detector=None, state_machine=None, evasion=None, strike_lock=None, reid_gate=None, jump_gate=None):
+                 lunge_detector=None, state_machine=None, evasion=None, strike_lock=None, reid_gate=None, jump_gate=None, recipe=None):
         self.reid_gate = reid_gate                 # None = lock changes by geometry only (default); dict(similarity, margin, enrol_frames): see _appearance_ok
         self.jump_gate = jump_gate                 # None = off; dict(distance_m, max_dt_s, hold_s, range_m): see _jump_check
+        self.recipe = recipe                       # None = off; dict(scorer=RelativeScorer|None, relative, rel_min, rel_margin, probe_frac): the 12-14 robot-view recipe, see sentry/perception/lock_recipe.py
+        self._rs, self._gate_note = {}, None       # per-track scores of this frame, and why the gate said no/yes on this frame
         self._jump_prev, self._no_lock_until, self.target_box = None, -1e9, None
         self._ref_vecs, self._ref = [], None       # OSNet vectors of the first locked person while no other box touches it -> fixed reference
+        if self._scorer() is not None and self._scorer().target is not None:
+            self._ref = self._gallery_ref()
         self.trunk_fn = trunk_fn                  # callable(kxy, kconf) -> (forward_m, left_m) or None; None = foot-row range only
         self._trunk_hist = {}                      # track id -> recent (forward, left) from the trunk length
         self.integrate = integrate                 # False in dry-run and replay: no command reaches the robot, so the dead-reckoned pose must not move
@@ -278,9 +282,40 @@ class Pursuit(object):
             return True
         v = appearance.get(tid)
         if v is None:
+            self._gate_note = "no_probe"                          # no vector: box too small, or (probe_top) the head is cut off
             return False
+        if self._scorer() is not None:
+            return self._recipe_ok(tid)
         s = float(self._ref @ v)
         return s >= self.reid_gate["similarity"] and all(s - float(self._ref @ u) >= self.reid_gate["margin"] for k, u in appearance.items() if k != tid)
+
+    def _scorer(self):
+        return None if self.recipe is None else self.recipe.get("scorer")
+
+    def _gallery_ref(self):
+        m = self._scorer().g[self._scorer().target].mean(axis=0)
+        return m / np.linalg.norm(m)
+
+    def _recipe_ok(self, tid):
+        """Recipe gate (2026-12-14): cosine to the target gallery >= similarity AND the pooled relative score (target gallery minus the best other enrolled gallery) >= rel_min and
+        beats every other visible box by rel_margin. No other gallery (or --relative-score off): the absolute scores take its place with the margin of the plain gate."""
+        sc, me, rg = self._rs, self._rs.get(tid), self.reid_gate
+        if me is None:
+            self._gate_note = "no_probe"
+            return False
+        if me["abs"] < rg["similarity"]:
+            self._gate_note = "abs_low"
+            return False
+        use_rel = self.recipe["relative"] and me["rel_ema"] is not None
+        key, floor, margin = ("rel_ema", self.recipe["rel_min"], self.recipe["rel_margin"]) if use_rel else ("abs", -1.0, rg["margin"])
+        if me[key] < floor:
+            self._gate_note = "rel_low"
+            return False
+        if any(me[key] - o[key] < margin for k, o in sc.items() if k != tid and o[key] is not None):
+            self._gate_note = "margin"
+            return False
+        self._gate_note = "ok_rel" if use_rel else "ok_abs"
+        return True
 
     def _jump_check(self, t, valid):
         """Motion-consistency gate (2026-12-12, d3_1211 39.2 s): the HELD id's floor position moved more than `distance_m` since the previous frame (no walking person or
@@ -306,6 +341,9 @@ class Pursuit(object):
         if len(self._ref_vecs) >= self.reid_gate["enrol_frames"]:
             m = np.mean(self._ref_vecs, axis=0)
             self._ref = m / np.linalg.norm(m)
+            if self._scorer() is not None and self._scorer().target is None:
+                print("recipe: enrolled target = %s (best match of %d probes)" % (self._scorer().pick_target(self._ref_vecs), len(self._ref_vecs)), flush=True)
+                self._ref = self._gallery_ref()
 
     def override_command(self, v, w):
         """The caller did not send the command computed by update() (a slow frame): the pose and the log must describe what was really sent."""
@@ -317,6 +355,8 @@ class Pursuit(object):
         """tracks: [(track_id, (x1, y1, x2, y2))] of this frame in raw pixels; people: [(box, keypoints_xy, keypoints_conf)] from the pose model;
         obstacles: obstacle_input(...) of this frame, or None (no obstacle detector); appearance: {track_id: unit OSNet vector} for the re-ID gate, or None. -> (v, w)."""
         appearance = appearance or {}
+        self._gate_note = None
+        self._rs = {tid: self._scorer().score(tid, v) for tid, v in appearance.items()} if self._scorer() is not None and self._scorer().target is not None else {}
         self._advance(t)
         ev_now = float(ev_clock) if ev_clock is not None else time.perf_counter()
         sm_t = max(self.sm.t, float(t)) if self.sm is not None else float(t)
@@ -562,6 +602,10 @@ class Pursuit(object):
         row.update(v=round(v, 3), w=round(w, 3))
         if self._ref is not None and self.target_id in appearance:
             row["reid_cos"] = round(float(self._ref @ appearance[self.target_id]), 3)
+        if self.recipe is not None:
+            me = self._rs.get(self.target_id) or {}
+            row.update(probe_frac=self.recipe["probe_frac"], reid_gate=self._gate_note or "", lock_state=("LOCKED" if self.target_id in valid else "LOST") if self.target_id is not None else "NONE",
+                       **{"reid_" + k: (None if me.get(k) is None else round(me[k], 3)) for k in ("abs", "rel", "rel_ema")})
         if reacq:
             row["event"] = "REACQUIRE"
         elif jumped:
@@ -630,15 +674,21 @@ def make_pose(weights, cfg):
     return run
 
 
-def make_embedder(rs):
-    """OSNet ([reid] model) -> callable(frame_bgr, tracks) -> {track_id: unit vector} for the re-ID gate (boxes too small to crop are left out)."""
+def make_embedder(rs, probe_top=0.0, head_margin_px=4.0):
+    """OSNet ([reid] model) -> callable(frame_bgr, tracks) -> {track_id: unit vector} for the re-ID gate (boxes too small to crop are left out).
+    probe_top > 0: embed only the top fraction of each box (head and chest, like the door gallery crop), and leave out boxes whose head is cut off at the image top."""
+    from sentry.perception.lock_recipe import top_crop
     from sentry.perception.reid import OSNetEncoder, crop_person
     enc = OSNetEncoder.from_config()
 
     def run(frame, tracks):
         ids, crops = [], []
         for tid, xyxy in tracks:
-            c = crop_person(frame, xyxy, rs["min_crop_height"], rs["min_crop_width"])
+            if probe_top > 0:
+                xyxy = top_crop(xyxy, probe_top, frame.shape[0], head_margin_px)
+                if xyxy is None:
+                    continue
+            c = crop_person(frame, xyxy, rs["min_crop_height"] if not probe_top else min(16, rs["min_crop_height"]), rs["min_crop_width"])
             if c is not None:
                 ids.append(tid)
                 crops.append(c)
@@ -708,6 +758,10 @@ def main():
     ap.add_argument("--tower-avoid", action="store_true", help="the ESP32 tower (50 mm ArUco ids 10-13 on its faces, [tower] in config.toml): inside trigger_m turn 90 deg away, 0.8 m sideways, turn back, straight on until clear, then re-lock the target (sentry/nav/tower_avoid.py; the manoeuvre is open loop and UNTESTED with a person)")
     ap.add_argument("--reid-gate", action="store_true", default=None, help="OSNet re-ID gate on every lock change (default [pursuit] reid_gate; one more OSNet pass per person per frame)")
     ap.add_argument("--reid-similarity", type=float, default=None, help="gate cosine (default [pursuit] reid_gate_similarity)")
+    ap.add_argument("--probe-top", type=float, default=0.0, metavar="FRAC", help="robot-view lock recipe (2026-12-14, week-11/ident_r): embed only the top FRAC of each person box (head and chest, as the door gallery crop; recipe 0.45) at every lock decision, and only when the head is in the image. 0 = off. Implies --reid-gate")
+    ap.add_argument("--relative-score", action="store_true", help="recipe: gate on (target gallery score - best score of the OTHER enrolled galleries), pooled per track with an EMA; needs --enrolled-dir with at least two people, else the absolute gate is used")
+    ap.add_argument("--enrolled-dir", default=None, metavar="PATH", help="recipe: folder of <person>.npz galleries (key 'embeddings', unit OSNet vectors of head-and-chest door crops) of ALL enrolled people incl. the target. Implies --reid-gate; the target is --enrolled-target or, when omitted, the gallery that best matches the first locked person")
+    ap.add_argument("--enrolled-target", default=None, metavar="NAME", help="recipe: name (file stem) of the target's gallery in --enrolled-dir; omitted = picked from the enrolment frames")
     ap.add_argument("--jump-gate", action="store_true", default=None, help="motion-consistency gate: drop the target when its floor position jumps more than [pursuit] jump_gate_distance_m between frames (tracker id transfer; default [pursuit] jump_gate, off)")
     ap.add_argument("--auto-pitch", choices=("log", "apply"), default=None, help="person-based camera pitch (sentry/perception/person_tilt.py): log = estimate columns in log.csv only (pitch_*, roll_est_deg, dist_reg_m), apply = also move the live pitch when confident (needs the pose model; default off)")
     ap.add_argument("--out", default="data/pursuit")
@@ -755,19 +809,35 @@ def main():
     strike_lock = threading.RLock()
     pc = load()["pursuit"]
     reid_gate = embed = None
+    recipe = None
+    if a.probe_top < 0 or a.probe_top > 1 or (a.relative_score and not a.enrolled_dir) or (a.enrolled_target and not a.enrolled_dir):
+        ap.error("--probe-top is a fraction in [0, 1]; --relative-score and --enrolled-target need --enrolled-dir")
+    if a.probe_top > 0 or a.enrolled_dir:
+        a.reid_gate = True                                                     # the recipe is a variant of the re-ID gate
     if a.reid_gate or (a.reid_gate is None and pc.get("reid_gate", False)):
         reid_gate = dict(similarity=a.reid_similarity if a.reid_similarity is not None else float(pc["reid_gate_similarity"]),
                          margin=float(pc["reid_gate_margin"]), enrol_frames=int(pc["reid_gate_enrol_frames"]))
-        embed = make_embedder(load()["reid"])
+        embed = make_embedder(load()["reid"], a.probe_top, float(pc.get("probe_head_margin_px", 4.0)))
         effective_config["reid_gate"] = reid_gate
         print("re-ID gate ON: %s" % reid_gate, flush=True)
+        if a.probe_top > 0 or a.enrolled_dir:
+            from sentry.perception.lock_recipe import RelativeScorer, load_galleries
+            scorer = None
+            if a.enrolled_dir:
+                gal = load_galleries(a.enrolled_dir)
+                scorer = RelativeScorer(gal, a.enrolled_target, float(pc["relative_ema_alpha"]))
+                print("recipe galleries %s (%s)%s" % (sorted(gal), ", ".join("%d vecs" % len(g) for g in gal.values()), "" if len(gal) > 1 or not a.relative_score else "; ONE gallery: --relative-score falls back to the absolute gate"), flush=True)
+            recipe = dict(scorer=scorer, relative=bool(a.relative_score), rel_min=float(pc["relative_min"]), rel_margin=float(pc["relative_margin"]), probe_frac=a.probe_top)
+            effective_config["lock_recipe"] = dict(probe_top=a.probe_top, relative=recipe["relative"], enrolled_dir=a.enrolled_dir, enrolled_target=a.enrolled_target, rel_min=recipe["rel_min"], rel_margin=recipe["rel_margin"],
+                                                   ema_alpha=None if scorer is None else scorer.alpha, head_margin_px=float(pc.get("probe_head_margin_px", 4.0)))
+            print("lock recipe ON: %s" % effective_config["lock_recipe"], flush=True)
     jump_gate = None
     if a.jump_gate or (a.jump_gate is None and pc.get("jump_gate", False)):
         jump_gate = dict(distance_m=float(pc["jump_gate_distance_m"]), max_dt_s=float(pc["jump_gate_max_dt_s"]), hold_s=float(pc["jump_gate_hold_s"]), range_m=float(pc["jump_gate_range_m"]))
         effective_config["jump_gate"] = jump_gate
         print("jump gate ON: %s" % jump_gate, flush=True)
     pursuit = Pursuit(ctl, model, ground_point, geom.undistort_points, geom.size, a.lock_range, lost_end_s=a.lost_end_s, feet_row_offset_px=feet_off,
-                      integrate=not a.dry_run and not a.evade_only, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock, reid_gate=reid_gate, jump_gate=jump_gate)
+                      integrate=not a.dry_run and not a.evade_only, lunge_detector=lunge_detector, state_machine=sm, evasion=evasion, strike_lock=strike_lock, reid_gate=reid_gate, jump_gate=jump_gate, recipe=recipe)
     pursuit.search_w = 0.5 if a.search else 0.0
     tower_ta = tower_obj = look = None
     tower_state = {"pending": False}

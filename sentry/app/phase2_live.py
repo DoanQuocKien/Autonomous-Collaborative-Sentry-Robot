@@ -8,7 +8,7 @@ import uuid
 
 import numpy as np
 
-from sentry.perception.face import face_sharpness, face_yaw_ratio, normalize_embedding
+from sentry.perception.face import EntryDecider, face_sharpness, face_yaw_ratio, normalize_embedding
 from sentry.perception.reid import associate_person, crop_person, validate_image
 from sentry.app.phase2_pipeline import MockAppearanceExtractor
 
@@ -70,6 +70,8 @@ class Entry:
     confirmation_resets: int = 0
     rejections: Counter = field(default_factory=Counter)
     end_trigger: str | None = None
+    decider: object = None            # EntryDecider when decision_frames > 0
+    decider_t: list = field(default_factory=list)   # receive time of each face given to the decider
 
 
 class DoorMonitor:
@@ -80,7 +82,7 @@ class DoorMonitor:
     """
 
     def __init__(self, tracker, face_encoder, pipeline, settings, emit, *, decision_clock=None,
-                 exit_detector=None, on_target_exit=None):
+                 exit_detector=None, on_target_exit=None, decision_frames=0):
         if isinstance(pipeline.appearance_extractor, MockAppearanceExtractor):
             raise ValueError("live monitoring requires a real appearance extractor")
         self.tracker, self.face_encoder, self.pipeline = tracker, face_encoder, pipeline
@@ -88,6 +90,9 @@ class DoorMonitor:
             raise ValueError('an exit callback requires an explicitly configured exit detector')
         self.exit_detector, self.on_target_exit = exit_detector, on_target_exit
         self.last_exit_event = None
+        if type(decision_frames) is not int or decision_frames < 0:
+            raise ValueError("decision_frames: 0 (legacy voting) or a positive integer")
+        self.decision_frames = decision_frames
         self.s, self.emit, self.decision_clock = settings, emit, decision_clock
         self.session_id = uuid.uuid4().hex
         self.entries = {}
@@ -206,6 +211,7 @@ class DoorMonitor:
                     entry.hits = 0
                     entry.candidates.clear()
                     entry.observations.clear()
+                    entry.decider, entry.decider_t = None, []
                 if entry.start is None:
                     entry.start = t
                 entry.last_face = t
@@ -216,6 +222,12 @@ class DoorMonitor:
                 entry.candidates.append(candidate)
                 entry.candidates.sort(key=lambda c: c["rank"], reverse=True)
                 del entry.candidates[self.s.top_k:]
+                if self.decision_frames:
+                    if entry.decider is None:
+                        entry.decider = EntryDecider(self.decision_frames, self.s.top_k)
+                    if not entry.decider.full:
+                        entry.decider.add(self.pipeline.face_verifier.person_scores(candidate["embedding"]))
+                        entry.decider_t.append(t)
             else:
                 entry.rejections[rejection] += 1
                 sample_rejections[rejection] += 1
@@ -223,7 +235,9 @@ class DoorMonitor:
                 entry.misses += 1
             if entry.start is not None and t <= entry.start + self.pipeline.sector_config.window_s:
                 entry.observations.append((t, person.xyxy))
-            if ((entry.confirmed and entry.misses >= self.s.end_frames)
+            if entry.decider is not None and entry.decider.full:
+                self._finish(entry, t, "decision_frames")
+            elif ((entry.confirmed and entry.misses >= self.s.end_frames)
                     or t - entry.first_seen >= self.s.max_entry_s):
                 self._finish(entry, t, "max_duration" if t - entry.first_seen >= self.s.max_entry_s else "face_gap")
         for key, entry in list(self.entries.items()):
@@ -280,12 +294,15 @@ class DoorMonitor:
             entry.candidates.clear()
             return
         candidates = entry.candidates
+        decision = None
+        if entry.decider is not None and entry.decider.full:   # else fewer than N faces: legacy vote on the top-k
+            decision = entry.decider.result(self.pipeline.face_verifier.threshold)
         self.pipeline.frame_width = float(self.shape[1])
         result = self.pipeline.process_entry(
             entry.entry_id, entry.observations,
             person_crop_bgr=candidates[0]["crop"], timestamp=entry.start,
             face_embeddings=[c["embedding"] for c in candidates],
-            minimum_face_votes=self.s.minimum_votes, decision_timestamp=t,
+            minimum_face_votes=self.s.minimum_votes, face_decision=decision, decision_timestamp=t,
             decision_clock=self.decision_clock,
             entry_metadata=dict(crop_scope=self.s.crop_scope, source="esp32_door",
                                 entry_start=entry.start, face_samples=entry.hits),
@@ -293,6 +310,19 @@ class DoorMonitor:
         decision = "queued" if result.is_intruder else "authorized"
         self._log(entry, result.decision_timestamp, decision, "entry_complete", result)
         entry.candidates.clear()
+
+    def _decision_fields(self, entry, t):
+        """Per-entry evidence of the decision_frames recipe: faces used, scores, seconds from the first face; no images."""
+        d = entry.decider
+        if not self.decision_frames or d is None:
+            return {}
+        thr = self.pipeline.face_verifier.threshold
+        return dict(decision_frames=self.decision_frames, decision_faces_used=len(d.frames),
+                    decision_frame_scores=[round(max(f.values(), default=-1.0), 4) for f in d.frames],
+                    decision_entry_scores={k: round(v, 4) for k, v in d.scores().items()},
+                    decision_by_entry_rule=d.full, decision_threshold=thr,
+                    decision_first_face_t=entry.decider_t[0],
+                    decision_latency_from_first_face_s=t - entry.decider_t[0])
 
     def _log(self, entry, t, decision, reason, result=None):
         scores = [self.pipeline.face_verifier.verify(c["embedding"])[1] for c in entry.candidates]
@@ -310,6 +340,7 @@ class DoorMonitor:
                        sample_rejections=dict(entry.rejections),
                        end_trigger=entry.end_trigger or reason,
                        threshold=self.pipeline.face_verifier.threshold,
+                       **self._decision_fields(entry, t),
                        threshold_calibrated=False, crop_scope=self.s.crop_scope,
                        authorized_id=None if result is None else result.authorized_id,
                        sector="unknown" if result is None else result.sector,

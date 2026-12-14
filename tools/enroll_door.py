@@ -11,8 +11,9 @@ import numpy as np
 from sentry.app.phase2_live import DoorSettings
 from sentry.config import DEFAULT_PATH, load
 from sentry.net.mjpeg_rx import MJPEGReceiver
-from sentry.perception.face import face_sharpness, face_yaw_ratio, normalize_embedding
-from tools.monitor_door import load_door_encoder, private_path
+from sentry.perception.face import face_sharpness, face_yaw_ratio, normalize_embedding, write_whitelist_meta
+from sentry.perception.face_aug import SEED, synthetic_gallery
+from tools.monitor_door import face_options, load_door_encoder, private_path
 
 
 def pose_feedback(face, image, yaw_range, enrol, settings):
@@ -42,7 +43,8 @@ def pose_feedback(face, image, yaw_range, enrol, settings):
     return "Too far; turn back slightly toward the centre"
 
 
-def capture(receiver, encoder, settings, enrol, seconds, *, display=False, clock=time.perf_counter):
+def capture(receiver, encoder, settings, enrol, seconds, *, display=False, clock=time.perf_counter, crops=None):
+    """crops: pass a list to also receive the five aligned 112x112 face crops (synthetic enrolment; never saved)."""
     if (not math.isfinite(seconds) or seconds <= 0
             or not math.isfinite(enrol["min_face_width"]) or enrol["min_face_width"] <= 0
             or not math.isfinite(enrol["hold_s"]) or enrol["hold_s"] <= 0
@@ -87,9 +89,15 @@ def capture(receiver, encoder, settings, enrol, seconds, *, display=False, clock
                     held_since = frame.t_rx if held_since is None else held_since
                     quality = f["confidence"] * (x2 - x1) * sharp
                     if best is None or quality > best[0]:
-                        best = quality, normalize_embedding(f["embedding"])
+                        crop = None
+                        if crops is not None:
+                            from insightface.utils.face_align import norm_crop
+                            crop = norm_crop(frame.frame_bgr, f["kps"])
+                        best = quality, normalize_embedding(f["embedding"]), crop
                     if frame.t_rx - held_since >= enrol["hold_s"]:
                         vectors.append(best[1])
+                        if crops is not None:
+                            crops.append(best[2])
                         print("Captured pose %d/5" % len(vectors), flush=True)
                         held_since = best = None
                         status = None
@@ -129,6 +137,9 @@ def main(argv=None):
     ap.add_argument("--config", type=Path, default=DEFAULT_PATH)
     ap.add_argument("--seconds", type=float, default=120.)
     ap.add_argument("--display", action="store_true")
+    ap.add_argument("--synthetic", action="store_true", default=None,
+                    help="store 5 real crops + 32 synthetic variants each (165 vectors); default [face] synthetic_enrol")
+    ap.add_argument("--face-model", choices=("buffalo_s", "adaface_ir50"), help="face embedder (default [face] model)")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9_-]+", a.person_id):
         ap.error("use an anonymous ID with letters, digits, _ or -")
@@ -136,13 +147,23 @@ def main(argv=None):
     if out.exists():
         raise FileExistsError("enrolment already exists")
     cfg = load(a.config)
-    encoder = load_door_encoder(a.config)
+    model, synthetic, _ = face_options(cfg, a.face_model, a.synthetic)
+    encoder = load_door_encoder(a.config, model)
+    model = getattr(encoder, "model_name", "buffalo_s")      # effective model after a fallback
+    crops = [] if synthetic else None
     vectors = capture(MJPEGReceiver(url=a.url, request_timeout_s=2., join_timeout_s=3.), encoder,
-                      DoorSettings(**cfg["door_live"]), cfg["door_enrol"], a.seconds, display=a.display)
+                      DoorSettings(**cfg["door_live"]), cfg["door_enrol"], a.seconds, display=a.display, crops=crops)
+    if synthetic:
+        vectors = synthetic_gallery(crops, encoder.embed_aligned, SEED)
+        print("%d vectors (5 real crops x 33)" % len(vectors), flush=True)
+    elif model != "buffalo_s":
+        print("WARNING: adaface_ir50 without --synthetic: the 0.416 threshold was measured with synthetic enrolment", flush=True)
+    if synthetic or model != "buffalo_s" or (out.parent / "_model.json").is_file():
+        write_whitelist_meta(out.parent, model, synthetic)    # monitor_door refuses a whitelist from another embedder
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("xb") as stream:
         np.savez_compressed(stream, embeddings=vectors)
-    print("Saved five private embeddings to", out, flush=True)
+    print("Saved %d private embeddings to %s" % (len(vectors), out), flush=True)
 
 
 if __name__ == "__main__":

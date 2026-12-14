@@ -45,6 +45,8 @@ min_battery_live_v = 11.4        # live tools (deploy_live, pursue_live, scan_bo
 obstacle_explore_m = 0.6
 obstacle_pursuit_m = 0.5
 whitelist_cosine = 0.38          # 2026-12-09 (DQK): 12-05 walk-ins, threshold from the 11-14 door session at FAR 1 % (buffalo_s 0.381, TAR 0.943); was 0.45 (TAR 0.909) - week-10/face_thr_transfer.json
+whitelist_cosine_ir50 = 0.416    # 2026-12-14 agent F (week-11/ident_f results_final.json B2): AdaFace IR50 + synthetic enrolment, dev impostor max 0.3961 + 0.02 margin; used only with [face] model = "adaface_ir50"
+whitelist_cosine_mbf_aug = 0.447 # buffalo_s + synthetic enrolment (B1): dev impostor max 0.4272 + 0.02; the plain 5-crop path keeps whitelist_cosine
 entrance_min_m = 1.5
 entrance_max_m = 3.0
 standoff_m = 1.2
@@ -80,6 +82,9 @@ aruco_page_bottom_h_m = 0.0           # pages stand on the floor against the wal
 
 [face]                          # perception/face.py InsightFaceEncoder; the 0.38 threshold in [thresholds] was measured on buffalo_s only: re-measure it if the model changes
 model = "buffalo_s"
+# model = "adaface_ir50": AdaFace IR50 embeddings on buffalo_s det_500m faces (falls back to buffalo_s with a message if the weights are missing); CLI --face-model
+synthetic_enrol = false         # door enrolment adds 32 synthetic variants per real crop (165 vectors per person); CLI --synthetic / --synthetic-enrol
+decision_frames = 0             # 0 = legacy (top-3 by rank, 2 of 3 votes at entry end); N > 0 = one decision on the first N detected faces, top-3 mean; CLI --decision-frames
 
 [entrance]                      # perception/entrance.py: XFeat (+ DINOv2); defaults from the D1 bake-off 2026-10-12, one entrance door per room
 policy = "auto"                  # auto (XFeat with a robot-eye reference, else DINOv2) | xfeat | dino | and | or
@@ -287,6 +292,11 @@ jump_gate_distance_m = 0.55
 jump_gate_max_dt_s = 0.25
 jump_gate_hold_s = 1.0
 jump_gate_range_m = 1.2           # only when the nearer of the two floor points is closer than this (a close occluder); farther out the foot-row range jitters more than the 0.55 m
+# Robot-view lock recipe (--probe-top 0.45 --relative-score --enrolled-dir DIR, 2026-12-14, reports/DoanQuocKien/week-11/ident_r/ident_r.md): all off without the flags. Offline only (one run, 3 identities).
+probe_head_margin_px = 4.0        # --probe-top: a box whose top is within this many px of the image top has its head cut off: no probe, no lock decision
+relative_ema_alpha = 0.2          # per-track EMA of the relative score (alpha 0.2 in the report: pairwise accuracy 0.985 / 1.000)
+relative_min = 0.0                # a candidate needs a pooled relative score >= this (target gallery above every other enrolled gallery)
+relative_margin = 0.0             # ... and must beat every other visible box's pooled relative score by this
 # Person-based camera pitch (--auto-pitch log|apply, sentry/perception/person_tilt.py AutoPitch): the estimate is always logged; apply needs n consecutive agreeing frames and a value within band of the registered pitch.
 auto_pitch_band_deg = 6.0
 auto_pitch_n_consecutive = 8
