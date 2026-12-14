@@ -1,0 +1,3448 @@
+{
+ "seed": 1214,
+ "folds": {
+  "A_D4cal": [
+   "cal-lunge",
+   "cal-neg",
+   "D7",
+   "D6s1"
+  ],
+  "B_D4test": [
+   "test-lunge",
+   "test-neg",
+   "d3b"
+  ],
+  "C_1210": [
+   "L1210",
+   "d3_moving",
+   "D6s1b",
+   "D6s2"
+  ]
+ },
+ "lunges": {
+  "cal-lunge": 12,
+  "test-lunge": 12,
+  "L1210": 12
+ },
+ "neg_s": {
+  "cal-lunge": 1053.0,
+  "test-lunge": 198.9,
+  "cal-neg": 306.2,
+  "test-neg": 434.8,
+  "L1210": 86.0,
+  "d3_moving": 90.0,
+  "D7": 528.8,
+  "D6s1": 587.3,
+  "D6s1b": 233.8,
+  "D6s2": 563.5,
+  "d3b": 3318.6
+ },
+ "fixed_all": {
+  "deployed (area>0.40 in 0.1s)": {
+   "pooled": {
+    "onsets": 36,
+    "matched": 16,
+    "recall": 0.444,
+    "recall_ci95": [
+     0.295,
+     0.604
+    ],
+    "median_delay_ms": 119.5,
+    "p95_delay_ms": 477.0,
+    "false_triggers": 76,
+    "neg_s": 7400.8,
+    "fp_per_5min": 3.08,
+    "fp_ci95": [
+     2.43,
+     3.86
+    ]
+   },
+   "per_unit": {
+    "cal-lunge": {
+     "onsets": 12,
+     "matched": 3,
+     "recall": 0.25,
+     "recall_ci95": [
+      0.089,
+      0.532
+     ],
+     "median_delay_ms": -279.9,
+     "p95_delay_ms": 96.2,
+     "false_triggers": 6,
+     "neg_s": 1053.0,
+     "fp_per_5min": 1.71,
+     "fp_ci95": [
+      0.63,
+      3.72
+     ]
+    },
+    "test-lunge": {
+     "onsets": 12,
+     "matched": 4,
+     "recall": 0.333,
+     "recall_ci95": [
+      0.138,
+      0.609
+     ],
+     "median_delay_ms": -319.9,
+     "p95_delay_ms": 123.3,
+     "false_triggers": 5,
+     "neg_s": 198.9,
+     "fp_per_5min": 7.54,
+     "fp_ci95": [
+      2.45,
+      17.6
+     ]
+    },
+    "cal-neg": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 8,
+     "neg_s": 306.2,
+     "fp_per_5min": 7.84,
+     "fp_ci95": [
+      3.38,
+      15.44
+     ]
+    },
+    "test-neg": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 4,
+     "neg_s": 434.8,
+     "fp_per_5min": 2.76,
+     "fp_ci95": [
+      0.75,
+      7.07
+     ]
+    },
+    "L1210": {
+     "onsets": 12,
+     "matched": 9,
+     "recall": 0.75,
+     "recall_ci95": [
+      0.468,
+      0.911
+     ],
+     "median_delay_ms": 252.0,
+     "p95_delay_ms": 512.0,
+     "false_triggers": 2,
+     "neg_s": 86.0,
+     "fp_per_5min": 6.98,
+     "fp_ci95": [
+      0.84,
+      25.2
+     ]
+    },
+    "d3_moving": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 16,
+     "neg_s": 90.0,
+     "fp_per_5min": 53.33,
+     "fp_ci95": [
+      30.48,
+      86.6
+     ]
+    },
+    "D7": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 13,
+     "neg_s": 528.8,
+     "fp_per_5min": 7.38,
+     "fp_ci95": [
+      3.93,
+      12.61
+     ]
+    },
+    "D6s1": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 8,
+     "neg_s": 587.3,
+     "fp_per_5min": 4.09,
+     "fp_ci95": [
+      1.76,
+      8.05
+     ]
+    },
+    "D6s1b": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 2,
+     "neg_s": 233.8,
+     "fp_per_5min": 2.57,
+     "fp_ci95": [
+      0.31,
+      9.27
+     ]
+    },
+    "D6s2": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 6,
+     "neg_s": 563.5,
+     "fp_per_5min": 3.19,
+     "fp_ci95": [
+      1.17,
+      6.95
+     ]
+    },
+    "d3b": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 6,
+     "neg_s": 3318.6,
+     "fp_per_5min": 0.54,
+     "fp_ci95": [
+      0.2,
+      1.18
+     ]
+    }
+   }
+  },
+  "12-12 gate (height>0.12/0.3s & drop>0.02/0.5s)": {
+   "pooled": {
+    "onsets": 36,
+    "matched": 28,
+    "recall": 0.778,
+    "recall_ci95": [
+     0.619,
+     0.883
+    ],
+    "median_delay_ms": -109.7,
+    "p95_delay_ms": 332.0,
+    "false_triggers": 39,
+    "neg_s": 7400.8,
+    "fp_per_5min": 1.58,
+    "fp_ci95": [
+     1.12,
+     2.16
+    ]
+   },
+   "per_unit": {
+    "cal-lunge": {
+     "onsets": 12,
+     "matched": 6,
+     "recall": 0.5,
+     "recall_ci95": [
+      0.254,
+      0.746
+     ],
+     "median_delay_ms": -201.7,
+     "p95_delay_ms": -113.7,
+     "false_triggers": 1,
+     "neg_s": 1053.0,
+     "fp_per_5min": 0.28,
+     "fp_ci95": [
+      0.01,
+      1.59
+     ]
+    },
+    "test-lunge": {
+     "onsets": 12,
+     "matched": 10,
+     "recall": 0.833,
+     "recall_ci95": [
+      0.552,
+      0.953
+     ],
+     "median_delay_ms": -217.3,
+     "p95_delay_ms": -56.2,
+     "false_triggers": 2,
+     "neg_s": 198.9,
+     "fp_per_5min": 3.02,
+     "fp_ci95": [
+      0.37,
+      10.9
+     ]
+    },
+    "cal-neg": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 1,
+     "neg_s": 306.2,
+     "fp_per_5min": 0.98,
+     "fp_ci95": [
+      0.02,
+      5.46
+     ]
+    },
+    "test-neg": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 3,
+     "neg_s": 434.8,
+     "fp_per_5min": 2.07,
+     "fp_ci95": [
+      0.43,
+      6.05
+     ]
+    },
+    "L1210": {
+     "onsets": 12,
+     "matched": 12,
+     "recall": 1.0,
+     "recall_ci95": [
+      0.757,
+      1.0
+     ],
+     "median_delay_ms": 226.5,
+     "p95_delay_ms": 402.4,
+     "false_triggers": 0,
+     "neg_s": 86.0,
+     "fp_per_5min": 0.0,
+     "fp_ci95": [
+      0.0,
+      12.87
+     ]
+    },
+    "d3_moving": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 0,
+     "neg_s": 90.0,
+     "fp_per_5min": 0.0,
+     "fp_ci95": [
+      0.0,
+      12.3
+     ]
+    },
+    "D7": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 15,
+     "neg_s": 528.8,
+     "fp_per_5min": 8.51,
+     "fp_ci95": [
+      4.76,
+      14.04
+     ]
+    },
+    "D6s1": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 5,
+     "neg_s": 587.3,
+     "fp_per_5min": 2.55,
+     "fp_ci95": [
+      0.83,
+      5.96
+     ]
+    },
+    "D6s1b": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 1,
+     "neg_s": 233.8,
+     "fp_per_5min": 1.28,
+     "fp_ci95": [
+      0.03,
+      7.15
+     ]
+    },
+    "D6s2": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 2,
+     "neg_s": 563.5,
+     "fp_per_5min": 1.06,
+     "fp_ci95": [
+      0.13,
+      3.85
+     ]
+    },
+    "d3b": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 9,
+     "neg_s": 3318.6,
+     "fp_per_5min": 0.81,
+     "fp_ci95": [
+      0.37,
+      1.54
+     ]
+    }
+   }
+  }
+ },
+ "oof": {
+  "grow:area": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "area growth > 1.09 in 0.5s x1",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "area",
+      "w": 0.5,
+      "thr": 1.09,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 16,
+      "recall": 0.667,
+      "recall_ci95": [
+       0.467,
+       0.82
+      ],
+      "median_delay_ms": 128.5,
+      "p95_delay_ms": 485.3,
+      "false_triggers": 15,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.91,
+      "fp_ci95": [
+       0.51,
+       1.51
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 6,
+       "recall": 0.5,
+       "recall_ci95": [
+        0.254,
+        0.746
+       ],
+       "median_delay_ms": -172.5,
+       "p95_delay_ms": -26.6
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 17,
+       "neg_s": 2475.3,
+       "fp_per_5min": 2.06,
+       "fp_ci95": [
+        1.2,
+        3.3
+       ]
+      },
+      "oracle": {
+       "rule": "area growth > 1.39 in 0.5s x1",
+       "matched": 4,
+       "onsets": 12,
+       "false_triggers": 6,
+       "fp_per_5min": 0.73
+      }
+     },
+     "coef": null
+    },
+    "B_D4test": {
+     "rule": "area growth > 1.19 in 0.5s x2",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "area",
+      "w": 0.5,
+      "thr": 1.19,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 12,
+      "recall": 0.5,
+      "recall_ci95": [
+       0.314,
+       0.686
+      ],
+      "median_delay_ms": 251.0,
+      "p95_delay_ms": 477.1,
+      "false_triggers": 9,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.78,
+      "fp_ci95": [
+       0.36,
+       1.49
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 4,
+       "recall": 0.333,
+       "recall_ci95": [
+        0.138,
+        0.609
+       ],
+       "median_delay_ms": -114.8,
+       "p95_delay_ms": 0.7
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 7,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.53,
+       "fp_ci95": [
+        0.21,
+        1.09
+       ]
+      },
+      "oracle": {
+       "rule": "area growth > 0.69 in 0.3s x2",
+       "matched": 9,
+       "onsets": 12,
+       "false_triggers": 12,
+       "fp_per_5min": 0.91
+      }
+     },
+     "coef": null
+    },
+    "C_1210": {
+     "rule": "area growth > 1.19 in 0.5s x1",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "area",
+      "w": 0.5,
+      "thr": 1.19,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 10,
+      "recall": 0.417,
+      "recall_ci95": [
+       0.245,
+       0.612
+      ],
+      "median_delay_ms": -170.1,
+      "p95_delay_ms": -10.8,
+      "false_triggers": 18,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.84,
+      "fp_ci95": [
+       0.5,
+       1.33
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 9,
+       "recall": 0.75,
+       "recall_ci95": [
+        0.468,
+        0.911
+       ],
+       "median_delay_ms": 303.0,
+       "p95_delay_ms": 516.4
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 4,
+       "neg_s": 973.2,
+       "fp_per_5min": 1.23,
+       "fp_ci95": [
+        0.34,
+        3.16
+       ]
+      },
+      "oracle": {
+       "rule": "area growth > 1.24 in 0.5s x1",
+       "matched": 9,
+       "onsets": 12,
+       "false_triggers": 3,
+       "fp_per_5min": 0.92
+      }
+     },
+     "coef": null
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 19,
+    "recall": 0.528,
+    "recall_ci95": [
+     0.37,
+     0.68
+    ],
+    "false_triggers": 28,
+    "neg_s": 7400.8,
+    "fp_per_5min": 1.14,
+    "fp_ci95": [
+     0.75,
+     1.64
+    ],
+    "delay_1210_median_ms": 303.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      6,
+      12
+     ],
+     "cal-lunge/N": [
+      2,
+      1053.0
+     ],
+     "cal-neg": [
+      1,
+      306.2
+     ],
+     "D7": [
+      9,
+      528.8
+     ],
+     "D6s1": [
+      5,
+      587.3
+     ],
+     "test-lunge/L": [
+      4,
+      12
+     ],
+     "test-lunge/N": [
+      2,
+      198.9
+     ],
+     "test-neg": [
+      1,
+      434.8
+     ],
+     "d3b": [
+      4,
+      3318.6
+     ],
+     "L1210/L": [
+      9,
+      12
+     ],
+     "L1210/N": [
+      0,
+      86.0
+     ],
+     "d3_moving": [
+      2,
+      90.0
+     ],
+     "D6s1b": [
+      0,
+      233.8
+     ],
+     "D6s2": [
+      2,
+      563.5
+     ]
+    },
+    "recall_1210": 9
+   },
+   "oracle_matched": 22,
+   "oracle_fp_max_per_5min": 0.92
+  },
+  "grow:height": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "height growth > 0.24 in 0.5s x3",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "height",
+      "w": 0.5,
+      "thr": 0.24,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 14,
+      "recall": 0.583,
+      "recall_ci95": [
+       0.388,
+       0.755
+      ],
+      "median_delay_ms": 382.5,
+      "p95_delay_ms": 485.6,
+      "false_triggers": 16,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.97,
+      "fp_ci95": [
+       0.56,
+       1.58
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 1,
+       "recall": 0.083,
+       "recall_ci95": [
+        0.015,
+        0.354
+       ],
+       "median_delay_ms": -69.5,
+       "p95_delay_ms": -69.5
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 18,
+       "neg_s": 2475.3,
+       "fp_per_5min": 2.18,
+       "fp_ci95": [
+        1.29,
+        3.45
+       ]
+      },
+      "oracle": {
+       "rule": "height growth > 0.08 in 0.1s x3",
+       "matched": 1,
+       "onsets": 12,
+       "false_triggers": 2,
+       "fp_per_5min": 0.24
+      }
+     },
+     "coef": null
+    },
+    "B_D4test": {
+     "rule": "height growth > 0.16 in 0.2s x3",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "height",
+      "w": 0.2,
+      "thr": 0.16,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 2,
+      "recall": 0.083,
+      "recall_ci95": [
+       0.023,
+       0.258
+      ],
+      "median_delay_ms": 90.8,
+      "p95_delay_ms": 280.0,
+      "false_triggers": 8,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.7,
+      "fp_ci95": [
+       0.3,
+       1.37
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 1,
+       "recall": 0.083,
+       "recall_ci95": [
+        0.015,
+        0.354
+       ],
+       "median_delay_ms": -108.3,
+       "p95_delay_ms": -108.3
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 6,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.46,
+       "fp_ci95": [
+        0.17,
+        0.99
+       ]
+      },
+      "oracle": {
+       "rule": "height growth > 0.28 in 0.5s x1",
+       "matched": 5,
+       "onsets": 12,
+       "false_triggers": 13,
+       "fp_per_5min": 0.99
+      }
+     },
+     "coef": null
+    },
+    "C_1210": {
+     "rule": "height growth > 0.32 in 0.5s x2",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "height",
+      "w": 0.5,
+      "thr": 0.32,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 4,
+      "recall": 0.167,
+      "recall_ci95": [
+       0.067,
+       0.359
+      ],
+      "median_delay_ms": 165.6,
+      "p95_delay_ms": 324.2,
+      "false_triggers": 20,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.93,
+      "fp_ci95": [
+       0.57,
+       1.44
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 3,
+       "recall": 0.25,
+       "recall_ci95": [
+        0.089,
+        0.532
+       ],
+       "median_delay_ms": 402.0,
+       "p95_delay_ms": 493.8
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 3,
+       "neg_s": 973.2,
+       "fp_per_5min": 0.92,
+       "fp_ci95": [
+        0.19,
+        2.7
+       ]
+      },
+      "oracle": {
+       "rule": "height growth > 0.24 in 0.5s x1",
+       "matched": 11,
+       "onsets": 12,
+       "false_triggers": 3,
+       "fp_per_5min": 0.92
+      }
+     },
+     "coef": null
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 5,
+    "recall": 0.139,
+    "recall_ci95": [
+     0.061,
+     0.287
+    ],
+    "false_triggers": 27,
+    "neg_s": 7400.8,
+    "fp_per_5min": 1.09,
+    "fp_ci95": [
+     0.72,
+     1.59
+    ],
+    "delay_1210_median_ms": 402.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      1,
+      12
+     ],
+     "cal-lunge/N": [
+      0,
+      1053.0
+     ],
+     "cal-neg": [
+      0,
+      306.2
+     ],
+     "D7": [
+      16,
+      528.8
+     ],
+     "D6s1": [
+      2,
+      587.3
+     ],
+     "test-lunge/L": [
+      1,
+      12
+     ],
+     "test-lunge/N": [
+      0,
+      198.9
+     ],
+     "test-neg": [
+      3,
+      434.8
+     ],
+     "d3b": [
+      3,
+      3318.6
+     ],
+     "L1210/L": [
+      3,
+      12
+     ],
+     "L1210/N": [
+      0,
+      86.0
+     ],
+     "d3_moving": [
+      1,
+      90.0
+     ],
+     "D6s1b": [
+      1,
+      233.8
+     ],
+     "D6s2": [
+      1,
+      563.5
+     ]
+    },
+    "recall_1210": 3
+   },
+   "oracle_matched": 17,
+   "oracle_fp_max_per_5min": 0.99
+  },
+  "grow:width": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "width growth > 0.99 in 0.5s x2",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "width",
+      "w": 0.5,
+      "thr": 0.99,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 9,
+      "recall": 0.375,
+      "recall_ci95": [
+       0.212,
+       0.573
+      ],
+      "median_delay_ms": 251.0,
+      "p95_delay_ms": 503.6,
+      "false_triggers": 14,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.85,
+      "fp_ci95": [
+       0.47,
+       1.43
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 4,
+       "recall": 0.333,
+       "recall_ci95": [
+        0.138,
+        0.609
+       ],
+       "median_delay_ms": -119.6,
+       "p95_delay_ms": -86.1
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 8,
+       "neg_s": 2475.3,
+       "fp_per_5min": 0.97,
+       "fp_ci95": [
+        0.42,
+        1.91
+       ]
+      },
+      "oracle": {
+       "rule": "width growth > 0.94 in 0.5s x3",
+       "matched": 4,
+       "onsets": 12,
+       "false_triggers": 6,
+       "fp_per_5min": 0.73
+      }
+     },
+     "coef": null
+    },
+    "B_D4test": {
+     "rule": "width growth > 0.99 in 0.5s x3",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "width",
+      "w": 0.5,
+      "thr": 0.99,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 9,
+      "recall": 0.375,
+      "recall_ci95": [
+       0.212,
+       0.573
+      ],
+      "median_delay_ms": 307.0,
+      "p95_delay_ms": 562.6,
+      "false_triggers": 10,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.87,
+      "fp_ci95": [
+       0.42,
+       1.6
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 2,
+       "recall": 0.167,
+       "recall_ci95": [
+        0.047,
+        0.448
+       ],
+       "median_delay_ms": -59.7,
+       "p95_delay_ms": -59.7
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 8,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.61,
+       "fp_ci95": [
+        0.26,
+        1.2
+       ]
+      },
+      "oracle": {
+       "rule": "width growth > 0.99 in 0.5s x1",
+       "matched": 5,
+       "onsets": 12,
+       "false_triggers": 11,
+       "fp_per_5min": 0.83
+      }
+     },
+     "coef": null
+    },
+    "C_1210": {
+     "rule": "width growth > 0.94 in 0.5s x2",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "width",
+      "w": 0.5,
+      "thr": 0.94,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 8,
+      "recall": 0.333,
+      "recall_ci95": [
+       0.18,
+       0.533
+      ],
+      "median_delay_ms": -141.4,
+      "p95_delay_ms": -91.4,
+      "false_triggers": 21,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.98,
+      "fp_ci95": [
+       0.61,
+       1.5
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 7,
+       "recall": 0.583,
+       "recall_ci95": [
+        0.32,
+        0.807
+       ],
+       "median_delay_ms": 295.0,
+       "p95_delay_ms": 460.9
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 9,
+       "neg_s": 973.2,
+       "fp_per_5min": 2.77,
+       "fp_ci95": [
+        1.27,
+        5.27
+       ]
+      },
+      "oracle": {
+       "rule": "width growth > 0.84 in 0.2s x2",
+       "matched": 4,
+       "onsets": 12,
+       "false_triggers": 2,
+       "fp_per_5min": 0.62
+      }
+     },
+     "coef": null
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 13,
+    "recall": 0.361,
+    "recall_ci95": [
+     0.225,
+     0.524
+    ],
+    "false_triggers": 25,
+    "neg_s": 7400.8,
+    "fp_per_5min": 1.01,
+    "fp_ci95": [
+     0.66,
+     1.5
+    ],
+    "delay_1210_median_ms": 295.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      4,
+      12
+     ],
+     "cal-lunge/N": [
+      2,
+      1053.0
+     ],
+     "cal-neg": [
+      1,
+      306.2
+     ],
+     "D7": [
+      3,
+      528.8
+     ],
+     "D6s1": [
+      2,
+      587.3
+     ],
+     "test-lunge/L": [
+      2,
+      12
+     ],
+     "test-lunge/N": [
+      1,
+      198.9
+     ],
+     "test-neg": [
+      2,
+      434.8
+     ],
+     "d3b": [
+      5,
+      3318.6
+     ],
+     "L1210/L": [
+      7,
+      12
+     ],
+     "L1210/N": [
+      1,
+      86.0
+     ],
+     "d3_moving": [
+      5,
+      90.0
+     ],
+     "D6s1b": [
+      0,
+      233.8
+     ],
+     "D6s2": [
+      3,
+      563.5
+     ]
+    },
+    "recall_1210": 7
+   },
+   "oracle_matched": 13,
+   "oracle_fp_max_per_5min": 0.83
+  },
+  "grow:shoulder": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "shoulder growth > 0.99 in 0.1s x3",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "shoulder",
+      "w": 0.1,
+      "thr": 0.99,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 1,
+      "recall": 0.042,
+      "recall_ci95": [
+       0.007,
+       0.202
+      ],
+      "median_delay_ms": 572.0,
+      "p95_delay_ms": 572.0,
+      "false_triggers": 15,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.91,
+      "fp_ci95": [
+       0.51,
+       1.51
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 0,
+       "recall": 0.0,
+       "recall_ci95": [
+        0.0,
+        0.243
+       ],
+       "median_delay_ms": null,
+       "p95_delay_ms": null
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 22,
+       "neg_s": 2475.3,
+       "fp_per_5min": 2.67,
+       "fp_ci95": [
+        1.67,
+        4.04
+       ]
+      },
+      "oracle": {
+       "rule": "shoulder growth > 0.99 in 0.1s x3",
+       "matched": 0,
+       "onsets": 12,
+       "false_triggers": 22,
+       "fp_per_5min": 2.67
+      }
+     },
+     "coef": null
+    },
+    "B_D4test": {
+     "rule": "shoulder growth > 0.99 in 0.1s x3",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "shoulder",
+      "w": 0.1,
+      "thr": 0.99,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 1,
+      "recall": 0.042,
+      "recall_ci95": [
+       0.007,
+       0.202
+      ],
+      "median_delay_ms": 572.0,
+      "p95_delay_ms": 572.0,
+      "false_triggers": 35,
+      "neg_s": 3448.5,
+      "fp_per_5min": 3.04,
+      "fp_ci95": [
+       2.12,
+       4.23
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 0,
+       "recall": 0.0,
+       "recall_ci95": [
+        0.0,
+        0.243
+       ],
+       "median_delay_ms": null,
+       "p95_delay_ms": null
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 2,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.15,
+       "fp_ci95": [
+        0.02,
+        0.55
+       ]
+      },
+      "oracle": {
+       "rule": "shoulder growth > 0.79 in 0.1s x3",
+       "matched": 0,
+       "onsets": 12,
+       "false_triggers": 2,
+       "fp_per_5min": 0.15
+      }
+     },
+     "coef": null
+    },
+    "C_1210": {
+     "rule": "shoulder growth > 0.99 in 0.1s x3",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "shoulder",
+      "w": 0.1,
+      "thr": 0.99,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 0,
+      "recall": 0.0,
+      "recall_ci95": [
+       0.0,
+       0.138
+      ],
+      "median_delay_ms": null,
+      "p95_delay_ms": null,
+      "false_triggers": 24,
+      "neg_s": 6427.6,
+      "fp_per_5min": 1.12,
+      "fp_ci95": [
+       0.72,
+       1.67
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 1,
+       "recall": 0.083,
+       "recall_ci95": [
+        0.015,
+        0.354
+       ],
+       "median_delay_ms": 572.0,
+       "p95_delay_ms": 572.0
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 13,
+       "neg_s": 973.2,
+       "fp_per_5min": 4.01,
+       "fp_ci95": [
+        2.13,
+        6.85
+       ]
+      },
+      "oracle": {
+       "rule": "shoulder growth > 0.99 in 0.1s x3",
+       "matched": 1,
+       "onsets": 12,
+       "false_triggers": 13,
+       "fp_per_5min": 4.01
+      }
+     },
+     "coef": null
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 1,
+    "recall": 0.028,
+    "recall_ci95": [
+     0.005,
+     0.142
+    ],
+    "false_triggers": 37,
+    "neg_s": 7400.8,
+    "fp_per_5min": 1.5,
+    "fp_ci95": [
+     1.06,
+     2.07
+    ],
+    "delay_1210_median_ms": 572.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      0,
+      12
+     ],
+     "cal-lunge/N": [
+      0,
+      1053.0
+     ],
+     "cal-neg": [
+      7,
+      306.2
+     ],
+     "D7": [
+      13,
+      528.8
+     ],
+     "D6s1": [
+      2,
+      587.3
+     ],
+     "test-lunge/L": [
+      0,
+      12
+     ],
+     "test-lunge/N": [
+      0,
+      198.9
+     ],
+     "test-neg": [
+      2,
+      434.8
+     ],
+     "d3b": [
+      0,
+      3318.6
+     ],
+     "L1210/L": [
+      1,
+      12
+     ],
+     "L1210/N": [
+      0,
+      86.0
+     ],
+     "d3_moving": [
+      3,
+      90.0
+     ],
+     "D6s1b": [
+      4,
+      233.8
+     ],
+     "D6s2": [
+      6,
+      563.5
+     ]
+    },
+    "recall_1210": 1
+   },
+   "oracle_matched": 1,
+   "oracle_fp_max_per_5min": 4.01
+  },
+  "grow:torso": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "torso growth > 0.29 in 0.5s x3",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "torso",
+      "w": 0.5,
+      "thr": 0.29,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 5,
+      "recall": 0.208,
+      "recall_ci95": [
+       0.092,
+       0.405
+      ],
+      "median_delay_ms": 289.9,
+      "p95_delay_ms": 539.0,
+      "false_triggers": 16,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.97,
+      "fp_ci95": [
+       0.56,
+       1.58
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 0,
+       "recall": 0.0,
+       "recall_ci95": [
+        0.0,
+        0.243
+       ],
+       "median_delay_ms": null,
+       "p95_delay_ms": null
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 11,
+       "neg_s": 2475.3,
+       "fp_per_5min": 1.33,
+       "fp_ci95": [
+        0.67,
+        2.39
+       ]
+      },
+      "oracle": {
+       "rule": "torso growth > 0.24 in 0.3s x3",
+       "matched": 1,
+       "onsets": 12,
+       "false_triggers": 5,
+       "fp_per_5min": 0.61
+      }
+     },
+     "coef": null
+    },
+    "B_D4test": {
+     "rule": "torso growth > 0.24 in 0.3s x3",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "torso",
+      "w": 0.3,
+      "thr": 0.24,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 1,
+      "recall": 0.042,
+      "recall_ci95": [
+       0.007,
+       0.202
+      ],
+      "median_delay_ms": -69.5,
+      "p95_delay_ms": -69.5,
+      "false_triggers": 7,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.61,
+      "fp_ci95": [
+       0.24,
+       1.25
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 1,
+       "recall": 0.083,
+       "recall_ci95": [
+        0.015,
+        0.354
+       ],
+       "median_delay_ms": -59.8,
+       "p95_delay_ms": -59.8
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 9,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.68,
+       "fp_ci95": [
+        0.31,
+        1.3
+       ]
+      },
+      "oracle": {
+       "rule": "torso growth > 0.19 in 0.3s x3",
+       "matched": 3,
+       "onsets": 12,
+       "false_triggers": 11,
+       "fp_per_5min": 0.83
+      }
+     },
+     "coef": null
+    },
+    "C_1210": {
+     "rule": "torso growth > 0.24 in 0.3s x2",
+     "rule_dict": {
+      "kind": "grow",
+      "m": "torso",
+      "w": 0.3,
+      "thr": 0.24,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 3,
+      "recall": 0.125,
+      "recall_ci95": [
+       0.043,
+       0.31
+      ],
+      "median_delay_ms": -108.3,
+      "p95_delay_ms": 161.4,
+      "false_triggers": 19,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.89,
+      "fp_ci95": [
+       0.53,
+       1.38
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 0,
+       "recall": 0.0,
+       "recall_ci95": [
+        0.0,
+        0.243
+       ],
+       "median_delay_ms": null,
+       "p95_delay_ms": null
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 2,
+       "neg_s": 973.2,
+       "fp_per_5min": 0.62,
+       "fp_ci95": [
+        0.07,
+        2.23
+       ]
+      },
+      "oracle": {
+       "rule": "torso growth > 0.29 in 0.5s x1",
+       "matched": 4,
+       "onsets": 12,
+       "false_triggers": 3,
+       "fp_per_5min": 0.92
+      }
+     },
+     "coef": null
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 1,
+    "recall": 0.028,
+    "recall_ci95": [
+     0.005,
+     0.142
+    ],
+    "false_triggers": 22,
+    "neg_s": 7400.8,
+    "fp_per_5min": 0.89,
+    "fp_ci95": [
+     0.56,
+     1.35
+    ],
+    "delay_1210_median_ms": null,
+    "per_unit": {
+     "cal-lunge/L": [
+      0,
+      12
+     ],
+     "cal-lunge/N": [
+      1,
+      1053.0
+     ],
+     "cal-neg": [
+      0,
+      306.2
+     ],
+     "D7": [
+      10,
+      528.8
+     ],
+     "D6s1": [
+      0,
+      587.3
+     ],
+     "test-lunge/L": [
+      1,
+      12
+     ],
+     "test-lunge/N": [
+      0,
+      198.9
+     ],
+     "test-neg": [
+      9,
+      434.8
+     ],
+     "d3b": [
+      0,
+      3318.6
+     ],
+     "L1210/L": [
+      0,
+      12
+     ],
+     "L1210/N": [
+      0,
+      86.0
+     ],
+     "d3_moving": [
+      1,
+      90.0
+     ],
+     "D6s1b": [
+      0,
+      233.8
+     ],
+     "D6s2": [
+      1,
+      563.5
+     ]
+    },
+    "recall_1210": 0
+   },
+   "oracle_matched": 8,
+   "oracle_fp_max_per_5min": 0.92
+  },
+  "wrist": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "wrist speed > 0.35 h in 0.2s x2",
+     "rule_dict": {
+      "kind": "wrist",
+      "w": 0.2,
+      "thr": 0.35,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 10,
+      "recall": 0.417,
+      "recall_ci95": [
+       0.245,
+       0.612
+      ],
+      "median_delay_ms": 191.8,
+      "p95_delay_ms": 377.2,
+      "false_triggers": 15,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.91,
+      "fp_ci95": [
+       0.51,
+       1.51
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 5,
+       "recall": 0.417,
+       "recall_ci95": [
+        0.193,
+        0.68
+       ],
+       "median_delay_ms": 180.4,
+       "p95_delay_ms": 279.5
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 11,
+       "neg_s": 2475.3,
+       "fp_per_5min": 1.33,
+       "fp_ci95": [
+        0.67,
+        2.39
+       ]
+      },
+      "oracle": {
+       "rule": "wrist speed > 0.35 h in 0.2s x3",
+       "matched": 3,
+       "onsets": 12,
+       "false_triggers": 6,
+       "fp_per_5min": 0.73
+      }
+     },
+     "coef": null
+    },
+    "B_D4test": {
+     "rule": "wrist speed > 0.40 h in 0.2s x2",
+     "rule_dict": {
+      "kind": "wrist",
+      "w": 0.2,
+      "thr": 0.4,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 3,
+      "recall": 0.125,
+      "recall_ci95": [
+       0.043,
+       0.31
+      ],
+      "median_delay_ms": 177.1,
+      "p95_delay_ms": 470.4,
+      "false_triggers": 11,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.96,
+      "fp_ci95": [
+       0.48,
+       1.71
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 6,
+       "recall": 0.5,
+       "recall_ci95": [
+        0.254,
+        0.746
+       ],
+       "median_delay_ms": 194.5,
+       "p95_delay_ms": 264.2
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 5,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.38,
+       "fp_ci95": [
+        0.12,
+        0.89
+       ]
+      },
+      "oracle": {
+       "rule": "wrist speed > 0.40 h in 0.2s x1",
+       "matched": 9,
+       "onsets": 12,
+       "false_triggers": 9,
+       "fp_per_5min": 0.68
+      }
+     },
+     "coef": null
+    },
+    "C_1210": {
+     "rule": "wrist speed > 0.35 h in 0.2s x2",
+     "rule_dict": {
+      "kind": "wrist",
+      "w": 0.2,
+      "thr": 0.35,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 13,
+      "recall": 0.542,
+      "recall_ci95": [
+       0.351,
+       0.721
+      ],
+      "median_delay_ms": 180.4,
+      "p95_delay_ms": 282.2,
+      "false_triggers": 19,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.89,
+      "fp_ci95": [
+       0.53,
+       1.38
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 2,
+       "recall": 0.167,
+       "recall_ci95": [
+        0.047,
+        0.448
+       ],
+       "median_delay_ms": 333.0,
+       "p95_delay_ms": 450.0
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 7,
+       "neg_s": 973.2,
+       "fp_per_5min": 2.16,
+       "fp_ci95": [
+        0.87,
+        4.45
+       ]
+      },
+      "oracle": {
+       "rule": "wrist speed > 0.50 h in 0.2s x1",
+       "matched": 1,
+       "onsets": 12,
+       "false_triggers": 2,
+       "fp_per_5min": 0.62
+      }
+     },
+     "coef": null
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 13,
+    "recall": 0.361,
+    "recall_ci95": [
+     0.225,
+     0.524
+    ],
+    "false_triggers": 23,
+    "neg_s": 7400.8,
+    "fp_per_5min": 0.93,
+    "fp_ci95": [
+     0.59,
+     1.4
+    ],
+    "delay_1210_median_ms": 333.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      5,
+      12
+     ],
+     "cal-lunge/N": [
+      2,
+      1053.0
+     ],
+     "cal-neg": [
+      0,
+      306.2
+     ],
+     "D7": [
+      2,
+      528.8
+     ],
+     "D6s1": [
+      7,
+      587.3
+     ],
+     "test-lunge/L": [
+      6,
+      12
+     ],
+     "test-lunge/N": [
+      2,
+      198.9
+     ],
+     "test-neg": [
+      2,
+      434.8
+     ],
+     "d3b": [
+      1,
+      3318.6
+     ],
+     "L1210/L": [
+      2,
+      12
+     ],
+     "L1210/N": [
+      6,
+      86.0
+     ],
+     "d3_moving": [
+      0,
+      90.0
+     ],
+     "D6s1b": [
+      0,
+      233.8
+     ],
+     "D6s2": [
+      1,
+      563.5
+     ]
+    },
+    "recall_1210": 2
+   },
+   "oracle_matched": 13,
+   "oracle_fp_max_per_5min": 0.73
+  },
+  "wrist_and": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "wrist > 0.40 h/0.2s & shoulder growth > 0.05/0.3s x1",
+     "rule_dict": {
+      "kind": "wrist_and",
+      "thr": 0.4,
+      "g2": 0.05,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 7,
+      "recall": 0.292,
+      "recall_ci95": [
+       0.149,
+       0.492
+      ],
+      "median_delay_ms": 203.0,
+      "p95_delay_ms": 525.3,
+      "false_triggers": 15,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.91,
+      "fp_ci95": [
+       0.51,
+       1.51
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 2,
+       "recall": 0.167,
+       "recall_ci95": [
+        0.047,
+        0.448
+       ],
+       "median_delay_ms": 193.7,
+       "p95_delay_ms": 208.5
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 11,
+       "neg_s": 2475.3,
+       "fp_per_5min": 1.33,
+       "fp_ci95": [
+        0.67,
+        2.39
+       ]
+      },
+      "oracle": {
+       "rule": "wrist > 0.45 h/0.2s & shoulder growth > 0.05/0.3s x1",
+       "matched": 1,
+       "onsets": 12,
+       "false_triggers": 8,
+       "fp_per_5min": 0.97
+      }
+     },
+     "coef": null
+    },
+    "B_D4test": {
+     "rule": "wrist > 0.35 h/0.2s & shoulder growth > 0.45/0.3s x1",
+     "rule_dict": {
+      "kind": "wrist_and",
+      "thr": 0.35,
+      "g2": 0.45,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 3,
+      "recall": 0.125,
+      "recall_ci95": [
+       0.043,
+       0.31
+      ],
+      "median_delay_ms": 404.0,
+      "p95_delay_ms": 537.2,
+      "false_triggers": 10,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.87,
+      "fp_ci95": [
+       0.42,
+       1.6
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 0,
+       "recall": 0.0,
+       "recall_ci95": [
+        0.0,
+        0.243
+       ],
+       "median_delay_ms": null,
+       "p95_delay_ms": null
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 5,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.38,
+       "fp_ci95": [
+        0.12,
+        0.89
+       ]
+      },
+      "oracle": {
+       "rule": "wrist > 0.35 h/0.2s & shoulder growth > 0.05/0.3s x1",
+       "matched": 6,
+       "onsets": 12,
+       "false_triggers": 12,
+       "fp_per_5min": 0.91
+      }
+     },
+     "coef": null
+    },
+    "C_1210": {
+     "rule": "wrist > 0.40 h/0.2s & shoulder growth > 0.05/0.3s x1",
+     "rule_dict": {
+      "kind": "wrist_and",
+      "thr": 0.4,
+      "g2": 0.05,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 6,
+      "recall": 0.25,
+      "recall_ci95": [
+       0.12,
+       0.449
+      ],
+      "median_delay_ms": 184.7,
+      "p95_delay_ms": 221.2,
+      "false_triggers": 19,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.89,
+      "fp_ci95": [
+       0.53,
+       1.38
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 3,
+       "recall": 0.25,
+       "recall_ci95": [
+        0.089,
+        0.532
+       ],
+       "median_delay_ms": 463.0,
+       "p95_delay_ms": 543.1
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 7,
+       "neg_s": 973.2,
+       "fp_per_5min": 2.16,
+       "fp_ci95": [
+        0.87,
+        4.45
+       ]
+      },
+      "oracle": {
+       "rule": "wrist > 0.50 h/0.2s & shoulder growth > 0.40/0.3s x1",
+       "matched": 1,
+       "onsets": 12,
+       "false_triggers": 1,
+       "fp_per_5min": 0.31
+      }
+     },
+     "coef": null
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 5,
+    "recall": 0.139,
+    "recall_ci95": [
+     0.061,
+     0.287
+    ],
+    "false_triggers": 23,
+    "neg_s": 7400.8,
+    "fp_per_5min": 0.93,
+    "fp_ci95": [
+     0.59,
+     1.4
+    ],
+    "delay_1210_median_ms": 463.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      2,
+      12
+     ],
+     "cal-lunge/N": [
+      2,
+      1053.0
+     ],
+     "cal-neg": [
+      0,
+      306.2
+     ],
+     "D7": [
+      2,
+      528.8
+     ],
+     "D6s1": [
+      7,
+      587.3
+     ],
+     "test-lunge/L": [
+      0,
+      12
+     ],
+     "test-lunge/N": [
+      1,
+      198.9
+     ],
+     "test-neg": [
+      2,
+      434.8
+     ],
+     "d3b": [
+      2,
+      3318.6
+     ],
+     "L1210/L": [
+      3,
+      12
+     ],
+     "L1210/N": [
+      5,
+      86.0
+     ],
+     "d3_moving": [
+      0,
+      90.0
+     ],
+     "D6s1b": [
+      0,
+      233.8
+     ],
+     "D6s2": [
+      2,
+      563.5
+     ]
+    },
+    "recall_1210": 3
+   },
+   "oracle_matched": 8,
+   "oracle_fp_max_per_5min": 0.97
+  },
+  "gate": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "height growth > 0.16 in 0.5s & bottom drop > 0.020 in 0.5s x1",
+     "rule_dict": {
+      "kind": "gate",
+      "w": 0.5,
+      "thr": 0.16,
+      "gw": 0.5,
+      "d": 0.02,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 22,
+      "recall": 0.917,
+      "recall_ci95": [
+       0.742,
+       0.977
+      ],
+      "median_delay_ms": 97.5,
+      "p95_delay_ms": 349.7,
+      "false_triggers": 16,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.97,
+      "fp_ci95": [
+       0.56,
+       1.58
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 8,
+       "recall": 0.667,
+       "recall_ci95": [
+        0.391,
+        0.862
+       ],
+       "median_delay_ms": -114.9,
+       "p95_delay_ms": -42.6
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 24,
+       "neg_s": 2475.3,
+       "fp_per_5min": 2.91,
+       "fp_ci95": [
+        1.86,
+        4.33
+       ]
+      },
+      "oracle": {
+       "rule": "height growth > 0.14 in 0.3s & bottom drop > 0.040 in 0.3s x1",
+       "matched": 5,
+       "onsets": 12,
+       "false_triggers": 8,
+       "fp_per_5min": 0.97
+      }
+     },
+     "coef": null
+    },
+    "B_D4test": {
+     "rule": "height growth > 0.12 in 0.5s & bottom drop > 0.030 in 0.3s x3",
+     "rule_dict": {
+      "kind": "gate",
+      "w": 0.5,
+      "thr": 0.12,
+      "gw": 0.3,
+      "d": 0.03,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 17,
+      "recall": 0.708,
+      "recall_ci95": [
+       0.508,
+       0.851
+      ],
+      "median_delay_ms": 251.0,
+      "p95_delay_ms": 516.8,
+      "false_triggers": 10,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.87,
+      "fp_ci95": [
+       0.42,
+       1.6
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 4,
+       "recall": 0.333,
+       "recall_ci95": [
+        0.138,
+        0.609
+       ],
+       "median_delay_ms": -19.7,
+       "p95_delay_ms": 75.5
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 9,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.68,
+       "fp_ci95": [
+        0.31,
+        1.3
+       ]
+      },
+      "oracle": {
+       "rule": "height growth > 0.14 in 0.3s & bottom drop > 0.020 in 0.3s x1",
+       "matched": 9,
+       "onsets": 12,
+       "false_triggers": 12,
+       "fp_per_5min": 0.91
+      }
+     },
+     "coef": null
+    },
+    "C_1210": {
+     "rule": "height growth > 0.14 in 0.3s & bottom drop > 0.040 in 0.3s x1",
+     "rule_dict": {
+      "kind": "gate",
+      "w": 0.3,
+      "thr": 0.14,
+      "gw": 0.3,
+      "d": 0.04,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 11,
+      "recall": 0.458,
+      "recall_ci95": [
+       0.279,
+       0.649
+      ],
+      "median_delay_ms": -121.5,
+      "p95_delay_ms": -0.1,
+      "false_triggers": 18,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.84,
+      "fp_ci95": [
+       0.5,
+       1.33
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 11,
+       "recall": 0.917,
+       "recall_ci95": [
+        0.646,
+        0.985
+       ],
+       "median_delay_ms": 278.0,
+       "p95_delay_ms": 433.0
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 1,
+       "neg_s": 973.2,
+       "fp_per_5min": 0.31,
+       "fp_ci95": [
+        0.01,
+        1.72
+       ]
+      },
+      "oracle": {
+       "rule": "height growth > 0.14 in 0.5s & bottom drop > 0.030 in 0.3s x1",
+       "matched": 12,
+       "onsets": 12,
+       "false_triggers": 1,
+       "fp_per_5min": 0.31
+      }
+     },
+     "coef": null
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 23,
+    "recall": 0.639,
+    "recall_ci95": [
+     0.476,
+     0.775
+    ],
+    "false_triggers": 34,
+    "neg_s": 7400.8,
+    "fp_per_5min": 1.38,
+    "fp_ci95": [
+     0.95,
+     1.93
+    ],
+    "delay_1210_median_ms": 278.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      8,
+      12
+     ],
+     "cal-lunge/N": [
+      2,
+      1053.0
+     ],
+     "cal-neg": [
+      0,
+      306.2
+     ],
+     "D7": [
+      16,
+      528.8
+     ],
+     "D6s1": [
+      6,
+      587.3
+     ],
+     "test-lunge/L": [
+      4,
+      12
+     ],
+     "test-lunge/N": [
+      2,
+      198.9
+     ],
+     "test-neg": [
+      1,
+      434.8
+     ],
+     "d3b": [
+      6,
+      3318.6
+     ],
+     "L1210/L": [
+      11,
+      12
+     ],
+     "L1210/N": [
+      0,
+      86.0
+     ],
+     "d3_moving": [
+      0,
+      90.0
+     ],
+     "D6s1b": [
+      1,
+      233.8
+     ],
+     "D6s2": [
+      0,
+      563.5
+     ]
+    },
+    "recall_1210": 11
+   },
+   "oracle_matched": 26,
+   "oracle_fp_max_per_5min": 0.97
+  },
+  "lr_box": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "LR logit > 4.9 x2",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 4.900853504987046,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 17,
+      "recall": 0.708,
+      "recall_ci95": [
+       0.508,
+       0.851
+      ],
+      "median_delay_ms": -111.6,
+      "p95_delay_ms": 452.8,
+      "false_triggers": 15,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.91,
+      "fp_ci95": [
+       0.51,
+       1.51
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 5,
+       "recall": 0.417,
+       "recall_ci95": [
+        0.193,
+        0.68
+       ],
+       "median_delay_ms": -182.8,
+       "p95_delay_ms": -59.0
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 15,
+       "neg_s": 2475.3,
+       "fp_per_5min": 1.82,
+       "fp_ci95": [
+        1.02,
+        3.0
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 6.95 x3",
+       "matched": 1,
+       "onsets": 12,
+       "false_triggers": 6,
+       "fp_per_5min": 0.73
+      }
+     },
+     "coef": {
+      "g_height_0.1": 0.35,
+      "g_height_0.2": 0.39,
+      "g_height_0.3": 0.36,
+      "dcx_0.3": 0.31,
+      "h_norm": 0.82,
+      "bottom_norm": -1.09
+     }
+    },
+    "B_D4test": {
+     "rule": "LR logit > 10.6 x2",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 10.590410283635848,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 1,
+      "recall": 0.042,
+      "recall_ci95": [
+       0.007,
+       0.202
+      ],
+      "median_delay_ms": 504.0,
+      "p95_delay_ms": 504.0,
+      "false_triggers": 7,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.61,
+      "fp_ci95": [
+       0.24,
+       1.25
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 0,
+       "recall": 0.0,
+       "recall_ci95": [
+        0.0,
+        0.243
+       ],
+       "median_delay_ms": null,
+       "p95_delay_ms": null
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 0,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.0,
+       "fp_ci95": [
+        0.0,
+        0.28
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 3.78 x3",
+       "matched": 10,
+       "onsets": 12,
+       "false_triggers": 12,
+       "fp_per_5min": 0.91
+      }
+     },
+     "coef": {
+      "g_height_0.1": 0.42,
+      "g_height_0.2": 0.39,
+      "g_height_0.3": 0.41,
+      "g_width_0.5": 0.38,
+      "dcx_0.3": 0.47,
+      "h_norm": 0.62
+     }
+    },
+    "C_1210": {
+     "rule": "LR logit > 5.77 x1",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 5.767508743529903,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 11,
+      "recall": 0.458,
+      "recall_ci95": [
+       0.279,
+       0.649
+      ],
+      "median_delay_ms": -182.8,
+      "p95_delay_ms": 164.7,
+      "false_triggers": 20,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.93,
+      "fp_ci95": [
+       0.57,
+       1.44
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 6,
+       "recall": 0.5,
+       "recall_ci95": [
+        0.254,
+        0.746
+       ],
+       "median_delay_ms": 277.0,
+       "p95_delay_ms": 403.5
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 3,
+       "neg_s": 973.2,
+       "fp_per_5min": 0.92,
+       "fp_ci95": [
+        0.19,
+        2.7
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 4.99 x2",
+       "matched": 8,
+       "onsets": 12,
+       "false_triggers": 3,
+       "fp_per_5min": 0.92
+      }
+     },
+     "coef": {
+      "g_height_0.1": 0.32,
+      "g_width_0.2": 0.31,
+      "drop_0.3": -0.32,
+      "dcx_0.3": 0.51,
+      "h_norm": 1.05,
+      "bottom_norm": -1.32
+     }
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 11,
+    "recall": 0.306,
+    "recall_ci95": [
+     0.18,
+     0.469
+    ],
+    "false_triggers": 18,
+    "neg_s": 7400.8,
+    "fp_per_5min": 0.73,
+    "fp_ci95": [
+     0.43,
+     1.15
+    ],
+    "delay_1210_median_ms": 277.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      5,
+      12
+     ],
+     "cal-lunge/N": [
+      1,
+      1053.0
+     ],
+     "cal-neg": [
+      0,
+      306.2
+     ],
+     "D7": [
+      12,
+      528.8
+     ],
+     "D6s1": [
+      2,
+      587.3
+     ],
+     "test-lunge/L": [
+      0,
+      12
+     ],
+     "test-lunge/N": [
+      0,
+      198.9
+     ],
+     "test-neg": [
+      0,
+      434.8
+     ],
+     "d3b": [
+      0,
+      3318.6
+     ],
+     "L1210/L": [
+      6,
+      12
+     ],
+     "L1210/N": [
+      0,
+      86.0
+     ],
+     "d3_moving": [
+      2,
+      90.0
+     ],
+     "D6s1b": [
+      0,
+      233.8
+     ],
+     "D6s2": [
+      1,
+      563.5
+     ]
+    },
+    "recall_1210": 6
+   },
+   "oracle_matched": 19,
+   "oracle_fp_max_per_5min": 0.92
+  },
+  "lr_all": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "LR logit > 4.99 x3",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 4.989927057926411,
+      "persist": 3
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 14,
+      "recall": 0.583,
+      "recall_ci95": [
+       0.388,
+       0.755
+      ],
+      "median_delay_ms": 152.0,
+      "p95_delay_ms": 487.4,
+      "false_triggers": 15,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.91,
+      "fp_ci95": [
+       0.51,
+       1.51
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 3,
+       "recall": 0.25,
+       "recall_ci95": [
+        0.089,
+        0.532
+       ],
+       "median_delay_ms": -69.5,
+       "p95_delay_ms": -55.8
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 11,
+       "neg_s": 2475.3,
+       "fp_per_5min": 1.33,
+       "fp_ci95": [
+        0.67,
+        2.39
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 7.87 x2",
+       "matched": 2,
+       "onsets": 12,
+       "false_triggers": 6,
+       "fp_per_5min": 0.73
+      }
+     },
+     "coef": {
+      "g_height_0.2": 0.4,
+      "g_torso_0.5": -0.41,
+      "ankle_0.2": -0.85,
+      "ankle_dy": 0.5,
+      "h_norm": 0.74,
+      "bottom_norm": -1.04
+     }
+    },
+    "B_D4test": {
+     "rule": "LR logit > 10.5 x2",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 10.52276510973095,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 3,
+      "recall": 0.125,
+      "recall_ci95": [
+       0.043,
+       0.31
+      ],
+      "median_delay_ms": 252.0,
+      "p95_delay_ms": 435.6,
+      "false_triggers": 7,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.61,
+      "fp_ci95": [
+       0.24,
+       1.25
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 0,
+       "recall": 0.0,
+       "recall_ci95": [
+        0.0,
+        0.243
+       ],
+       "median_delay_ms": null,
+       "p95_delay_ms": null
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 1,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.08,
+       "fp_ci95": [
+        0.0,
+        0.42
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 5.88 x2",
+       "matched": 10,
+       "onsets": 12,
+       "false_triggers": 10,
+       "fp_per_5min": 0.76
+      }
+     },
+     "coef": {
+      "g_height_0.3": 0.41,
+      "g_shoulder_0.5": -0.52,
+      "wrist_0.2": 0.72,
+      "ankle_0.2": -0.56,
+      "ankle_dy": 0.5,
+      "h_norm": 0.61
+     }
+    },
+    "C_1210": {
+     "rule": "LR logit > 5.83 x2",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 5.834317824208146,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 12,
+      "recall": 0.5,
+      "recall_ci95": [
+       0.314,
+       0.686
+      ],
+      "median_delay_ms": -239.7,
+      "p95_delay_ms": 100.0,
+      "false_triggers": 19,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.89,
+      "fp_ci95": [
+       0.53,
+       1.38
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 8,
+       "recall": 0.667,
+       "recall_ci95": [
+        0.391,
+        0.862
+       ],
+       "median_delay_ms": 304.5,
+       "p95_delay_ms": 486.5
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 2,
+       "neg_s": 973.2,
+       "fp_per_5min": 0.62,
+       "fp_ci95": [
+        0.07,
+        2.23
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 4.98 x2",
+       "matched": 9,
+       "onsets": 12,
+       "false_triggers": 2,
+       "fp_per_5min": 0.62
+      }
+     },
+     "coef": {
+      "g_shoulder_0.5": -0.48,
+      "wrist_0.2": 0.5,
+      "ankle_0.2": -0.48,
+      "dcx_0.3": 0.42,
+      "h_norm": 0.99,
+      "bottom_norm": -1.21
+     }
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 11,
+    "recall": 0.306,
+    "recall_ci95": [
+     0.18,
+     0.469
+    ],
+    "false_triggers": 14,
+    "neg_s": 7400.8,
+    "fp_per_5min": 0.57,
+    "fp_ci95": [
+     0.31,
+     0.95
+    ],
+    "delay_1210_median_ms": 304.5,
+    "per_unit": {
+     "cal-lunge/L": [
+      3,
+      12
+     ],
+     "cal-lunge/N": [
+      1,
+      1053.0
+     ],
+     "cal-neg": [
+      0,
+      306.2
+     ],
+     "D7": [
+      8,
+      528.8
+     ],
+     "D6s1": [
+      2,
+      587.3
+     ],
+     "test-lunge/L": [
+      0,
+      12
+     ],
+     "test-lunge/N": [
+      0,
+      198.9
+     ],
+     "test-neg": [
+      1,
+      434.8
+     ],
+     "d3b": [
+      0,
+      3318.6
+     ],
+     "L1210/L": [
+      8,
+      12
+     ],
+     "L1210/N": [
+      0,
+      86.0
+     ],
+     "d3_moving": [
+      1,
+      90.0
+     ],
+     "D6s1b": [
+      0,
+      233.8
+     ],
+     "D6s2": [
+      1,
+      563.5
+     ]
+    },
+    "recall_1210": 8
+   },
+   "oracle_matched": 21,
+   "oracle_fp_max_per_5min": 0.76
+  },
+  "lr_all_l2": {
+   "folds": {
+    "A_D4cal": {
+     "rule": "LR logit > 3.8 x2",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 3.804040432764256,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 8,
+      "recall": 0.333,
+      "recall_ci95": [
+       0.18,
+       0.533
+      ],
+      "median_delay_ms": 251.0,
+      "p95_delay_ms": 454.6,
+      "false_triggers": 15,
+      "neg_s": 4925.5,
+      "fp_per_5min": 0.91,
+      "fp_ci95": [
+       0.51,
+       1.51
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 1,
+       "recall": 0.083,
+       "recall_ci95": [
+        0.015,
+        0.354
+       ],
+       "median_delay_ms": -182.8,
+       "p95_delay_ms": -182.8
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 6,
+       "neg_s": 2475.3,
+       "fp_per_5min": 0.73,
+       "fp_ci95": [
+        0.27,
+        1.58
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 3.73 x2",
+       "matched": 1,
+       "onsets": 12,
+       "false_triggers": 6,
+       "fp_per_5min": 0.73
+      }
+     },
+     "coef": {
+      "g_height_0.2": 0.11,
+      "g_height_0.3": 0.11,
+      "g_height_0.5": 0.1,
+      "wrist_0.1": 0.1,
+      "wrist_0.2": 0.11,
+      "ankle_dy": 0.09
+     }
+    },
+    "B_D4test": {
+     "rule": "LR logit > 4.68 x2",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 4.675299732164584,
+      "persist": 2
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 3,
+      "recall": 0.125,
+      "recall_ci95": [
+       0.043,
+       0.31
+      ],
+      "median_delay_ms": 252.0,
+      "p95_delay_ms": 435.6,
+      "false_triggers": 10,
+      "neg_s": 3448.5,
+      "fp_per_5min": 0.87,
+      "fp_ci95": [
+       0.42,
+       1.6
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 0,
+       "recall": 0.0,
+       "recall_ci95": [
+        0.0,
+        0.243
+       ],
+       "median_delay_ms": null,
+       "p95_delay_ms": null
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 7,
+       "neg_s": 3952.3,
+       "fp_per_5min": 0.53,
+       "fp_ci95": [
+        0.21,
+        1.09
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 3.13 x2",
+       "matched": 6,
+       "onsets": 12,
+       "false_triggers": 13,
+       "fp_per_5min": 0.99
+      }
+     },
+     "coef": {
+      "g_area_0.5": 0.1,
+      "g_height_0.2": 0.1,
+      "g_height_0.3": 0.11,
+      "g_height_0.5": 0.1,
+      "wrist_0.1": 0.12,
+      "wrist_0.2": 0.15
+     }
+    },
+    "C_1210": {
+     "rule": "LR logit > 4.06 x1",
+     "rule_dict": {
+      "kind": "lr",
+      "thr": 4.059442108792809,
+      "persist": 1
+     },
+     "train": {
+      "onsets": 24,
+      "matched": 6,
+      "recall": 0.25,
+      "recall_ci95": [
+       0.12,
+       0.449
+      ],
+      "median_delay_ms": 13.2,
+      "p95_delay_ms": 252.2,
+      "false_triggers": 18,
+      "neg_s": 6427.6,
+      "fp_per_5min": 0.84,
+      "fp_ci95": [
+       0.5,
+       1.33
+      ]
+     },
+     "test": {
+      "L": {
+       "onsets": 12,
+       "matched": 7,
+       "recall": 0.583,
+       "recall_ci95": [
+        0.32,
+        0.807
+       ],
+       "median_delay_ms": 351.0,
+       "p95_delay_ms": 507.6
+      },
+      "N": {
+       "onsets": 0,
+       "matched": 0,
+       "false_triggers": 2,
+       "neg_s": 973.2,
+       "fp_per_5min": 0.62,
+       "fp_ci95": [
+        0.07,
+        2.23
+       ]
+      },
+      "oracle": {
+       "rule": "LR logit > 1.9 x3",
+       "matched": 11,
+       "onsets": 12,
+       "false_triggers": 3,
+       "fp_per_5min": 0.92
+      }
+     },
+     "coef": {
+      "g_area_0.5": 0.09,
+      "g_height_0.2": 0.08,
+      "g_height_0.3": 0.09,
+      "g_height_0.5": 0.1,
+      "wrist_0.1": 0.11,
+      "wrist_0.2": 0.14
+     }
+    }
+   },
+   "pooled": {
+    "lunges": 36,
+    "matched": 8,
+    "recall": 0.222,
+    "recall_ci95": [
+     0.117,
+     0.381
+    ],
+    "false_triggers": 15,
+    "neg_s": 7400.8,
+    "fp_per_5min": 0.61,
+    "fp_ci95": [
+     0.34,
+     1.0
+    ],
+    "delay_1210_median_ms": 351.0,
+    "per_unit": {
+     "cal-lunge/L": [
+      1,
+      12
+     ],
+     "cal-lunge/N": [
+      0,
+      1053.0
+     ],
+     "cal-neg": [
+      0,
+      306.2
+     ],
+     "D7": [
+      4,
+      528.8
+     ],
+     "D6s1": [
+      2,
+      587.3
+     ],
+     "test-lunge/L": [
+      0,
+      12
+     ],
+     "test-lunge/N": [
+      0,
+      198.9
+     ],
+     "test-neg": [
+      5,
+      434.8
+     ],
+     "d3b": [
+      2,
+      3318.6
+     ],
+     "L1210/L": [
+      7,
+      12
+     ],
+     "L1210/N": [
+      0,
+      86.0
+     ],
+     "d3_moving": [
+      1,
+      90.0
+     ],
+     "D6s1b": [
+      0,
+      233.8
+     ],
+     "D6s2": [
+      1,
+      563.5
+     ]
+    },
+    "recall_1210": 7
+   },
+   "oracle_matched": 18,
+   "oracle_fp_max_per_5min": 0.99
+  }
+ },
+ "box_source_1210": {
+  "tracker": {
+   "deployed (area>0.40 in 0.1s)": {
+    "L": {
+     "onsets": 12,
+     "matched": 0,
+     "recall": 0.0,
+     "recall_ci95": [
+      0.0,
+      0.243
+     ],
+     "median_delay_ms": null,
+     "p95_delay_ms": null
+    },
+    "N": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 0,
+     "neg_s": 86.0,
+     "fp_per_5min": 0.0,
+     "fp_ci95": [
+      0.0,
+      12.87
+     ]
+    }
+   },
+   "12-12 gate (height>0.12/0.3s & drop>0.02/0.5s)": {
+    "L": {
+     "onsets": 12,
+     "matched": 12,
+     "recall": 1.0,
+     "recall_ci95": [
+      0.757,
+      1.0
+     ],
+     "median_delay_ms": 202.0,
+     "p95_delay_ms": 429.9
+    },
+    "N": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 0,
+     "neg_s": 86.0,
+     "fp_per_5min": 0.0,
+     "fp_ci95": [
+      0.0,
+      12.87
+     ]
+    }
+   }
+  },
+  "det": {
+   "deployed (area>0.40 in 0.1s)": {
+    "L": {
+     "onsets": 12,
+     "matched": 7,
+     "recall": 0.583,
+     "recall_ci95": [
+      0.32,
+      0.807
+     ],
+     "median_delay_ms": 301.0,
+     "p95_delay_ms": 436.2
+    },
+    "N": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 6,
+     "neg_s": 86.0,
+     "fp_per_5min": 20.93,
+     "fp_ci95": [
+      7.68,
+      45.56
+     ]
+    }
+   },
+   "12-12 gate (height>0.12/0.3s & drop>0.02/0.5s)": {
+    "L": {
+     "onsets": 12,
+     "matched": 12,
+     "recall": 1.0,
+     "recall_ci95": [
+      0.757,
+      1.0
+     ],
+     "median_delay_ms": 177.5,
+     "p95_delay_ms": 402.4
+    },
+    "N": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 0,
+     "neg_s": 86.0,
+     "fp_per_5min": 0.0,
+     "fp_ci95": [
+      0.0,
+      12.87
+     ]
+    }
+   }
+  },
+  "pose": {
+   "deployed (area>0.40 in 0.1s)": {
+    "L": {
+     "onsets": 12,
+     "matched": 9,
+     "recall": 0.75,
+     "recall_ci95": [
+      0.468,
+      0.911
+     ],
+     "median_delay_ms": 252.0,
+     "p95_delay_ms": 512.0
+    },
+    "N": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 2,
+     "neg_s": 86.0,
+     "fp_per_5min": 6.98,
+     "fp_ci95": [
+      0.84,
+      25.2
+     ]
+    }
+   },
+   "12-12 gate (height>0.12/0.3s & drop>0.02/0.5s)": {
+    "L": {
+     "onsets": 12,
+     "matched": 12,
+     "recall": 1.0,
+     "recall_ci95": [
+      0.757,
+      1.0
+     ],
+     "median_delay_ms": 226.5,
+     "p95_delay_ms": 402.4
+    },
+    "N": {
+     "onsets": 0,
+     "matched": 0,
+     "false_triggers": 0,
+     "neg_s": 86.0,
+     "fp_per_5min": 0.0,
+     "fp_ci95": [
+      0.0,
+      12.87
+     ]
+    }
+   }
+  }
+ }
+}
