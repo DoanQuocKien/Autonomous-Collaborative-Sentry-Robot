@@ -8,6 +8,7 @@ Use as a context manager to send an immediate zero command on exit.
 import logging
 import math
 import numbers
+import random
 import socket
 import time
 from pathlib import Path
@@ -63,11 +64,12 @@ class UDPSender:
         self._last_was_zero = False
         self._closed = False
         self.seq = 0
+        self.sid = random.SystemRandom().getrandbits(31)        # this run's id: the robot refuses packets of another id while we talk
         self.sent = 0
         self.dropped = 0
 
     def _send(self, v, w):
-        packet = encode_control(self.seq, v, w, self.key)
+        packet = encode_control(self.seq, v, w, self.key, self.sid)
         self.seq += 1
         try:
             self._socket.sendto(packet, self.address)

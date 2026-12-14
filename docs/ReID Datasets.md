@@ -22,7 +22,7 @@ No public re-ID set has a camera 0.10 m high looking up at a person 1.2-3 m away
 
 ## Plan once downloaded
 1. Gallery = our 3 members (door 11-14 session, plus Saturday's data); impostor queries = 500+ Market-1501/MSMT17 identities. Pick the cosine threshold on the calibration partition, report TAR and FAR on the held-out one; whole datasets stay on one side (no identity in both).
-2. Emulated robot view (above) against the clean view, both OSNet models, then re-run `python -m tools.evaluate_reid` with at least 5 gallery identities so `enough_identities` is true.
+2. Emulated robot view (above) against the clean view, both OSNet models, then re-run `python -m tools.evaluate_reid` with at least 3 gallery identities (the team; `min_eval_identities` was lowered from 5 on 2026-12-05) so `enough_identities` is true.
 3. Record the numbers and the licence/terms per dataset in `docs/Research References.md`.
 
 ## Data we already have and can use now (no download)

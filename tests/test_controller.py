@@ -126,3 +126,11 @@ def test_a_keyed_controller_obeys_only_signed_packets(tmp_path):
     assert c.on_packet(encode_control(2, 1.0, 0.0, b"wrong key 0123456"), 0.0) is None
     assert c.on_packet(encode_control(3, 1.0, 0.0, key), 0.0) == ("motors", (0.5, 0.5))
     assert c.stats["malformed"] == 2
+
+
+def test_watchdog_records_the_silence_when_it_stops():
+    c = Controller(watchdog_s=0.3)
+    c.on_packet(encode_control(1, 1.0, 0.0), now=1.0)
+    assert c.on_tick(1.2) is None and c.silence_at_stop is None
+    assert c.on_tick(1.35) == ("motors", (0.0, 0.0))
+    assert abs(c.silence_at_stop - 0.35) < 1e-9

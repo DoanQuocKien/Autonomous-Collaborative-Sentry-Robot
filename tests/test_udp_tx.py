@@ -17,7 +17,7 @@ class SocketStub:
     def sendto(self, data, address):
         if self.busy:
             raise BlockingIOError
-        self.packets.append((decode_control(data), address))
+        self.packets.append(({k: v for k, v in decode_control(data).items() if k != 'sid'}, address))   # the random session id is not part of what these tests check
 
     def close(self):
         self.closed = True
@@ -111,5 +111,6 @@ def test_signs_packets_when_a_key_file_exists(monkeypatch, tmp_path):
     (tmp_path / "control.key").write_bytes(b"0123456789abcdef\n")
     tx = UDPSender("127.0.0.1", 12345, 30, key_path=tmp_path / "control.key")
     assert tx.send(0.4, 0.0)
-    assert decode_control(sent[0], b"0123456789abcdef") == {"seq": 0, "v": 0.4, "w": 0.0}
+    m = decode_control(sent[0], b"0123456789abcdef")
+    assert (m["seq"], m["v"], m["w"]) == (0, 0.4, 0.0) and isinstance(m["sid"], int)
     assert UDPSender("127.0.0.1", 12345, 30, key_path=tmp_path / "absent").key is None   # missing: unsigned, a keyed robot refuses it

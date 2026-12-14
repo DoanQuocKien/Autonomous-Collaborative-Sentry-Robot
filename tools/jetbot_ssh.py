@@ -9,9 +9,23 @@
 """
 import getpass
 import os
+import sys
 from pathlib import Path
 
 PIN = Path(__file__).resolve().parent.parent / "data" / "jetbot_host_key"
+
+
+class RobotSSHError(OSError):
+    """The robot cannot be reached or refuses the login. An OSError, so the reconnect loops of the tools still catch it; uncaught, only the message is printed (no stack trace)."""
+
+
+def _quiet_hook(kind, value, tb, _hook=sys.excepthook):
+    if issubclass(kind, RobotSSHError):
+        sys.exit("ABORT: %s" % value)
+    _hook(kind, value, tb)
+
+
+sys.excepthook = _quiet_hook
 
 
 def password(cli_value=None, env=os.environ, prompt=getpass.getpass):
@@ -42,7 +56,12 @@ def connect(ip, user, pw, pin=PIN, timeout=20):
     import paramiko  # imported here so the pure functions of the tools can be tested without it
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(_policy(pin))
-    c.connect(ip, username=user, password=pw, timeout=timeout, look_for_keys=False, allow_agent=False)
+    try:
+        c.connect(ip, username=user, password=pw, timeout=timeout, look_for_keys=False, allow_agent=False)
+    except paramiko.AuthenticationException:
+        raise RobotSSHError("SSH to %s refused the password for user %r: check JETBOT_PASSWORD / --password" % (ip, user))
+    except (OSError, paramiko.SSHException) as exc:           # timeout, no route, wrong host key (the pin message is kept)
+        raise RobotSSHError("cannot SSH to the robot at %s: %s. Is it on the hotspot and is the IP current? (python -m tools.find_jetbot)" % (ip, exc))
     return c
 
 

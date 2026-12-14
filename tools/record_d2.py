@@ -21,6 +21,7 @@ import socket
 import time
 import urllib.request
 from pathlib import Path
+from sentry.config import require_private
 
 DIRS = ["L", "C", "R"]
 BEEPS = {"L": 1, "C": 2, "R": 3}
@@ -168,6 +169,7 @@ def main():
     ap.add_argument("--out", default="data/D2")
     ap.add_argument("--no-beep", action="store_true", help="no sound (tests, or a quiet room)")
     a = ap.parse_args()
+    require_private(a.out)
     if a.seconds is None:
         a.seconds = 120.0 if a.continuous else 3.0
     if a.ip is None:

@@ -550,6 +550,26 @@ def test_strike_preempts_hold_resets_controller_and_enforces_cooldown(runner, ex
     assert v_ev2 == -1.0 and w_ev2 > 0.0
 
 
+def test_intruder_refused_by_the_machine_leaves_no_orphan_record(runner):
+    """Audit 2026-12-09 Q1: INTRUDER_QUEUED is ignored outside STANDBY/Phase 3 (here RETRACT); the record must not stay queued."""
+    runner.sm._enter(State.RETRACT, 0.0)
+    res = runner.enqueue_intruder("late_intruder", t=1.0)
+    assert res.ignored and len(runner.queue) == 0 and runner.queue.active_target is None
+    runner.sm._enter(State.STANDBY, 2.0)
+    runner.enqueue_intruder("ok_intruder", t=3.0)
+    assert runner.sm.active_target == "ok_intruder" and runner.queue.active_target.id == "ok_intruder"
+
+
+def test_refused_reentry_leaves_the_earlier_record(runner):
+    """A WAIT_CAMERA machine refuses INTRUDER_QUEUED: only the new submission is rolled back (HNHL review of #164)."""
+    runner.queue.push(IntruderRecord(id="X", appearance_vector=None, sector="unknown", timestamp=1.0, enqueued_at=1.0), t=1.0)
+    runner.sm.state = State.WAIT_CAMERA
+    res = runner.enqueue_intruder("X", t=2.0)
+    assert res.ignored
+    assert [r.timestamp for r in runner.queue.all_history()] == [1.0]
+    assert runner.queue.peek().timestamp == 1.0
+
+
 def test_phase3_runner_lunge_detector_triggers_evade_on_lunge_not_walking(explore_settings):
     """Phase3Runner(enable_lunge_detector=True) dispatches STRIKE -> EVADE on lunge bbox growth,
     ignores normal walking, preserves history across non-camera 50 Hz ticks, and resets on target handoff."""

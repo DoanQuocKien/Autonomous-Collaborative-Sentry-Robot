@@ -10,7 +10,7 @@ Spec section 2 is the source for the original list; where this file disagrees wi
 
 | Item | Budget choice | Cost | What you give up |
 | :-- | :-- | :-: | :-- |
-| ESP32-CAM + MB base | **Already bought; kouun-rokku holds it** and does the W1 firmware work. Nothing to buy. | $0 | No spare. If it dies, buy another locally ($8-10, 1-2 days); a W1-W2 failure costs little. |
+| ESP32-CAM + MB base | **Already bought; DoanQuocKien holds it (from W2)**; W1 firmware work was done by kouun-rokku. Nothing to buy. | $0 | No spare. If it dies, buy another locally ($8-10, 1-2 days); a W1-W2 failure costs little. |
 | ESP32 power | Phone charger (5 V, 1 A or more) + a short, thick cable you own | $0 | Possible reboot loops on a weak charger or thin cable; if so, try another charger before buying anything |
 | Camera stand | Tape it to a shelf, or use a stack of books and double-sided tape | $0 | Less adjustable |
 | Speaker | **None** (dropped 2026-10-26): the laptop plays the audio prompts and alarm through its own speakers | $0 | The sound comes from the laptop, not the robot; keep the laptop volume up and within earshot in the room |

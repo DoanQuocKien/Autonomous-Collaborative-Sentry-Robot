@@ -1,0 +1,30 @@
+{
+ "buffalo_s|far0_dayA": {
+  "threshold": 0.413,
+  "tar_all_frames": 0.828,
+  "tar_face_found": 0.934,
+  "far": 0.0,
+  "n_imp": 1430
+ },
+ "buffalo_s|far1_dayA": {
+  "threshold": 0.381,
+  "tar_all_frames": 0.835,
+  "tar_face_found": 0.943,
+  "far": 0.0014,
+  "n_imp": 1430
+ },
+ "ir50|far0_dayA": {
+  "threshold": 0.387,
+  "tar_all_frames": 0.845,
+  "tar_face_found": 0.954,
+  "far": 0.0,
+  "n_imp": 1430
+ },
+ "ir50|far1_dayA": {
+  "threshold": 0.329,
+  "tar_all_frames": 0.855,
+  "tar_face_found": 0.965,
+  "far": 0.0042,
+  "n_imp": 1430
+ }
+}

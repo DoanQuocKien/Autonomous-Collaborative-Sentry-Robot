@@ -60,6 +60,7 @@ def test_udp_packets_and_exit_stop():
             sender.send(0.3, -0.2)
             command = decode_control(sink.recv(512))
         stop = decode_control(sink.recv(512))
+    assert command.pop("sid") == stop.pop("sid")                  # one random session id per sender run
     assert command == {"seq": 0, "v": 0.3, "w": -0.2}
     assert stop == {"seq": 1, "v": 0.0, "w": 0.0}
 

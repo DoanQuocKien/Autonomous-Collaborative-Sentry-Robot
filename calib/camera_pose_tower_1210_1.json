@@ -1,0 +1,38 @@
+{
+ "tag": "tower_1210",
+ "H_cam_m": 0.1,
+ "H_tape_m": 0.1,
+ "pitch_down_deg": -9.86,
+ "camera_roll_deg": 0.0,
+ "passed": true,
+ "pitch_spread_deg": 0.363,
+ "marker_frames": 4,
+ "method": "median pitch over the tower faces registered by tools/tower_register.py (position-based, H fixed 0.100 m)",
+ "tower_faces": {
+  "10": {
+   "pitch_deg": -10.01,
+   "spread_deg": 0.058,
+   "distance_m": 0.467,
+   "offset_to_ref_m": null
+  },
+  "13": {
+   "pitch_deg": -9.41,
+   "spread_deg": 0.105,
+   "distance_m": 0.405,
+   "offset_to_ref_m": null
+  },
+  "11": {
+   "pitch_deg": -9.71,
+   "spread_deg": 0.088,
+   "distance_m": 0.406,
+   "offset_to_ref_m": null
+  },
+  "12": {
+   "pitch_deg": -10.39,
+   "spread_deg": 0.118,
+   "distance_m": 0.435,
+   "offset_to_ref_m": null
+  }
+ },
+ "camera_roll_deg_note": "not measured by the tower registration (roll is noisy on the 50 mm markers)"
+}

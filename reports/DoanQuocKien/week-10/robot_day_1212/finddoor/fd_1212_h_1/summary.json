@@ -1,0 +1,199 @@
+{
+ "mode": "find_door",
+ "found_pose": [
+  0.9633831220890249,
+  -0.23110308914273708,
+  -0.627487958922003
+ ],
+ "find_door_measures": [
+  [
+   1.52,
+   -8.4,
+   2.95,
+   "drive"
+  ],
+  [
+   3.64,
+   -10.3,
+   2.83,
+   "drive"
+  ],
+  [
+   5.77,
+   -13.8,
+   2.71,
+   "drive"
+  ],
+  [
+   7.89,
+   -19.6,
+   2.64,
+   "turn_right"
+  ],
+  [
+   9.55,
+   -2.1,
+   2.65,
+   "drive"
+  ],
+  [
+   11.68,
+   -5.0,
+   2.54,
+   "drive"
+  ],
+  [
+   13.8,
+   -8.7,
+   2.47,
+   "drive"
+  ],
+  [
+   15.93,
+   -12.6,
+   2.37,
+   "drive"
+  ],
+  [
+   18.05,
+   -15.8,
+   2.27,
+   "turn_right"
+  ],
+  [
+   19.7,
+   1.8,
+   2.29,
+   "turn_left"
+  ],
+  [
+   21.36,
+   -18.8,
+   2.27,
+   "turn_right"
+  ],
+  [
+   23.01,
+   -6.7,
+   2.27,
+   "drive"
+  ],
+  [
+   25.14,
+   -10.9,
+   2.17,
+   "done"
+  ]
+ ],
+ "door": null,
+ "box": null,
+ "walls": [],
+ "entrance_mode": "data/entrance/class_door",
+ "chosen_vantage": null,
+ "phase1_notes": [
+  "door centred at bearing -10.9 deg after 13 measurements; range estimate 2.17 m"
+ ],
+ "door_bearing_error_deg": null,
+ "label": "fd_1212_h",
+ "dry_run": false,
+ "no_robot": false,
+ "end_reason": "STANDBY reached",
+ "success": true,
+ "vantage_target": null,
+ "room_centre": null,
+ "dr_pose_at_vantage_reached": [
+  0.9633831220890249,
+  -0.23110308914273708,
+  -0.627487958922003
+ ],
+ "dr_error_at_vantage_m": null,
+ "state_changes": [
+  [
+   25.13590431213379,
+   "APPROACH_VANTAGE"
+  ],
+  [
+   25.16975164413452,
+   "WAIT_CAMERA"
+  ],
+  [
+   38.269678831100464,
+   "RETRACT"
+  ],
+  [
+   40.29562544822693,
+   "STANDBY"
+  ]
+ ],
+ "events": [
+  [
+   25.14,
+   "ENTRANCE_FOUND"
+  ],
+  [
+   25.17,
+   "VANTAGE_REACHED"
+  ],
+  [
+   38.27,
+   "ESP32_VERIFIED"
+  ]
+ ],
+ "prompts": [
+  "place_camera",
+  "camera_verified"
+ ],
+ "handshake": {
+  "mode": "data/handshake/class_door_front",
+  "rule": {
+   "span_s": 5.0,
+   "min_frames": 6,
+   "fraction": 0.7
+  },
+  "frames": 81,
+  "in_view_frames": 24,
+  "last_inliers": 69,
+  "error": null
+ },
+ "marker_fixes": 0,
+ "marker_fix_calls": 0,
+ "marker_fix_results": 0,
+ "servo_sightings": 0,
+ "anchors": null,
+ "dr_path_m": 1.33,
+ "dr_final_pose": [
+  0.702,
+  -0.042,
+  -0.627
+ ],
+ "battery_v_start": 11.876,
+ "battery_v_end": 11.848,
+ "tower_place": {
+  "range_m": [
+   0.2,
+   0.3
+  ],
+  "bearing_deg": 15.0,
+  "hold_s": 1.0,
+  "frames": 748,
+  "frames_in_window": 38,
+  "last": [
+   0.575,
+   0.0
+  ],
+  "offset_m": null,
+  "prompts_window_s": 10.0
+ },
+ "camera_pose_file": null,
+ "obstacle_check": false,
+ "tape_answers": {
+  "door_distance_m_tape": "",
+  "line_of_sight_clear": "",
+  "near_boundary_or_furniture": "",
+  "furniture_distance_m_tape": "",
+  "offset_x_forward_m": "",
+  "offset_y_left_m": "",
+  "collisions": ""
+ },
+ "date": "2026-12-12 14:05"
+}

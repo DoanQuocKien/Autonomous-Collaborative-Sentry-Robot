@@ -44,7 +44,7 @@ min_battery_live_v = 11.4        # live tools (deploy_live, pursue_live, scan_bo
 [thresholds]                     # from the spec; change only with a documented reason
 obstacle_explore_m = 0.6
 obstacle_pursuit_m = 0.5
-whitelist_cosine = 0.45
+whitelist_cosine = 0.38          # 2026-12-09 (DQK): 12-05 walk-ins, threshold from the 11-14 door session at FAR 1 % (buffalo_s 0.381, TAR 0.943); was 0.45 (TAR 0.909) - week-10/face_thr_transfer.json
 entrance_min_m = 1.5
 entrance_max_m = 3.0
 standoff_m = 1.2
@@ -62,6 +62,13 @@ evade_duration_s = 0.4
 min_bbox_area_px2 = 400.0
 keypoint_confidence = 0.5
 ankle_rise_fraction = 0.0        # disabled until an explicit D4 calibration
+# Closing-range gate (2026-12-12, reports/DoanQuocKien/week-10/strike_improve_1212.md): 0 = OFF (area cue above). > 0 replaces the area cue
+# by: box height grew > closing_height_growth within closing_height_window_s AND the bottom edge dropped > closing_drop_fraction * height
+# within closing_window_s. Study value 0.02 (not enabled live: recall/false-trigger claim is PARTIAL, needs live-rate data).
+closing_drop_fraction = 0.0
+closing_window_s = 0.5
+closing_height_growth = 0.12
+closing_height_window_s = 0.3
 
 [calibration]
 checkerboard_inner_corners = [9, 6]   # columns, rows (10 x 7 squares)
@@ -70,6 +77,9 @@ aruco_dict = "DICT_4X4_50"
 aruco_marker_m = 0.15                 # the 150 mm prints (assets/print/*150mm.pdf); measured 0.15 on 2026-10-14
 aruco_square_above_page_m = 0.132     # black square lower edge above the A4 page bottom: fixed by tools/make_markers.py (tests/test_camera_pose.py checks it)
 aruco_page_bottom_h_m = 0.0           # pages stand on the floor against the wall; raise if a page is mounted higher (square lower edge = this + the line above)
+
+[face]                          # perception/face.py InsightFaceEncoder; the 0.38 threshold in [thresholds] was measured on buffalo_s only: re-measure it if the model changes
+model = "buffalo_s"
 
 [entrance]                      # perception/entrance.py: XFeat (+ DINOv2); defaults from the D1 bake-off 2026-10-12, one entrance door per room
 policy = "auto"                  # auto (XFeat with a robot-eye reference, else DINOv2) | xfeat | dino | and | or
@@ -84,7 +94,7 @@ enter_frames = 3                 # EntranceFilter: ENTRANCE_FOUND after this man
 exit_frames = 5                  # ENTRANCE_LOST after this many without
 
 [search]                        # map-based coverage search after the active intruder exits
-detection_radius_m = 3.0         # PLACEHOLDER r_det; DQK measures it in W9
+detection_radius_m = 2.4         # 2026-12-09 (DQK): r_det of the 3 people at one threshold (DQK 4.2, KR 2.4, HNHL 4.2 m): the worst identity sets it; issue #157
 coverage_target = 0.90           # fraction of known-free cells the planned viewpoints must cover
 
 [state_machine]                 # sentry/app/state_machine.py StateMachineConfig (spec values stay in [thresholds]); normalised commands, seconds
@@ -204,7 +214,7 @@ person_weights = "data/models/yolov8n.pt"
 person_device = "0"
 pilot_face_overlap_min = 0.80    # D2 face/person association; ambiguous proposals abstain
 rank1_target = 0.85
-min_eval_identities = 5
+min_eval_identities = 3        # was 5; 3 team identities only, no outside volunteers (DQK, 2026-12-05): reported as a limit, see reports/DoanQuocKien/week-09/session-1205.md
 far_target = 0.01
 verification_tar_target = 0.85   # avoid selecting a reject-all lock threshold
 
@@ -264,6 +274,23 @@ feet_row_offset_px = 0.0
 # Two priors were used in the notes and are reported SEPARATELY: 0.50 m (round 7, this default) and 0.49 m (round 8, Drillis and Contini: 0.288 x 1.70 m, set before that run); the sensitivity is about 0.04 m of range per 0.01 m at 1.8 m. Neither is validated beyond one person.
 trunk_length_m = 0.50
 trunk_conf_min = 0.8
+# Re-ID gate on lock changes (tools/pursue_live.py --reid-gate, 2026-12-11, reports/DoanQuocKien/week-10/d3_lock_1211.md): the reference is the mean OSNet ([reid] model) vector of the
+# first enrol_frames frames of the first locked person with no other box overlapping it; a re-acquire / search re-lock / new lock needs cosine >= similarity and >= margin above every other visible person.
+reid_gate = false               # off: tested offline on ONE moving run only (d3_1211); turn on with --reid-gate for the next D3 run
+reid_gate_similarity = 0.65     # d3_1211 replay: KR (distractor) <= 0.58, 0.55 let KR in at 67.7 s; HNHL close-up leg crops read 0.44-0.55 (re-locks wait for a fuller view)
+reid_gate_margin = 0.05
+reid_gate_enrol_frames = 10
+# Motion-consistency gate (--jump-gate, 2026-12-12, reports/DoanQuocKien/week-10/track_tilt_1212.md): the held id moved more than jump_gate_distance_m on the floor between two frames
+# (<= jump_gate_max_dt_s apart): the tracker moved the id onto another person; drop the target and lock nobody for jump_gate_hold_s. ONE moving run (d3_1211), default off.
+jump_gate = false
+jump_gate_distance_m = 0.55
+jump_gate_max_dt_s = 0.25
+jump_gate_hold_s = 1.0
+jump_gate_range_m = 1.2           # only when the nearer of the two floor points is closer than this (a close occluder); farther out the foot-row range jitters more than the 0.55 m
+# Person-based camera pitch (--auto-pitch log|apply, sentry/perception/person_tilt.py AutoPitch): the estimate is always logged; apply needs n consecutive agreeing frames and a value within band of the registered pitch.
+auto_pitch_band_deg = 6.0
+auto_pitch_n_consecutive = 8
+auto_pitch_alpha = 0.05
 
 [tower]
 # ESP32 tower: one 50 mm ArUco marker (ids 10-13) per face, see sentry/nav/tower_avoid.py (dorm range test 2026-11-18: lost at 1.64 / 1.23 / 1.07 m for 0 / 30 / 45 deg faces, reports/DoanQuocKien/week-07/tower_marker_range_1118)
@@ -311,6 +338,8 @@ face_overlap = 0.8
 max_gap_s = 1.0
 max_entry_s = 15.0
 max_people = 16
+person_weights = "data/models/yolov8s.pt"  # issue #169: Tower crops show head+chest at 2 m; yolov8s found 0.79-0.94 at conf 0.25, yolov8n 0.27-0.82 (reports/DoanQuocKien/week-10/door_person_detectors.json)
+person_confidence = 0.25        # door detector floor, measured on d3b_1205 (reports/DoanQuocKien/week-10/door_person_thresholds.json)
 crop_scope = "visible_body"      # measure body visibility before cross-camera re-ID acceptance
 
 [door_enrol]
@@ -331,3 +360,8 @@ prompt_window_s = 10.0
 # tools/deploy_live --find-door (sentry/app/find_door_runner.py); range = ref_range_m (entrance.json, measured once per room) * (ref_area / area)^(1/exponent)
 stand_off_m = 2.25               # the robot is 2.0-2.5 m from the door: the tower stands 0.25 m closer, inside the 1.5-3.0 m entrance window
 area_exponent = 2.0              # 2026-11-20 data 2.0-2.4; the older fit (tools.approach_door default) is 1.6
+
+[freespace]                          # sentry/nav/freespace.py + tools.explore_live --carve-free (opt-in; off in live runs unless the flag is passed)
+range_m = 1.2                        # fan of floor rays at this ground range; keep short: undetected walls are carved through (MEASURE false_free on the robot)
+step_px = 4                          # fan column spacing (about 0.8 deg per column: no unknown gaps between rays at 1.2 m with 0.1 m cells)
+margin_px = 12                       # columns this close to a detection box are not carved

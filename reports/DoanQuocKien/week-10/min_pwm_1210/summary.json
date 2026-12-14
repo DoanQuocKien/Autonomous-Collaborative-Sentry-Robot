@@ -1,0 +1,26 @@
+{
+ "first_moving_final_value": {
+  "left_fwd": [
+   0.1,
+   0.08
+  ],
+  "left_rev": [
+   0.06,
+   0.08
+  ],
+  "right_fwd": [
+   0.14,
+   0.1
+  ],
+  "right_rev": [
+   0.08,
+   0.12
+  ]
+ },
+ "step": 0.02,
+ "start": 0.06,
+ "stop": 0.3,
+ "noise": 3.518125057220459,
+ "battery_v": 12.208,
+ "note": "pivot in place on the test surface; upper bound at the step size; the min_pwm to use is the highest of the four wheel/direction medians plus one step, re-checked on the real floor"
+}

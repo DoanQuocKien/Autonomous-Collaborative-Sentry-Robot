@@ -3,7 +3,7 @@ completed fps, lost frames, Mbit/s, spread (first to last packet of a frame), de
 Latency without synchronised clocks: (laptop receive time - ESP32 timestamp) minus the smallest value seen, so it shows delay above the best case.
 The real round trip time is printed by the ESP32 itself (serial). Allow python through the Windows firewall for UDP (Private networks).
 
-    python -m tools.esp_raw_rx --seconds 40 --save reports/DoanQuocKien/week-01/camera
+    python -m tools.esp_raw_rx --seconds 40 --save data/camera
 """
 import argparse
 import socket
@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from sentry.config import require_private
 
 HDR = struct.Struct("<2sBBIIHH")
 SIZES = {153600: (240, 320), 38400: (120, 160), 614400: (480, 640)}  # frame bytes -> (h, w), RGB565
@@ -35,6 +36,8 @@ def main():
     ap.add_argument("--seconds", type=float, default=40)
     ap.add_argument("--save", default="", help="folder for one decoded still per phase")
     a = ap.parse_args()
+    if a.save:
+        require_private(a.save, 'door-camera pictures')
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 << 20)
     sock.bind(("0.0.0.0", a.port))

@@ -46,7 +46,7 @@ class EvasionOverride:
 
     def active(self, now):
         with self._lock:
-            return self.start_t is not None and now - self.start_t < self.duration_s
+            return self.start_t is not None and 0.0 <= now - self.start_t < self.duration_s
 
     def in_cooldown(self, now):
         with self._lock:
@@ -72,5 +72,5 @@ class EvasionOverride:
             return self.v, self.sign * self.w
 
     def _settle(self, now):
-        if self.start_t is not None and now - self.start_t >= self.duration_s:
+        if self.start_t is not None and not 0.0 <= now - self.start_t < self.duration_s:   # a clock stepped back ends the pulse too
             self.end_t, self.start_t = self.start_t + self.duration_s, None

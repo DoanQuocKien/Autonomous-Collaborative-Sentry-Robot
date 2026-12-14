@@ -2,7 +2,7 @@
 
   python -m tools.session_run --label take1 --camera-pose calib/camera_pose_self_<today>.json -- --handshake data/handshake/class_door_1120 --tower-place --wait 120
 
-Everything after `--` goes to deploy_live unchanged. The two stages are separate processes with their own safety interlock (R1 + armed e-stop, battery, link watchdog): nothing is relaxed here.
+Everything after `--` goes to deploy_live unchanged; --camera-pose is added there too (obstacle stop in stage 1) unless you give your own. The two stages are separate processes with their own safety interlock (R1 + armed e-stop, battery, link watchdog): nothing is relaxed here.
 After STANDBY the model loading of the pursuit takes 30-60 s, so R1 is released in between; the pursuit beeps for a fresh R1 hold. The pursuit starts only when the deploy stage reports success
 (summary.json `success`) AND the key `p` is pressed (any other key ends the session); `--no-pursuit` stops after the first stage."""
 import argparse
@@ -43,6 +43,8 @@ def main():
     ap.add_argument("deploy_args", nargs=argparse.REMAINDER, help="after `--`: passed to tools.deploy_live")
     a = ap.parse_args()
     extra = [x for x in a.deploy_args if x != "--"]
+    if not any(x == "--camera-pose" or x.startswith("--camera-pose=") for x in extra):
+        extra += ["--camera-pose", a.camera_pose]            # stage 1 gets the obstacle stop too (it had none unless repeated after `--`)
     d = PY + ["tools.deploy_live", "--label", a.label + "_a", "--find-door"] + (["--stand-off", str(a.stand_off)] if a.stand_off is not None else []) + extra
     output_args = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     output_args.add_argument("--label")

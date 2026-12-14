@@ -22,8 +22,20 @@ class LungeSettings:
     min_bbox_area_px2: float = 400.0
     keypoint_confidence: float = .5
     ankle_rise_fraction: float = 0.0
+    # Closing-range gate (2026-12-12, tools/strike_improve_1212.py; OFF at closing_drop_fraction == 0): REPLACES the area cue by
+    # "box height grew > closing_height_growth within closing_height_window_s AND the box bottom edge dropped > closing_drop_fraction
+    # of the box height within closing_window_s". Gait jitter at constant range moves the bottom edge little; a step toward the camera does.
+    closing_drop_fraction: float = 0.0
+    closing_window_s: float = .5
+    closing_height_growth: float = .12
+    closing_height_window_s: float = .3
 
     def __post_init__(self):
+        if not math.isfinite(self.closing_drop_fraction) or self.closing_drop_fraction < 0:
+            raise ValueError('closing_drop_fraction must be finite and nonnegative (0 disables the gate)')
+        for name in ('closing_window_s', 'closing_height_growth', 'closing_height_window_s'):
+            if not math.isfinite(getattr(self, name)) or getattr(self, name) <= 0:
+                raise ValueError(name + ' must be positive and finite')
         for name in ('area_growth', 'window_s', 'min_bbox_area_px2'):
             if not math.isfinite(getattr(self, name)) or getattr(self, name) <= 0:
                 raise ValueError(name + ' must be positive and finite')
@@ -116,20 +128,35 @@ class LungeDetector:
                 self._history.clear()
                 return result(why='edge_cut')
         # One microsecond allows rounding of recorded seconds at the boundary.
-        while self._history and t - self._history[0][0] > self.settings.window_s + 1e-6:
+        st = self.settings
+        gate = st.closing_drop_fraction > 0
+        keep = max(st.window_s, st.closing_window_s, st.closing_height_window_s) if gate else st.window_s
+        while self._history and t - self._history[0][0] > keep + 1e-6:
             self._history.popleft()
         ankles = self._ankles(keypoints_xy, keypoints_conf, b[3] - b[1])
         growth, interval, rise = 0.0, None, 0.0
-        for previous_t, previous_area, previous_ankles in self._history:
+        for previous_t, previous_area, previous_ankles, _, _ in self._history:
+            if t - previous_t > st.window_s + 1e-6:
+                continue
             g = (area - previous_area) / previous_area
             if g > growth:
                 growth, interval = g, t - previous_t
             rise = max([rise] + [previous_ankles[i] - ankles[i] for i in ankles.keys() & previous_ankles.keys()])
+        height, bottom = float(b[3] - b[1]), float(b[3])
+        closing = None
+        if gate:
+            hs = [h for pt, _, _, h, _ in self._history if t - pt <= st.closing_height_window_s + 1e-6]
+            bs = [y for pt, _, _, _, y in self._history if t - pt <= st.closing_window_s + 1e-6]
+            if hs and bs:
+                closing = (height / min(hs) - 1.0, (bottom - min(bs)) / height)
         had_baseline = bool(self._history)
-        self._history.append((t, area, ankles))
-        if growth > self.settings.area_growth:
+        self._history.append((t, area, ankles, height, bottom))
+        if gate:
+            if closing is not None and closing[0] > st.closing_height_growth and closing[1] > st.closing_drop_fraction:
+                return result(True, 'height_growth_closing', closing[0], None, rise)
+        elif growth > st.area_growth:
             return result(True, 'bbox_area_growth', growth, interval, rise)
-        if self.settings.ankle_rise_fraction and rise > self.settings.ankle_rise_fraction:
+        if st.ankle_rise_fraction and rise > st.ankle_rise_fraction:
             return result(True, 'ankle_rise', growth, interval, rise)
         return result(why='below_threshold' if had_baseline else reason,
                       growth=growth, interval=interval, rise=rise)

@@ -16,6 +16,7 @@ OUTPUT: data/explore/<label>_<n>/ with log.csv, summary.json (end reason, path, 
 """
 import argparse
 import csv
+import cv2
 import json
 import math
 import os
@@ -25,9 +26,11 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from sentry.config import load
+from sentry.config import frames_allowed, load
 from sentry.nav.explore import ExploreSettings, Explorer, fresh_command
+from sentry.nav.freespace import fan_columns, seen_floor_points
 from sentry.nav.gridmap import OccupancyGrid, Pose2D
+from sentry.nav.stuck import MotionGauge, StuckDetector
 from sentry.nav.wheel_model import WheelModel
 from sentry.net.discover import resolve
 from sentry.net.udp_tx import UDPSender
@@ -78,7 +81,19 @@ def main():
     ap.add_argument("--user", default="jetbot")
     ap.add_argument("--password", default=os.environ.get("JETBOT_PASSWORD"))
     ap.add_argument("--out", default="data/explore")
+    ap.add_argument("--stuck-margin", type=float, default=0.8, help="stuck = image score within this of the still-scene noise for 1 s while driving (tune on the log: motion, stuck columns)")
+    fr = ap.add_mutually_exclusive_group()
+    fr.add_argument("--save-frames", dest="save_frames", action="store_true", help="save every raw frame to <run>/frames/<ms since start>.jpg (people in them): only allowed when --out is under the gitignored data/")
+    fr.add_argument("--no-save-frames", dest="save_frames", action="store_false", help="do not save the raw frames")
+    ap.set_defaults(save_frames=None)                    # default: saved when --out is under data/, never elsewhere
+    ap.add_argument("--no-stuck", action="store_true", help="switch the image-based stuck detector off")
+    ap.add_argument("--carve-free", action="store_true", help="OFF by default: also mark the floor between the lens and each detected obstacle endpoint FREE (sentry/nav/freespace.py)")
+    ap.add_argument("--carve-fan", action="store_true", help="OFF by default, needs --carve-free: also carve a fan of floor rays at [freespace] range_m where no detection box covers the column (can leak through walls the detector misses)")
     a = ap.parse_args()
+    try:
+        a.save_frames = frames_allowed(a.out, a.save_frames)
+    except ValueError as exc:
+        ap.error(str(exc))
     if not 5 <= a.seconds <= 300 or not 0.5 <= a.box <= 3.0:
         ap.error("seconds in [5, 300], box in [0.5, 3.0]")
     if a.dry_run:
@@ -86,6 +101,8 @@ def main():
     a.ip = resolve(a.ip)
     password = jetbot_ssh.password(a.password)
     settings = ExploreSettings(box_half_m=a.box, max_time_s=a.seconds)
+    if a.carve_fan and not a.carve_free:
+        ap.error("--carve-fan needs --carve-free")
     ssh = jetbot_ssh.connect(a.ip, a.user, password)
 
     volts0 = ina219_bus_volts(jetbot_ssh.sudo(ssh, "i2cget -y 1 0x41 0x02 w", password))
@@ -98,6 +115,8 @@ def main():
     print("camera pose %s | floor %s | box +/-%.1f m | %.0f s" % (geo.session, a.floor, a.box, a.seconds))
     explorer = Explorer(settings, geo.size)
     grid = OccupancyGrid.from_config()
+    fs_cfg = load()["freespace"]
+    fan_cols = fan_columns(geo, fs_cfg["range_m"], fs_cfg["step_px"]) if a.carve_fan else None
     model = WheelModel()
     control_port = load()["net"]["control_port"]
     cmd = {"v": 0.0, "w": 0.0, "t": time.time()}
@@ -161,6 +180,19 @@ def main():
         if worst:
             raise SystemExit("ABORT: " + worst)
         print("start checks passed: frames, detector, clear front")
+        gauge, sdet = MotionGauge(), StuckDetector(margin=a.stuck_margin)
+        if a.no_stuck:
+            print("stuck detector OFF (no noise-floor calibration)")
+        else:
+            noise_scores, t_n = [], time.time()
+            while time.time() - t_n < 2.5:               # the robot is still: the image noise floor of this camera
+                f = rx.read(timeout=0.5)
+                sc = None if f is None else gauge.push(time.time() - t_n, f.frame_bgr)
+                if sc is not None:
+                    noise_scores.append(sc)
+            if len(noise_scores) < 5:
+                raise SystemExit("ABORT: too few frames to measure the image noise floor (--no-stuck skips this)")
+            print("image noise floor %.2f (stuck below %.2f for 1 s while driving)" % (sdet.set_noise(noise_scores), sdet.noise + a.stuck_margin))
 
         # ---- wait for R1 ---------------------------------------------------------------------------------------------
         if not a.dry_run:
@@ -207,6 +239,9 @@ def main():
                 except Exception as exc:
                     end["reason"] = "detector error: %r" % exc
                     break
+            if f is not None and a.save_frames:
+                (run_dir / "frames").mkdir(exist_ok=True)
+                cv2.imwrite(str(run_dir / "frames" / ("%07d.jpg" % int((now - t0) * 1000))), f.frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, 85])
             dt = min(now - last, 0.2)
             last = now
             if not a.dry_run:                                   # the pose follows what the robot was told to do during dt
@@ -215,19 +250,26 @@ def main():
                 y += v_m * math.sin(yaw) * dt
                 yaw += w_r * dt
                 path_m += abs(v_m) * dt
-            c = explorer.step(obs, (x, y, yaw), dt)
+            score = None if (f is None or a.no_stuck) else gauge.push(now, f.frame_bgr)
+            stuck = False if a.no_stuck else sdet.update(now, score, prev[0])
+            c = explorer.step(obs, (x, y, yaw), dt, stuck=stuck)
             prev = (c.v, c.w)
             cmd.update(v=c.v, w=c.w, t=now)
             state_t[c.state] = state_t.get(c.state, 0.0) + dt
             if obs is not None:
-                grid.update(Pose2D(x, y, yaw), obs.ground_points)
+                if a.carve_free:
+                    fan = seen_floor_points(geo, obs, fs_cfg["range_m"], fs_cfg["step_px"], fs_cfg["margin_px"], fan_cols) if a.carve_fan else ()
+                    grid.update(Pose2D(x, y, yaw), obs.ground_points, fan, carve_obstacle_rays=True)
+                else:
+                    grid.update(Pose2D(x, y, yaw), obs.ground_points)       # unchanged default
                 near = nearest_resolved(obs)
                 if near is not None and (min_near is None or near < min_near):
                     min_near = near
                 n_unres += int(obs.unresolved)
                 det_ms.append(ms)
                 rows.append((round(now - t0, 3), round(x, 3), round(y, 3), round(yaw, 3), c.v, round(c.w, 3), c.state, c.reason,
-                             "" if near is None else round(near, 3), len(obs.obstacles), int(obs.unresolved), round(obs.repulsive_w, 3), round(ms, 1)))
+                             "" if near is None else round(near, 3), len(obs.obstacles), int(obs.unresolved), round(obs.repulsive_w, 3), round(ms, 1),
+                             "" if score is None else round(score, 2), int(stuck)))
             if now - last_print >= 0.5:
                 last_print = now
                 print("t %5.1f  %-7s v %.2f w %+.2f  pos (%+.2f, %+.2f) yaw %+4.0f  nearest %s  unresolved %s  detect %.0f ms" % (
@@ -244,29 +286,36 @@ def main():
             th.join()
         rx.close()
 
-    volts1 = ina219_bus_volts(jetbot_ssh.sudo(ssh, "i2cget -y 1 0x41 0x02 w", password))
+    try:
+        volts1 = ina219_bus_volts(jetbot_ssh.sudo(ssh, "i2cget -y 1 0x41 0x02 w", password))
+    except Exception:
+        volts1 = None                                        # SSH lost during the run (an end reason): the log and grid must still be saved
     time.sleep(1.2)
     beep(1000, 300)
     beep(1000, 300)
-    print("ENDED: %s | %.1f s | path %.1f m | battery %.2f -> %.2f V" % (end["reason"], time.time() - t0, path_m, volts0, volts1))
+    print("ENDED: %s | %.1f s | path %.1f m | battery %.2f -> %s V" % (end["reason"], time.time() - t0, path_m, volts0, "?" if volts1 is None else "%.2f" % volts1))
     collisions = None
     if not a.dry_run:
-        try:
-            raw = input("Collisions or touches during the run (number, Enter to skip): ").strip()
-            collisions = int(raw) if raw else None
-        except (EOFError, ValueError):
-            collisions = None
+        for _ in range(3):                                   # a typo is asked again, not silently dropped
+            try:
+                raw = input("Collisions or touches during the run (number, Enter to skip): ").strip()
+                collisions = int(raw) if raw else None
+                break
+            except ValueError:
+                print("not a number: type 0, 1, 2 ... or just Enter")
+            except (EOFError, KeyboardInterrupt, OSError):
+                break
     if run_dir is None:
         raise SystemExit("nothing to save: the run never started")
     with open(run_dir / "log.csv", "w", newline="") as fh:
         wr = csv.writer(fh)
-        wr.writerow(("t", "x_m", "y_m", "yaw_rad", "cmd_v", "cmd_w", "state", "reason", "nearest_m", "n_obstacles", "any_unresolved", "repulsive_w", "detect_ms"))
+        wr.writerow(("t", "x_m", "y_m", "yaw_rad", "cmd_v", "cmd_w", "state", "reason", "nearest_m", "n_obstacles", "any_unresolved", "repulsive_w", "detect_ms", "motion", "stuck"))
         wr.writerows(rows)
     grid.save(run_dir / "grid.npz")
     summary = {"label": a.label, "dry_run": a.dry_run, "end_reason": end["reason"], "seconds": round(time.time() - t0, 1), "path_m_dead_reckoned": round(path_m, 2),
                "time_in_state_s": {k: round(v, 1) for k, v in state_t.items()}, "min_resolved_distance_m": min_near, "frames_with_unresolved_obstacle": n_unres,
                "frames": len(rows), "detect_ms_mean": round(sum(det_ms) / len(det_ms), 1) if det_ms else None, "battery_v_start": volts0, "battery_v_end": volts1,
-               "camera_pose_session": geo.session, "camera_pose_file": a.camera_pose, "floor_type": a.floor, "settings": asdict(settings),
+               "camera_pose_session": geo.session, "camera_pose_file": a.camera_pose, "floor_type": a.floor, "carve_free": a.carve_free, "carve_fan": a.carve_fan, "settings": asdict(settings), "image_noise_floor": sdet.noise, "stuck_margin": a.stuck_margin, "stuck_events": sum(r[-1] for r in rows),
                "collisions_reported_by_operator": collisions, "date": time.strftime("%Y-%m-%d %H:%M")}
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     print("saved", run_dir)

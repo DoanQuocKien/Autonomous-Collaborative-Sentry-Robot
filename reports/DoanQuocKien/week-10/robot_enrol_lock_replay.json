@@ -1,0 +1,72 @@
+{
+ "frames": 597,
+ "seconds": 59.9,
+ "gallery_vectors": {
+  "HNHL": 237,
+  "KR": 236
+ },
+ "enrol_vs_other_ref_cos": {
+  "HNHL": 1.0,
+  "KR": 1.0
+ },
+ "0.50|HNHL": {
+  "locked_frac": 0.742,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0,
+  "switches_per_min": 0.0
+ },
+ "0.50|KR": {
+  "locked_frac": 0.774,
+  "wrong_person_frac_of_locked": 0.004,
+  "id_switches": 2,
+  "switches_per_min": 2.0
+ },
+ "0.55|HNHL": {
+  "locked_frac": 0.742,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0,
+  "switches_per_min": 0.0
+ },
+ "0.55|KR": {
+  "locked_frac": 0.774,
+  "wrong_person_frac_of_locked": 0.004,
+  "id_switches": 2,
+  "switches_per_min": 2.0
+ },
+ "0.60|HNHL": {
+  "locked_frac": 0.742,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0,
+  "switches_per_min": 0.0
+ },
+ "0.60|KR": {
+  "locked_frac": 0.774,
+  "wrong_person_frac_of_locked": 0.004,
+  "id_switches": 2,
+  "switches_per_min": 2.0
+ },
+ "0.65|HNHL": {
+  "locked_frac": 0.742,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0,
+  "switches_per_min": 0.0
+ },
+ "0.65|KR": {
+  "locked_frac": 0.747,
+  "wrong_person_frac_of_locked": 0.004,
+  "id_switches": 2,
+  "switches_per_min": 2.0
+ },
+ "0.70|HNHL": {
+  "locked_frac": 0.613,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0,
+  "switches_per_min": 0.0
+ },
+ "0.70|KR": {
+  "locked_frac": 0.59,
+  "wrong_person_frac_of_locked": 0.0,
+  "id_switches": 0,
+  "switches_per_min": 0.0
+ }
+}
