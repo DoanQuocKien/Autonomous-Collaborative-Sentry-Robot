@@ -1,0 +1,2628 @@
+[
+ {
+  "name": "A0 mbf plain5 (deployed)",
+  "tau_dev_folds": [
+   0.4093,
+   0.3837
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 669,
+   "n": 807,
+   "rate": 0.829,
+   "ci_boot": [
+    0.7168,
+    0.9282
+   ]
+  },
+  "tar_inview": {
+   "k": 669,
+   "n": 715,
+   "rate": 0.9357,
+   "ci_wilson": [
+    0.9152,
+    0.9514
+   ],
+   "ci_boot": [
+    0.8791,
+    0.9755
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1430,
+   "rate": 0.0007,
+   "ci_wilson": [
+    0.0001,
+    0.004
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 113,
+     "n": 117,
+     "rate": 0.9658,
+     "ci_wilson": [
+      0.9154,
+      0.9866
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 113,
+     "n": 117,
+     "rate": 0.9658,
+     "ci_wilson": [
+      0.9154,
+      0.9866
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.87,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.87,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 0,
+   "lost": 0
+  },
+  "paired_vs_A1": {
+   "gained": 2,
+   "lost": 20
+  }
+ },
+ {
+  "name": "A1 ir50 plain5",
+  "tau_dev_folds": [
+   0.3677,
+   0.3378
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 687,
+   "n": 807,
+   "rate": 0.8513,
+   "ci_boot": [
+    0.7388,
+    0.9456
+   ]
+  },
+  "tar_inview": {
+   "k": 687,
+   "n": 715,
+   "rate": 0.9608,
+   "ci_wilson": [
+    0.944,
+    0.9728
+   ],
+   "ci_boot": [
+    0.9189,
+    0.9884
+   ]
+  },
+  "far_team_pairs": {
+   "k": 2,
+   "n": 1430,
+   "rate": 0.0014,
+   "ci_wilson": [
+    0.0004,
+    0.0051
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 20,
+   "lost": 2
+  },
+  "paired_vs_A1": {
+   "gained": 0,
+   "lost": 0
+  }
+ },
+ {
+  "name": "B1 mbf plain5+aug",
+  "tau_dev_folds": [
+   0.4272,
+   0.4198
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 674,
+   "n": 807,
+   "rate": 0.8352,
+   "ci_boot": [
+    0.7225,
+    0.9342
+   ]
+  },
+  "tar_inview": {
+   "k": 674,
+   "n": 715,
+   "rate": 0.9427,
+   "ci_wilson": [
+    0.9231,
+    0.9575
+   ],
+   "ci_boot": [
+    0.8946,
+    0.9782
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1430,
+   "rate": 0.0007,
+   "ci_wilson": [
+    0.0001,
+    0.004
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 113,
+     "n": 117,
+     "rate": 0.9658,
+     "ci_wilson": [
+      0.9154,
+      0.9866
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 113,
+     "n": 117,
+     "rate": 0.9658,
+     "ci_wilson": [
+      0.9154,
+      0.9866
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.87,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.87,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 6,
+   "lost": 1
+  },
+  "paired_vs_A1": {
+   "gained": 2,
+   "lost": 15
+  }
+ },
+ {
+  "name": "B2 ir50 plain5+aug",
+  "tau_dev_folds": [
+   0.3961,
+   0.3908
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 695,
+   "n": 807,
+   "rate": 0.8612,
+   "ci_boot": [
+    0.7488,
+    0.9536
+   ]
+  },
+  "tar_inview": {
+   "k": 695,
+   "n": 715,
+   "rate": 0.972,
+   "ci_wilson": [
+    0.9572,
+    0.9818
+   ],
+   "ci_boot": [
+    0.9391,
+    0.9937
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1430,
+   "rate": 0.0007,
+   "ci_wilson": [
+    0.0001,
+    0.004
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 26,
+   "lost": 0
+  },
+  "paired_vs_A1": {
+   "gained": 8,
+   "lost": 0
+  }
+ },
+ {
+  "name": "B3 ir50 plain5+geom",
+  "tau_dev_folds": [
+   0.3897,
+   0.3908
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 691,
+   "n": 807,
+   "rate": 0.8563,
+   "ci_boot": [
+    0.7433,
+    0.9506
+   ]
+  },
+  "tar_inview": {
+   "k": 691,
+   "n": 715,
+   "rate": 0.9664,
+   "ci_wilson": [
+    0.9505,
+    0.9773
+   ],
+   "ci_boot": [
+    0.9242,
+    0.9924
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1430,
+   "rate": 0.0007,
+   "ci_wilson": [
+    0.0001,
+    0.004
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 22,
+   "lost": 0
+  },
+  "paired_vs_A1": {
+   "gained": 4,
+   "lost": 0
+  }
+ },
+ {
+  "name": "B4 ir50 plain5+photo",
+  "tau_dev_folds": [
+   0.3961,
+   0.3617
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 688,
+   "n": 807,
+   "rate": 0.8525,
+   "ci_boot": [
+    0.74,
+    0.9468
+   ]
+  },
+  "tar_inview": {
+   "k": 688,
+   "n": 715,
+   "rate": 0.9622,
+   "ci_wilson": [
+    0.9456,
+    0.9739
+   ],
+   "ci_boot": [
+    0.9199,
+    0.9896
+   ]
+  },
+  "far_team_pairs": {
+   "k": 2,
+   "n": 1430,
+   "rate": 0.0014,
+   "ci_wilson": [
+    0.0004,
+    0.0051
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 19,
+   "lost": 0
+  },
+  "paired_vs_A1": {
+   "gained": 2,
+   "lost": 1
+  }
+ },
+ {
+  "name": "B5 ir50 5 per-source prototypes",
+  "tau_dev_folds": [
+   0.3614,
+   0.3548
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 688,
+   "n": 807,
+   "rate": 0.8525,
+   "ci_boot": [
+    0.7401,
+    0.9469
+   ]
+  },
+  "tar_inview": {
+   "k": 688,
+   "n": 715,
+   "rate": 0.9622,
+   "ci_wilson": [
+    0.9456,
+    0.9739
+   ],
+   "ci_boot": [
+    0.9205,
+    0.9895
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1430,
+   "rate": 0.0007,
+   "ci_wilson": [
+    0.0001,
+    0.004
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 20,
+   "lost": 1
+  },
+  "paired_vs_A1": {
+   "gained": 1,
+   "lost": 0
+  }
+ },
+ {
+  "name": "C1 mbf all real 11-14 frames (straight)",
+  "tau_dev_folds": [
+   0.4492,
+   0.4413
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 686,
+   "n": 807,
+   "rate": 0.8501,
+   "ci_boot": [
+    0.7345,
+    0.9471
+   ]
+  },
+  "tar_inview": {
+   "k": 686,
+   "n": 715,
+   "rate": 0.9594,
+   "ci_wilson": [
+    0.9424,
+    0.9716
+   ],
+   "ci_boot": [
+    0.9107,
+    0.9905
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1430,
+   "rate": 0.0007,
+   "ci_wilson": [
+    0.0001,
+    0.004
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.87,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.87,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 18,
+   "lost": 1
+  },
+  "paired_vs_A1": {
+   "gained": 6,
+   "lost": 7
+  }
+ },
+ {
+  "name": "C2 ir50 all real 11-14 frames (straight)",
+  "tau_dev_folds": [
+   0.3914,
+   0.3614
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 696,
+   "n": 807,
+   "rate": 0.8625,
+   "ci_boot": [
+    0.7488,
+    0.9557
+   ]
+  },
+  "tar_inview": {
+   "k": 696,
+   "n": 715,
+   "rate": 0.9734,
+   "ci_wilson": [
+    0.9589,
+    0.9829
+   ],
+   "ci_boot": [
+    0.9362,
+    0.996
+   ]
+  },
+  "far_team_pairs": {
+   "k": 6,
+   "n": 1430,
+   "rate": 0.0042,
+   "ci_wilson": [
+    0.0019,
+    0.0091
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 117,
+     "n": 117,
+     "rate": 1.0,
+     "ci_wilson": [
+      0.9682,
+      1.0
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 27,
+   "lost": 0
+  },
+  "paired_vs_A1": {
+   "gained": 9,
+   "lost": 0
+  }
+ },
+ {
+  "name": "D1 ir50 plain5 + flip probe/gal",
+  "tau_dev_folds": [
+   0.3744,
+   0.3498
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 686,
+   "n": 807,
+   "rate": 0.8501,
+   "ci_boot": [
+    0.7378,
+    0.9444
+   ]
+  },
+  "tar_inview": {
+   "k": 686,
+   "n": 715,
+   "rate": 0.9594,
+   "ci_wilson": [
+    0.9424,
+    0.9716
+   ],
+   "ci_boot": [
+    0.9145,
+    0.9884
+   ]
+  },
+  "far_team_pairs": {
+   "k": 2,
+   "n": 1430,
+   "rate": 0.0014,
+   "ci_wilson": [
+    0.0004,
+    0.0051
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 113,
+     "n": 117,
+     "rate": 0.9658,
+     "ci_wilson": [
+      0.9154,
+      0.9866
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 114,
+     "n": 117,
+     "rate": 0.9744,
+     "ci_wilson": [
+      0.9273,
+      0.9912
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 1.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 18,
+   "lost": 1
+  },
+  "paired_vs_A1": {
+   "gained": 1,
+   "lost": 2
+  }
+ },
+ {
+  "name": "D2 mbf+ir50 fusion, plain5+aug",
+  "tau_dev_folds": [
+   0.4117,
+   0.3908
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 688,
+   "n": 807,
+   "rate": 0.8525,
+   "ci_boot": [
+    0.7408,
+    0.9481
+   ]
+  },
+  "tar_inview": {
+   "k": 688,
+   "n": 715,
+   "rate": 0.9622,
+   "ci_wilson": [
+    0.9456,
+    0.9739
+   ],
+   "ci_boot": [
+    0.9193,
+    0.991
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1430,
+   "rate": 0.0007,
+   "ci_wilson": [
+    0.0001,
+    0.004
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 19,
+   "lost": 0
+  },
+  "paired_vs_A1": {
+   "gained": 4,
+   "lost": 3
+  }
+ },
+ {
+  "name": "D3 ir50 plain5+aug, S-norm cohort",
+  "tau_dev_folds": [
+   14.1261,
+   13.5877
+  ],
+  "n_frames": 807,
+  "n_inview": 715,
+  "tar_all": {
+   "k": 686,
+   "n": 807,
+   "rate": 0.8501,
+   "ci_boot": [
+    0.736,
+    0.9466
+   ]
+  },
+  "tar_inview": {
+   "k": 686,
+   "n": 715,
+   "rate": 0.9594,
+   "ci_wilson": [
+    0.9424,
+    0.9716
+   ],
+   "ci_boot": [
+    0.9113,
+    0.9904
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1430,
+   "rate": 0.0007,
+   "ci_wilson": [
+    0.0001,
+    0.004
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 2,
+     "n": 234,
+     "rate": 0.0085,
+     "ci_wilson": [
+      0.0023,
+      0.0306
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 115,
+     "n": 117,
+     "rate": 0.9829,
+     "ci_wilson": [
+      0.9398,
+      0.9953
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 116,
+     "n": 117,
+     "rate": 0.9915,
+     "ci_wilson": [
+      0.9532,
+      0.9985
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 234,
+     "rate": 0.0043,
+     "ci_wilson": [
+      0.0008,
+      0.0238
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.44,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.38,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 19,
+   "lost": 2
+  },
+  "paired_vs_A1": {
+   "gained": 5,
+   "lost": 6
+  }
+ },
+ {
+  "name": "D4 ir50 plain5+aug, det chain +l640+up2+thr0.2",
+  "tau_dev_folds": [
+   0.3961,
+   0.3908
+  ],
+  "n_frames": 807,
+  "n_inview": 725,
+  "tar_all": {
+   "k": 696,
+   "n": 807,
+   "rate": 0.8625,
+   "ci_boot": [
+    0.7515,
+    0.9536
+   ]
+  },
+  "tar_inview": {
+   "k": 696,
+   "n": 725,
+   "rate": 0.96,
+   "ci_wilson": [
+    0.9431,
+    0.972
+   ],
+   "ci_boot": [
+    0.9183,
+    0.9892
+   ]
+  },
+  "far_team_pairs": {
+   "k": 1,
+   "n": 1450,
+   "rate": 0.00069,
+   "ci_wilson": [
+    0.0001,
+    0.0039
+   ]
+  },
+  "far_public_strangers": {
+   "rate": 0.0,
+   "n_per_fold": 26000,
+   "k_per_fold": [
+    0,
+    0
+   ]
+  },
+  "chunk6": {
+   "max": {
+    "tar": {
+     "k": 117,
+     "n": 119,
+     "rate": 0.9832,
+     "ci_wilson": [
+      0.9408,
+      0.9954
+     ]
+    },
+    "far_team": {
+     "k": 3,
+     "n": 238,
+     "rate": 0.0126,
+     "ci_wilson": [
+      0.0043,
+      0.0364
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "top3": {
+    "tar": {
+     "k": 116,
+     "n": 119,
+     "rate": 0.9748,
+     "ci_wilson": [
+      0.9285,
+      0.9914
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 238,
+     "rate": 0.0042,
+     "ci_wilson": [
+      0.0007,
+      0.0234
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "mean": {
+    "tar": {
+     "k": 116,
+     "n": 119,
+     "rate": 0.9748,
+     "ci_wilson": [
+      0.9285,
+      0.9914
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 238,
+     "rate": 0.0042,
+     "ci_wilson": [
+      0.0007,
+      0.0234
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   },
+   "qw": {
+    "tar": {
+     "k": 116,
+     "n": 119,
+     "rate": 0.9748,
+     "ci_wilson": [
+      0.9285,
+      0.9914
+     ]
+    },
+    "far_team": {
+     "k": 1,
+     "n": 238,
+     "rate": 0.0042,
+     "ci_wilson": [
+      0.0007,
+      0.0234
+     ]
+    },
+    "far_public_iid": {
+     "k": 0,
+     "n": 4000,
+     "rate": 0.0
+    }
+   }
+  },
+  "entries_top3_chunk": [
+   {
+    "fold": 0,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.92,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.88,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 0,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "DQK",
+    "accepted": true,
+    "t_after_first_face_s": 0.92,
+    "impostor_entries_falsely_accepted": 0
+   },
+   {
+    "fold": 1,
+    "person": "HNHL",
+    "accepted": true,
+    "t_after_first_face_s": 0.88,
+    "impostor_entries_falsely_accepted": 1
+   },
+   {
+    "fold": 1,
+    "person": "KR",
+    "accepted": true,
+    "t_after_first_face_s": 0.42,
+    "impostor_entries_falsely_accepted": 0
+   }
+  ],
+  "paired_vs_A0": {
+   "gained": 27,
+   "lost": 0
+  },
+  "paired_vs_A1": {
+   "gained": 9,
+   "lost": 0
+  }
+ }
+]

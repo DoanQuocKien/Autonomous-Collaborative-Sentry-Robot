@@ -1,0 +1,22 @@
+{
+ "osnet_ain_x1_0_msmt17": {
+  "stretch": [
+   0.0751,
+   0.0597
+  ],
+  "letterbox": [
+   0.1004,
+   0.0746
+  ]
+ },
+ "personvit_s_msmt17": {
+  "stretch": [
+   0.5056,
+   0.3911
+  ],
+  "letterbox": [
+   0.4406,
+   0.3496
+  ]
+ }
+}

@@ -1,0 +1,2293 @@
+{
+ "results": {
+  "live": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.991,
+    "wrong": 0.117,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.988,
+    "wrong": 0.063,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "R0_geometry": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.925,
+    "wrong": 0.125,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.955,
+    "wrong": 0.065,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.00 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.999,
+    "wrong": 0.046,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.992,
+    "wrong": 0.027,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.00 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.00 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.976,
+    "wrong": 0.023,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.98,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.00 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.00 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.972,
+    "wrong": 0.019,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.977,
+    "wrong": 0.014,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.00 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.00 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.972,
+    "wrong": 0.019,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.977,
+    "wrong": 0.014,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.00 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.05 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.999,
+    "wrong": 0.046,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.992,
+    "wrong": 0.027,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.05 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.05 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.976,
+    "wrong": 0.023,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.98,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.05 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.05 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.97,
+    "wrong": 0.02,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.976,
+    "wrong": 0.014,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.05 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.05 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.968,
+    "wrong": 0.02,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.975,
+    "wrong": 0.014,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.05 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.10 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.999,
+    "wrong": 0.046,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.992,
+    "wrong": 0.027,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.10 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.10 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.976,
+    "wrong": 0.023,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.98,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.10 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.10 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.965,
+    "wrong": 0.02,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.974,
+    "wrong": 0.014,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.10 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.10 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.965,
+    "wrong": 0.02,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.974,
+    "wrong": 0.014,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.50 m0.10 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.00 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.974,
+    "wrong": 0.022,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.979,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.00 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.00 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.974,
+    "wrong": 0.022,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.979,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.00 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.00 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.978,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.962,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.97,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.00 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.00 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.978,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.969,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.00 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.05 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.974,
+    "wrong": 0.022,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.979,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.05 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.05 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.974,
+    "wrong": 0.022,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.979,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.05 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.05 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.978,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.962,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.97,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.05 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.05 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.978,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.969,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.05 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.10 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.974,
+    "wrong": 0.022,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.979,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.10 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.10 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.984,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.974,
+    "wrong": 0.022,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.979,
+    "wrong": 0.015,
+    "switches": 4,
+    "per_min": 2.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.10 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.10 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.978,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.969,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.10 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.10 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.978,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.969,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.55 m0.10 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.00 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.973,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.00 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.00 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.973,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.00 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.00 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.969,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.965,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.00 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.00 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.969,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.965,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.00 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.05 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.973,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.05 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.05 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.973,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.05 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.05 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.969,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.965,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.05 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.05 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.969,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.965,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.05 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.10 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.973,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.10 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.10 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.982,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.973,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.10 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.10 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.969,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.965,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.10 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.10 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.969,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.961,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.965,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.60 m0.10 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.00 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.96,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.962,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.00 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.00 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.96,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.962,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.00 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.00 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.949,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.959,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.954,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.00 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.00 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.949,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.959,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.954,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.00 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.05 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.96,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.962,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.05 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.05 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.96,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.962,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.05 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.05 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.949,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.959,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.954,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.05 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.05 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.949,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.959,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.954,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.05 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.10 pool0 guard0 neg0": {
+   "dev": {
+    "locked": 0.96,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.962,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.10 pool0 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.10 pool0 guard1 neg0": {
+   "dev": {
+    "locked": 0.96,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.964,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.962,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.10 pool0 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.10 pool1 guard0 neg0": {
+   "dev": {
+    "locked": 0.949,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.959,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.954,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.10 pool1 guard0 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.10 pool1 guard1 neg0": {
+   "dev": {
+    "locked": 0.949,
+    "wrong": 0.008,
+    "switches": 2,
+    "per_min": 2.67,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.959,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.954,
+    "wrong": 0.004,
+    "switches": 2,
+    "per_min": 1.33,
+    "secs": 90.0
+   }
+  },
+  "gate thr0.65 m0.10 pool1 guard1 neg1": {
+   "dev": {
+    "locked": 0.868,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 1.33,
+    "secs": 45.0
+   },
+   "held": {
+    "locked": 0.0,
+    "wrong": 0.0,
+    "switches": 0,
+    "per_min": 0.0,
+    "secs": 45.0
+   },
+   "all": {
+    "locked": 0.432,
+    "wrong": 0.009,
+    "switches": 1,
+    "per_min": 0.67,
+    "secs": 90.0
+   }
+  }
+ },
+ "enrol_boxes": 60,
+ "choose_on_dev": {
+  "chosen": "gate thr0.50 m0.00 pool0 guard0 neg0",
+  "on_choice_half": {
+   "locked": 0.984,
+   "wrong": 0.008,
+   "switches": 2,
+   "per_min": 2.67,
+   "secs": 45.0
+  },
+  "on_other_half": {
+   "locked": 0.999,
+   "wrong": 0.046,
+   "switches": 2,
+   "per_min": 2.67,
+   "secs": 45.0
+  }
+ },
+ "choose_on_held": {
+  "chosen": "gate thr0.60 m0.00 pool0 guard0 neg0",
+  "on_choice_half": {
+   "locked": 0.964,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0,
+   "secs": 45.0
+  },
+  "on_other_half": {
+   "locked": 0.982,
+   "wrong": 0.008,
+   "switches": 2,
+   "per_min": 2.67,
+   "secs": 45.0
+  }
+ }
+}

@@ -1,0 +1,438 @@
+{
+ "frames": 597,
+ "secs": 59.9,
+ "rows": {
+  "plain|full|HNHL|0.45": {
+   "locked": 0.069,
+   "wrong": 0.366,
+   "switches": 10,
+   "per_min": 10.01
+  },
+  "plain|full|HNHL|0.50": {
+   "locked": 0.069,
+   "wrong": 0.366,
+   "switches": 10,
+   "per_min": 10.01
+  },
+  "plain|full|HNHL|0.55": {
+   "locked": 0.037,
+   "wrong": 0.045,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "plain|full|HNHL|0.60": {
+   "locked": 0.003,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "plain|full|HNHL|0.65": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "plain|full|HNHL|0.70": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "plain|full|KR|0.45": {
+   "locked": 0.442,
+   "wrong": 0.008,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "plain|full|KR|0.50": {
+   "locked": 0.441,
+   "wrong": 0.008,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "plain|full|KR|0.55": {
+   "locked": 0.37,
+   "wrong": 0.009,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "plain|full|KR|0.60": {
+   "locked": 0.181,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "plain|full|KR|0.65": {
+   "locked": 0.002,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "plain|full|KR|0.70": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "plain|up45|HNHL|0.45": {
+   "locked": 0.564,
+   "wrong": 0.555,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "plain|up45|HNHL|0.50": {
+   "locked": 0.564,
+   "wrong": 0.555,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "plain|up45|HNHL|0.55": {
+   "locked": 0.549,
+   "wrong": 0.57,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "plain|up45|HNHL|0.60": {
+   "locked": 0.479,
+   "wrong": 0.563,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "plain|up45|HNHL|0.65": {
+   "locked": 0.146,
+   "wrong": 0.264,
+   "switches": 8,
+   "per_min": 8.01
+  },
+  "plain|up45|HNHL|0.70": {
+   "locked": 0.003,
+   "wrong": 0.5,
+   "switches": 1,
+   "per_min": 1.0
+  },
+  "plain|up45|KR|0.45": {
+   "locked": 0.693,
+   "wrong": 0.036,
+   "switches": 13,
+   "per_min": 13.01
+  },
+  "plain|up45|KR|0.50": {
+   "locked": 0.693,
+   "wrong": 0.036,
+   "switches": 13,
+   "per_min": 13.01
+  },
+  "plain|up45|KR|0.55": {
+   "locked": 0.66,
+   "wrong": 0.01,
+   "switches": 4,
+   "per_min": 4.0
+  },
+  "plain|up45|KR|0.60": {
+   "locked": 0.524,
+   "wrong": 0.003,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "plain|up45|KR|0.65": {
+   "locked": 0.347,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "plain|up45|KR|0.70": {
+   "locked": 0.189,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|full|HNHL|0.45": {
+   "locked": 0.084,
+   "wrong": 0.22,
+   "switches": 10,
+   "per_min": 10.01
+  },
+  "key|full|HNHL|0.50": {
+   "locked": 0.08,
+   "wrong": 0.229,
+   "switches": 8,
+   "per_min": 8.01
+  },
+  "key|full|HNHL|0.55": {
+   "locked": 0.04,
+   "wrong": 0.125,
+   "switches": 4,
+   "per_min": 4.0
+  },
+  "key|full|HNHL|0.60": {
+   "locked": 0.002,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|full|HNHL|0.65": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|full|HNHL|0.70": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|full|KR|0.45": {
+   "locked": 0.384,
+   "wrong": 0.017,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "key|full|KR|0.50": {
+   "locked": 0.384,
+   "wrong": 0.017,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "key|full|KR|0.55": {
+   "locked": 0.323,
+   "wrong": 0.01,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "key|full|KR|0.60": {
+   "locked": 0.134,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|full|KR|0.65": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|full|KR|0.70": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|up45|HNHL|0.45": {
+   "locked": 0.556,
+   "wrong": 0.563,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "key|up45|HNHL|0.50": {
+   "locked": 0.556,
+   "wrong": 0.563,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "key|up45|HNHL|0.55": {
+   "locked": 0.548,
+   "wrong": 0.572,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "key|up45|HNHL|0.60": {
+   "locked": 0.497,
+   "wrong": 0.562,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "key|up45|HNHL|0.65": {
+   "locked": 0.203,
+   "wrong": 0.38,
+   "switches": 11,
+   "per_min": 11.01
+  },
+  "key|up45|HNHL|0.70": {
+   "locked": 0.008,
+   "wrong": 0.6,
+   "switches": 1,
+   "per_min": 1.0
+  },
+  "key|up45|KR|0.45": {
+   "locked": 0.683,
+   "wrong": 0.027,
+   "switches": 11,
+   "per_min": 11.01
+  },
+  "key|up45|KR|0.50": {
+   "locked": 0.683,
+   "wrong": 0.027,
+   "switches": 11,
+   "per_min": 11.01
+  },
+  "key|up45|KR|0.55": {
+   "locked": 0.655,
+   "wrong": 0.01,
+   "switches": 6,
+   "per_min": 6.01
+  },
+  "key|up45|KR|0.60": {
+   "locked": 0.518,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|up45|KR|0.65": {
+   "locked": 0.308,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "key|up45|KR|0.70": {
+   "locked": 0.168,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|full|HNHL|0.45": {
+   "locked": 0.069,
+   "wrong": 0.244,
+   "switches": 8,
+   "per_min": 8.01
+  },
+  "far+key+fish+dark|full|HNHL|0.50": {
+   "locked": 0.067,
+   "wrong": 0.25,
+   "switches": 8,
+   "per_min": 8.01
+  },
+  "far+key+fish+dark|full|HNHL|0.55": {
+   "locked": 0.04,
+   "wrong": 0.083,
+   "switches": 4,
+   "per_min": 4.0
+  },
+  "far+key+fish+dark|full|HNHL|0.60": {
+   "locked": 0.007,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|full|HNHL|0.65": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|full|HNHL|0.70": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|full|KR|0.45": {
+   "locked": 0.358,
+   "wrong": 0.009,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "far+key+fish+dark|full|KR|0.50": {
+   "locked": 0.358,
+   "wrong": 0.009,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "far+key+fish+dark|full|KR|0.55": {
+   "locked": 0.312,
+   "wrong": 0.011,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "far+key+fish+dark|full|KR|0.60": {
+   "locked": 0.121,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|full|KR|0.65": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|full|KR|0.70": {
+   "locked": 0.0,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|up45|HNHL|0.45": {
+   "locked": 0.514,
+   "wrong": 0.606,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "far+key+fish+dark|up45|HNHL|0.50": {
+   "locked": 0.514,
+   "wrong": 0.606,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "far+key+fish+dark|up45|HNHL|0.55": {
+   "locked": 0.508,
+   "wrong": 0.614,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "far+key+fish+dark|up45|HNHL|0.60": {
+   "locked": 0.452,
+   "wrong": 0.596,
+   "switches": 14,
+   "per_min": 14.01
+  },
+  "far+key+fish+dark|up45|HNHL|0.65": {
+   "locked": 0.147,
+   "wrong": 0.386,
+   "switches": 11,
+   "per_min": 11.01
+  },
+  "far+key+fish+dark|up45|HNHL|0.70": {
+   "locked": 0.002,
+   "wrong": 1.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|up45|KR|0.45": {
+   "locked": 0.688,
+   "wrong": 0.041,
+   "switches": 13,
+   "per_min": 13.01
+  },
+  "far+key+fish+dark|up45|KR|0.50": {
+   "locked": 0.688,
+   "wrong": 0.041,
+   "switches": 13,
+   "per_min": 13.01
+  },
+  "far+key+fish+dark|up45|KR|0.55": {
+   "locked": 0.662,
+   "wrong": 0.018,
+   "switches": 10,
+   "per_min": 10.01
+  },
+  "far+key+fish+dark|up45|KR|0.60": {
+   "locked": 0.533,
+   "wrong": 0.003,
+   "switches": 2,
+   "per_min": 2.0
+  },
+  "far+key+fish+dark|up45|KR|0.65": {
+   "locked": 0.328,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  },
+  "far+key+fish+dark|up45|KR|0.70": {
+   "locked": 0.154,
+   "wrong": 0.0,
+   "switches": 0,
+   "per_min": 0.0
+  }
+ }
+}

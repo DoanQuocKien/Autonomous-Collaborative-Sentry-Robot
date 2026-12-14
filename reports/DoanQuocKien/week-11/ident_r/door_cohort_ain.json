@@ -1,0 +1,74 @@
+{
+ "abs_mean|HNHL": {
+  "pairwise": 0.573,
+  "pairwise_ema": 0.571,
+  "auc": 0.484,
+  "n": 597
+ },
+ "abs_mean|KR": {
+  "pairwise": 0.869,
+  "pairwise_ema": 0.925,
+  "auc": 0.856,
+  "n": 597
+ },
+ "abs_max|HNHL": {
+  "pairwise": 0.605,
+  "pairwise_ema": 0.613,
+  "auc": 0.57,
+  "n": 597
+ },
+ "abs_max|KR": {
+  "pairwise": 0.881,
+  "pairwise_ema": 0.946,
+  "auc": 0.857,
+  "n": 597
+ },
+ "rel_stranger_top1|HNHL": {
+  "pairwise": 0.424,
+  "pairwise_ema": 0.397,
+  "auc": 0.379,
+  "n": 597
+ },
+ "rel_stranger_top1|KR": {
+  "pairwise": 0.874,
+  "pairwise_ema": 0.946,
+  "auc": 0.889,
+  "n": 597
+ },
+ "rel_stranger_z|HNHL": {
+  "pairwise": 0.514,
+  "pairwise_ema": 0.541,
+  "auc": 0.438,
+  "n": 597
+ },
+ "rel_stranger_z|KR": {
+  "pairwise": 0.878,
+  "pairwise_ema": 0.956,
+  "auc": 0.869,
+  "n": 597
+ },
+ "rel_team|HNHL": {
+  "pairwise": 0.936,
+  "pairwise_ema": 0.985,
+  "auc": 0.942,
+  "n": 597
+ },
+ "rel_team|KR": {
+  "pairwise": 0.973,
+  "pairwise_ema": 1.0,
+  "auc": 0.961,
+  "n": 597
+ },
+ "rel_team_plus_stranger|HNHL": {
+  "pairwise": 0.605,
+  "pairwise_ema": 0.598,
+  "auc": 0.604,
+  "n": 597
+ },
+ "rel_team_plus_stranger|KR": {
+  "pairwise": 0.92,
+  "pairwise_ema": 0.966,
+  "auc": 0.911,
+  "n": 597
+ }
+}

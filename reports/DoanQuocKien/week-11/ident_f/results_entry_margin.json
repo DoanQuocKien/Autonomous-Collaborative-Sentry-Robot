@@ -1,0 +1,392 @@
+{
+ "A0 mbf plain5": {
+  "entry": {
+   "K1": {
+    "genuine_ok": 2,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K2": {
+    "genuine_ok": 4,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K4": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   }
+  },
+  "margin": {
+   "m0.00": {
+    "tar_k": 669,
+    "tar_n": 715,
+    "far_k": 1,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.02": {
+    "tar_k": 665,
+    "tar_n": 715,
+    "far_k": 1,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.04": {
+    "tar_k": 655,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.06": {
+    "tar_k": 647,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   }
+  },
+  "pairs": {
+   "DQK_as_HNHL": [
+    0,
+    226
+   ],
+   "DQK_as_KR": [
+    0,
+    226
+   ],
+   "HNHL_as_DQK": [
+    1,
+    251
+   ],
+   "HNHL_as_KR": [
+    0,
+    251
+   ],
+   "KR_as_DQK": [
+    0,
+    238
+   ],
+   "KR_as_HNHL": [
+    0,
+    238
+   ]
+  }
+ },
+ "A1 ir50 plain5": {
+  "entry": {
+   "K1": {
+    "genuine_ok": 3,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K2": {
+    "genuine_ok": 4,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K4": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 1,
+    "imp_n": 12
+   }
+  },
+  "margin": {
+   "m0.00": {
+    "tar_k": 687,
+    "tar_n": 715,
+    "far_k": 2,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.02": {
+    "tar_k": 685,
+    "tar_n": 715,
+    "far_k": 1,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.04": {
+    "tar_k": 681,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.06": {
+    "tar_k": 678,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   }
+  },
+  "pairs": {
+   "DQK_as_HNHL": [
+    0,
+    226
+   ],
+   "DQK_as_KR": [
+    0,
+    226
+   ],
+   "HNHL_as_DQK": [
+    2,
+    251
+   ],
+   "HNHL_as_KR": [
+    0,
+    251
+   ],
+   "KR_as_DQK": [
+    0,
+    238
+   ],
+   "KR_as_HNHL": [
+    0,
+    238
+   ]
+  }
+ },
+ "B2 ir50 plain5+aug": {
+  "entry": {
+   "K1": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K2": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K4": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   }
+  },
+  "margin": {
+   "m0.00": {
+    "tar_k": 695,
+    "tar_n": 715,
+    "far_k": 1,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.02": {
+    "tar_k": 693,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.04": {
+    "tar_k": 689,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.06": {
+    "tar_k": 685,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   }
+  },
+  "pairs": {
+   "DQK_as_HNHL": [
+    0,
+    226
+   ],
+   "DQK_as_KR": [
+    0,
+    226
+   ],
+   "HNHL_as_DQK": [
+    1,
+    251
+   ],
+   "HNHL_as_KR": [
+    0,
+    251
+   ],
+   "KR_as_DQK": [
+    0,
+    238
+   ],
+   "KR_as_HNHL": [
+    0,
+    238
+   ]
+  }
+ },
+ "C2 ir50 all real straight": {
+  "entry": {
+   "K1": {
+    "genuine_ok": 5,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K2": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K4": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   }
+  },
+  "margin": {
+   "m0.00": {
+    "tar_k": 696,
+    "tar_n": 715,
+    "far_k": 6,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.02": {
+    "tar_k": 693,
+    "tar_n": 715,
+    "far_k": 1,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.04": {
+    "tar_k": 691,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.06": {
+    "tar_k": 689,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   }
+  },
+  "pairs": {
+   "DQK_as_HNHL": [
+    1,
+    226
+   ],
+   "DQK_as_KR": [
+    0,
+    226
+   ],
+   "HNHL_as_DQK": [
+    5,
+    251
+   ],
+   "HNHL_as_KR": [
+    0,
+    251
+   ],
+   "KR_as_DQK": [
+    0,
+    238
+   ],
+   "KR_as_HNHL": [
+    0,
+    238
+   ]
+  }
+ },
+ "D2 mbf+ir50 plain5+aug": {
+  "entry": {
+   "K1": {
+    "genuine_ok": 4,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K2": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   },
+   "K4": {
+    "genuine_ok": 6,
+    "genuine_n": 6,
+    "imp_fa": 0,
+    "imp_n": 12
+   }
+  },
+  "margin": {
+   "m0.00": {
+    "tar_k": 688,
+    "tar_n": 715,
+    "far_k": 1,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.02": {
+    "tar_k": 684,
+    "tar_n": 715,
+    "far_k": 1,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.04": {
+    "tar_k": 682,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   },
+   "m0.06": {
+    "tar_k": 676,
+    "tar_n": 715,
+    "far_k": 0,
+    "far_n": 1430,
+    "pub_k": 0
+   }
+  },
+  "pairs": {
+   "DQK_as_HNHL": [
+    0,
+    226
+   ],
+   "DQK_as_KR": [
+    0,
+    226
+   ],
+   "HNHL_as_DQK": [
+    1,
+    251
+   ],
+   "HNHL_as_KR": [
+    0,
+    251
+   ],
+   "KR_as_DQK": [
+    0,
+    238
+   ],
+   "KR_as_HNHL": [
+    0,
+    238
+   ]
+  }
+ }
+}
