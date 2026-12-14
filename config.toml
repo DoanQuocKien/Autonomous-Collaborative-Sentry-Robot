@@ -311,6 +311,8 @@ face_overlap = 0.8
 max_gap_s = 1.0
 max_entry_s = 15.0
 max_people = 16
+person_weights = "data/models/yolov8s.pt"  # issue #169: Tower crops show head+chest at 2 m; yolov8s found 0.79-0.94 at conf 0.25, yolov8n 0.27-0.82 (reports/DoanQuocKien/week-10/door_person_detectors.json)
+person_confidence = 0.25        # door detector floor, measured on d3b_1205 (reports/DoanQuocKien/week-10/door_person_thresholds.json)
 crop_scope = "visible_body"      # measure body visibility before cross-camera re-ID acceptance
 
 [door_enrol]

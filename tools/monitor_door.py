@@ -108,8 +108,10 @@ def build_monitor(config_path, whitelist_dir, settings, emit, *, live, warmup=Tr
     whitelist = load_whitelist(whitelist_dir)
     appearance = OSNetAppearanceExtractor(config_path=config_path, device=cfg["reid"]["device"])
     rs, ts = cfg["reid"], cfg["tracking"]
-    detector = YOLOPredictor(base / rs["person_weights"],
-        dict(cfg["obstacle"], class_ids=[0], confidence=ts["track_low_thresh"],
+    dl = cfg["door_live"]
+    person_path = base / dl.get("person_weights", rs["person_weights"])
+    detector = YOLOPredictor(person_path,
+        dict(cfg["obstacle"], class_ids=[0], confidence=dl.get("person_confidence", ts["track_low_thresh"]),
              imgsz=rs["person_imgsz"], device=rs["person_device"]))
     tracker = PersonTracker(detector, appearance.encoder, ts, rs)
     encoder = load_door_encoder(config_path)
@@ -119,7 +121,7 @@ def build_monitor(config_path, whitelist_dir, settings, emit, *, live, warmup=Tr
                           decision_clock=time.perf_counter if live else None)
     monitor.runtime_info = dict(
         osnet_device=str(appearance.encoder.device),
-        person_weights_sha256=hashlib.sha256((base / rs["person_weights"]).read_bytes()).hexdigest(),
+        person_weights_sha256=hashlib.sha256(person_path.read_bytes()).hexdigest(),
         face_models={name: dict(sha256=hashlib.sha256(Path(model.model_file).read_bytes()).hexdigest(),
                                providers=model.session.get_providers())
                      for name, model in encoder.app.models.items()},
