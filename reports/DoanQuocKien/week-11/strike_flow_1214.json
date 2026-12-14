@@ -1,0 +1,294 @@
+{
+ "cal": {
+  "flow_expansion": 0.7114626886373218,
+  "flow_mag": 0.7932394427887572,
+  "flow_arm90": 0.9115966441764928,
+  "height_growth_0.3": 0.890150982857706,
+  "n_pos": 109,
+  "n_neg": 5027
+ },
+ "test": {
+  "flow_expansion": 0.7135366549057344,
+  "flow_mag": 0.8830032253465911,
+  "flow_arm90": 0.8942897109661784,
+  "height_growth_0.3": 0.795687670085828,
+  "n_pos": 94,
+  "n_neg": 4777
+ },
+ "two_way": {
+  "cal->test": {
+   "flow": {
+    "rule": "{'kind': 'flow', 'thr': 0.2, 'g': 0.12, 'mag': 0.0, 'persist': 1}",
+    "train": {
+     "onsets": 12,
+     "matched": 6,
+     "recall": 0.5,
+     "recall_ci95": [
+      0.254,
+      0.746
+     ],
+     "median_delay_ms": -201.7,
+     "p95_delay_ms": -113.7,
+     "false_triggers": 2,
+     "neg_s": 1359.2,
+     "fp_per_5min": 0.44,
+     "fp_ci95": [
+      0.05,
+      1.59
+     ]
+    },
+    "test": {
+     "L": {
+      "onsets": 12,
+      "matched": 10,
+      "recall": 0.833,
+      "recall_ci95": [
+       0.552,
+       0.953
+      ],
+      "median_delay_ms": -217.3,
+      "p95_delay_ms": -56.2
+     },
+     "N": {
+      "onsets": 0,
+      "matched": 0,
+      "false_triggers": 15,
+      "neg_s": 633.7,
+      "fp_per_5min": 7.1,
+      "fp_ci95": [
+       3.97,
+       11.71
+      ]
+     }
+    }
+   },
+   "gate": {
+    "rule": "height growth > 0.08 in 0.3s & bottom drop > 0.020 in 0.5s x2",
+    "train": {
+     "onsets": 12,
+     "matched": 9,
+     "recall": 0.75,
+     "recall_ci95": [
+      0.468,
+      0.911
+     ],
+     "median_delay_ms": -199.1,
+     "p95_delay_ms": -94.5,
+     "false_triggers": 2,
+     "neg_s": 1359.2,
+     "fp_per_5min": 0.44,
+     "fp_ci95": [
+      0.05,
+      1.59
+     ]
+    },
+    "test": {
+     "L": {
+      "onsets": 12,
+      "matched": 8,
+      "recall": 0.667,
+      "recall_ci95": [
+       0.391,
+       0.862
+      ],
+      "median_delay_ms": -136.6,
+      "p95_delay_ms": -32.0
+     },
+     "N": {
+      "onsets": 0,
+      "matched": 0,
+      "false_triggers": 4,
+      "neg_s": 633.7,
+      "fp_per_5min": 1.89,
+      "fp_ci95": [
+       0.52,
+       4.85
+      ]
+     }
+    }
+   },
+   "area": {
+    "rule": "area growth > 1.04 in 0.5s x1",
+    "train": {
+     "onsets": 12,
+     "matched": 7,
+     "recall": 0.583,
+     "recall_ci95": [
+      0.32,
+      0.807
+     ],
+     "median_delay_ms": -203.1,
+     "p95_delay_ms": -12.5,
+     "false_triggers": 4,
+     "neg_s": 1359.2,
+     "fp_per_5min": 0.88,
+     "fp_ci95": [
+      0.24,
+      2.26
+     ]
+    },
+    "test": {
+     "L": {
+      "onsets": 12,
+      "matched": 8,
+      "recall": 0.667,
+      "recall_ci95": [
+       0.391,
+       0.862
+      ],
+      "median_delay_ms": -217.3,
+      "p95_delay_ms": -70.6
+     },
+     "N": {
+      "onsets": 0,
+      "matched": 0,
+      "false_triggers": 4,
+      "neg_s": 633.7,
+      "fp_per_5min": 1.89,
+      "fp_ci95": [
+       0.52,
+       4.85
+      ]
+     }
+    }
+   }
+  },
+  "test->cal": {
+   "flow": {
+    "rule": "{'kind': 'flow', 'thr': 0.2, 'g': 0.12, 'mag': 0.0, 'persist': 3}",
+    "train": {
+     "onsets": 12,
+     "matched": 7,
+     "recall": 0.583,
+     "recall_ci95": [
+      0.32,
+      0.807
+     ],
+     "median_delay_ms": -108.3,
+     "p95_delay_ms": 67.7,
+     "false_triggers": 14,
+     "neg_s": 633.7,
+     "fp_per_5min": 6.63,
+     "fp_ci95": [
+      3.62,
+      11.12
+     ]
+    },
+    "test": {
+     "L": {
+      "onsets": 12,
+      "matched": 5,
+      "recall": 0.417,
+      "recall_ci95": [
+       0.193,
+       0.68
+      ],
+      "median_delay_ms": -54.3,
+      "p95_delay_ms": -13.4
+     },
+     "N": {
+      "onsets": 0,
+      "matched": 0,
+      "false_triggers": 1,
+      "neg_s": 1359.2,
+      "fp_per_5min": 0.22,
+      "fp_ci95": [
+       0.01,
+       1.23
+      ]
+     }
+    }
+   },
+   "gate": {
+    "rule": "height growth > 0.22 in 0.3s & bottom drop > 0.040 in 0.3s x1",
+    "train": {
+     "onsets": 12,
+     "matched": 4,
+     "recall": 0.333,
+     "recall_ci95": [
+      0.138,
+      0.609
+     ],
+     "median_delay_ms": -112.2,
+     "p95_delay_ms": 106.0,
+     "false_triggers": 2,
+     "neg_s": 633.7,
+     "fp_per_5min": 0.95,
+     "fp_ci95": [
+      0.11,
+      3.42
+     ]
+    },
+    "test": {
+     "L": {
+      "onsets": 12,
+      "matched": 2,
+      "recall": 0.167,
+      "recall_ci95": [
+       0.047,
+       0.448
+      ],
+      "median_delay_ms": -100.6,
+      "p95_delay_ms": -40.1
+     },
+     "N": {
+      "onsets": 0,
+      "matched": 0,
+      "false_triggers": 0,
+      "neg_s": 1359.2,
+      "fp_per_5min": 0.0,
+      "fp_ci95": [
+       0.0,
+       0.81
+      ]
+     }
+    }
+   },
+   "area": {
+    "rule": "area growth > 0.19 in 0.1s x3",
+    "train": {
+     "onsets": 12,
+     "matched": 4,
+     "recall": 0.333,
+     "recall_ci95": [
+      0.138,
+      0.609
+     ],
+     "median_delay_ms": -414.3,
+     "p95_delay_ms": -233.2,
+     "false_triggers": 2,
+     "neg_s": 633.7,
+     "fp_per_5min": 0.95,
+     "fp_ci95": [
+      0.11,
+      3.42
+     ]
+    },
+    "test": {
+     "L": {
+      "onsets": 12,
+      "matched": 1,
+      "recall": 0.083,
+      "recall_ci95": [
+       0.015,
+       0.354
+      ],
+      "median_delay_ms": -182.8,
+      "p95_delay_ms": -182.8
+     },
+     "N": {
+      "onsets": 0,
+      "matched": 0,
+      "false_triggers": 10,
+      "neg_s": 1359.2,
+      "fp_per_5min": 2.21,
+      "fp_ci95": [
+       1.06,
+       4.06
+      ]
+     }
+    }
+   }
+  }
+ }
+}
