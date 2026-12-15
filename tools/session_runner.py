@@ -18,6 +18,7 @@ BATT_LIVE_MIN = 11.4
 GATE_S = 10.0                    # countdown before a motion / protocol step starts by itself (W holds, L starts now)
 MOTION_TOOLS = ("pursue_live", "explore_live", "session_run", "min_pwm_probe", "find_door", "deploy_live")
 FALLBACK_POSE = "calib/camera_pose_tower_1212_1.json"
+VIEW = ("view", 0)              # handle of the second window tools.run_view
 CREATE_NEW_CONSOLE = 0x00000010
 CREATE_NO_WINDOW = 0x08000000
 
@@ -132,9 +133,19 @@ class Runner:
                 if h.persistent and h.rc() is None and "relay" in cmd:
                     self.h[key] = h
                     return "relay already running"
+        if (step.win == "B" or is_motion(cmd)) and "run_view" not in cmd:      # every camera / moving step gets the second window (read-only), once per session
+            v = self.h.get(VIEW)
+            if v is None or v.rc() is not None:
+                self.h[VIEW] = Handle(self._spawn("python -m tools.run_view --ip auto", LOGDIR + "/run_view.log", False), LOGDIR + "/run_view.log", True, self.now())
         log = "%s/%s_%d.log" % (LOGDIR, tid, k + 1)
         self.h[key] = Handle(self._spawn(cmd, log, step.win == "B"), log, persistent, self.now())
         return "started (log %s)" % log
+
+    def close(self):
+        """Quit: stop the second window this runner started (steps are left alone: K stops them one by one)."""
+        v = self.h.get(VIEW)
+        if v is not None and v.rc() is None and os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(v.p.pid), "/T", "/F"], capture_output=True)
 
     def stop(self, tid, k):
         """Stop only a process this runner started (the handle), with its children."""

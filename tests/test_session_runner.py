@@ -33,7 +33,7 @@ def fake(rcs):
 
 def test_auto_run_chain_gate_and_failure(tmp_path):
     t = [0.0]
-    r = sr.Runner(tmp_path, spawn=fake([None, 0, 3]), now=lambda: t[0])
+    r = sr.Runner(tmp_path, spawn=fake([None, None, 0, 3]), now=lambda: t[0])
     step = lambda label, cmd, win="A", proto=None: NS(label=label, cmd=cmd, win=win, proto=proto)
     task = NS(id="9", steps=[step("Tower relay", "python -m tools.esp_mjpeg_relay"), step("lock run", "python -m tools.pursue_live --pose {pose}", "B", "lock45"),
                              step("manual", ""), step("late", "python -m tools.x")])

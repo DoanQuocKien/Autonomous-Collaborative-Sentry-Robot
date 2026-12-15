@@ -227,8 +227,8 @@ TASKS = [
          "Issue #160 / ledger C6: 12-12 the stuck detector missed a head-on push (score 3.99-5.55 vs free driving 2.6-7.0) at margin 0.8. Needs only a padded wall.",
          "3 trials of 30 s (halved): stuck_events > 0 and backs away within 5 s; a miss is a result (record the push score and any false stuck).",
          "Larger margin may fire while driving freely: record the count, do not tune on the spot. Contact too hard: release R1.",
-         [Step("hug trial %d/3 (--stuck-margin %.1f)" % (k, HUG_MARGIN), "python -m tools.explore_live --label hug_1215_%d --floor glossy --camera-pose %s --box 3 --seconds 30 --stuck-margin %.1f --out %s/explore"
-               % (k, POSE_PAT, HUG_MARGIN, DIR), "B", "hug30") for k in (1, 2, 3)], prio="dorm"),
+         [Step("hug trial %d/3 (--stuck-margin %.1f)" % (k, HUG_MARGIN), "python -m tools.explore_live --label hug_1215_%d --floor %s --camera-pose %s --box 3 --seconds 30 --stuck-margin %.1f --out %s/explore"
+               % (k, OBST_FLOOR, POSE_PAT, HUG_MARGIN, DIR), "B", "hug30") for k in (1, 2, 3)], prio="dorm"),
     Task("e", "SLACK", "DORM C6 map vs tape + floor check", 20, "DQK alone", "Sentry needed", "ON the floor; " + ROOM,
          "Issue #160 / ledger C6 + C9 precondition. 12-12: on the glossy classroom floor every chair was 'reflection_unresolved' and matte distances were wrong, so this check decides whether C9 and the sweet-spot are possible there.",
          ">= 80 % of >= 20 obstacles within 0.20 m of an occupied cell (tool header). FLAG: 10-12 obstacles in this slot make it a PARTIAL number, not a pass.",
@@ -783,6 +783,7 @@ def main():
         if (k and not ui.key(k)) or cv2.getWindowProperty("session", cv2.WND_PROP_VISIBLE) < 1:
             break
     link.stop = True
+    ui.run.close()
     cv2.destroyAllWindows()
 
 
