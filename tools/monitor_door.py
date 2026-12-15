@@ -220,6 +220,7 @@ def main(argv=None):
     parser.add_argument("--face-model", choices=("buffalo_s", "adaface_ir50"), help="face embedder (default [face] model; IR50 needs an IR50 whitelist)")
     parser.add_argument("--synthetic-enrol", action="store_true", default=None, help="whitelist holds synthetic-variant enrolments (enroll_door --synthetic)")
     parser.add_argument("--decision-frames", type=int, help="N > 0: decide each entry on its first N detected faces (top-3 mean); 0 = legacy voting")
+    parser.add_argument("--save-raw", action="store_true", help="also save the UNANNOTATED frames as raw.avi (private; for offline detector / threshold tests)")
     parser.add_argument("--inference-hz", type=float, help="override [door_live] inference_hz for this run (recorded in session.json settings)")
     parser.add_argument("--diagnostics", action="store_true", help="private per-frame rejection counts and wall timings")
     args = parser.parse_args(argv)
@@ -263,8 +264,17 @@ def main(argv=None):
         monitor.pipeline.snapshot_dir = out / "snapshots"
         monitor.pipeline.snapshot_dir.mkdir()
 
+    raw = {}
+
+    def save_raw(img):
+        if "w" not in raw:
+            raw["w"] = cv2.VideoWriter(str(out / "raw.avi"), cv2.VideoWriter_fourcc(*"MJPG"), settings.inference_hz, (img.shape[1], img.shape[0]))
+        raw["w"].write(img)
+
     def consume(frame):
         nonlocal writer, index, video_shape
+        if args.save_raw:
+            save_raw(frame.frame_bgr)                                # before overlay() draws on it
         started = time.perf_counter()
         def write_diagnostic():
             if diagnostic_log is not None:
@@ -326,6 +336,8 @@ def main(argv=None):
             diagnostic_log.close()
         if writer is not None:
             writer.release()
+        if "w" in raw:
+            raw["w"].release()
         if index is not None:
             index.close()
         if args.display:

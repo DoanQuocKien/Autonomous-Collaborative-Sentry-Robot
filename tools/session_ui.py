@@ -143,7 +143,7 @@ def _explore(prefix, name, n, seconds, extra=""):
 
 
 def _door(label, wl, proto, seconds):
-    return Step(label, "python -m tools.monitor_door --url %s --whitelist %s --out-dir %s/door_%s --seconds %d --display --save-overlay --diagnostics %s"
+    return Step(label, "python -m tools.monitor_door --url %s --whitelist %s --out-dir %s/door_%s --seconds %d --display --save-overlay --save-raw --diagnostics %s"
                 % (TOWER_URL, wl, DIR, label.split()[0].lower(), seconds, FACE_MONITOR), "A", proto)
 
 
