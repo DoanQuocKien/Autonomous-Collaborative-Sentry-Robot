@@ -4,6 +4,8 @@ import math
 from pathlib import Path
 import re
 import time
+import urllib.parse
+import urllib.request
 
 import cv2
 import numpy as np
@@ -42,6 +44,18 @@ def pose_feedback(face, image, yaw_range, enrol, settings):
     if abs(yaw) < min(abs(v) for v in yaw_range):
         return "Turn a little more to YOUR " + direction
     return "Too far; turn back slightly toward the centre"
+
+
+def tower_set(url, **vals):
+    """Set Tower camera registers over its /control endpoint (port 80, stock ESP32 CameraWebServer); returns False on failure."""
+    host = urllib.parse.urlsplit(url).hostname
+    try:
+        for var, val in vals.items():
+            urllib.request.urlopen("http://%s/control?var=%s&val=%d" % (host, var, val), timeout=3).read()
+        return True
+    except OSError as exc:
+        print("WARNING: Tower setting %s failed: %s" % (vals, exc), flush=True)
+        return False
 
 
 def capture(receiver, encoder, settings, enrol, seconds, *, display=False, clock=time.perf_counter, crops=None):
@@ -139,6 +153,9 @@ def main(argv=None):
     ap.add_argument("--config", type=Path, default=DEFAULT_PATH)
     ap.add_argument("--seconds", type=float, default=120.)
     ap.add_argument("--display", action="store_true")
+    ap.add_argument("--hires", action="store_true",
+                    help="Tower SVGA 800x600, JPEG q12 during enrolment (slower, sharper); VGA q25 restored afterwards")
+    ap.add_argument("--min-sharpness", type=float, help="enrolment only: override [door_live] min_sharpness (recorded in the log line)")
     ap.add_argument("--synthetic", action="store_true", default=None,
                     help="store 5 real crops + 32 synthetic variants each (165 vectors); default [face] synthetic_enrol")
     ap.add_argument("--face-model", choices=("buffalo_s", "adaface_ir50"), help="face embedder (default [face] model)")
@@ -153,8 +170,14 @@ def main(argv=None):
     encoder = load_door_encoder(a.config, model)
     model = getattr(encoder, "model_name", "buffalo_s")      # effective model after a fallback
     crops = [] if synthetic else None
-    vectors = capture(MJPEGReceiver(url=a.url, request_timeout_s=2., join_timeout_s=3.), encoder,
-                      DoorSettings.from_toml(cfg["door_live"]), cfg["door_enrol"], a.seconds, display=a.display, crops=crops)
+    settings = DoorSettings.from_toml(dict(cfg["door_live"], **({"min_sharpness": a.min_sharpness} if a.min_sharpness else {})))
+    hires = a.hires and tower_set(a.url, framesize=9, quality=12)    # 9 = SVGA, 8 = VGA (esp32-camera enum)
+    try:
+        vectors = capture(MJPEGReceiver(url=a.url, request_timeout_s=2., join_timeout_s=3.), encoder,
+                          settings, cfg["door_enrol"], a.seconds, display=a.display, crops=crops)
+    finally:
+        if hires:
+            tower_set(a.url, framesize=8, quality=25)
     if synthetic:
         vectors = synthetic_gallery(crops, encoder.embed_aligned, SEED)
         print("%d vectors (5 real crops x 33)" % len(vectors), flush=True)

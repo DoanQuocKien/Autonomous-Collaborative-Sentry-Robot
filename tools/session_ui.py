@@ -37,7 +37,7 @@ DIR = "data/session_1215"                                    # gitignored: raw f
 LOG = DIR + "/session_log.jsonl"
 POSE_GLOB = "calib/camera_pose_tower_*.json"                 # newest = today's Tower registration (sentry_ui key T)
 TOWER_URL = "{tower}"                                        # found by tools.session_runner.find_tower: an OV2640 Tower serves http://<ip>:81/stream itself (the IP changes), else the relay http://127.0.0.1:81/stream
-FACE_ENROL = "--synthetic --face-model adaface_ir50"         # tools.enroll_door extras (face recipe)
+FACE_ENROL = "--synthetic --face-model adaface_ir50 --hires"         # tools.enroll_door extras (face recipe)
 FACE_MONITOR = "--face-model adaface_ir50 --synthetic-enrol --decision-frames 6 --inference-hz 10"   # tools.monitor_door extras
 GALLERY_DIR = "data/galleries/body_1215"                     # <name>.npz body galleries (DQK, HNHL, KR already built 12-14); tools.build_body_gallery adds VOL
 PARKED = DIR + "/gallery_parked"                             # a gallery moved out of GALLERY_DIR for the "distractor not enrolled" runs
