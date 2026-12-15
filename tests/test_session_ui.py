@@ -111,3 +111,17 @@ def test_pause_survives_reload(tmp_path):
     for _ in range(5):                                   # the window re-reads the log every 2 s
         s.reload()
     assert abs(s.elapsed_min() - 11.0) < 1e-6
+
+
+def test_g_launches_the_step(tmp_path):
+    """G used to start only the on-screen prompts; the operator walked the entries and nothing recorded (2026-12-15)."""
+    ui = su.UI(su.Session(tmp_path / "log.jsonl"), pose="calib/x.json")
+    seen = []
+    ui.run.launch = lambda *a: seen.append(a[:2]) or "started"
+    for k in ("1", "2", "3"):        # any task whose selected step has a command
+        ui.select(su.KEYS.index(k)); ui.step = 0
+    ui.s.state["1"]["state"] = "pass"
+    ui.select(su.KEYS.index("4")); ui.step = 2
+    ui.s.state["2"]["state"] = "pass"; ui.s.state["3"]["state"] = "pass"
+    ui.key("g")
+    assert seen and seen[0] == ("4", 2) and ui.t0 is not None

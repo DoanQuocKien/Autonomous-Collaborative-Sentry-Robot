@@ -564,8 +564,11 @@ class UI:
             if unmet(t, self.s.state):
                 self.msg = "FIRST do task %s (it builds what this task needs; X skips it on purpose)" % ", ".join(unmet(t, self.s.state)).upper()
                 return True
-            self.s.start(t.id, self.volts(), self.step)
-            self.t0 = time.time()
+            if t.steps and t.steps[self.step].cmd and self.run.status(t.id, self.step, t.steps[self.step])[0] != "running":
+                self.act("l")                                          # G on a step with a command STARTS it (no prompts without a recording)
+            else:
+                self.s.start(t.id, self.volts(), self.step)
+                self.t0 = time.time()
         elif k == "r":
             self.t0 = time.time()
         elif k == "z":
@@ -720,9 +723,11 @@ class UI:
         if pr:
             now, followed = self.run_time(step)
             if now is None:
-                text(img, "Press G when the run starts (%d s protocol)" % (pr[-1][0] + pr[-1][2]), (x, py + 40), 0.8, YELLOW, 2)
+                text(img, "Press G or L: starts the step AND the prompts (%d s)" % (pr[-1][0] + pr[-1][2]), (x, py + 40), 0.8, YELLOW, 2)
             else:
                 i, instr, left_s = phase_at(pr, now)
+                if step.cmd and not followed and self.run.status(t.id, self.step, step)[0] != "running":
+                    text(img, "NOT RECORDING: the step is not running. Press L", (x, py + 12), 0.8, RED, 2)
                 for j, ln in enumerate(wrap(instr, 40, 3)):
                     text(img, ln, (x, py + 40 + 38 * j), 1.0, BLUE if i is not None else GREEN, 3)
                 total = pr[-1][0] + pr[-1][2]
