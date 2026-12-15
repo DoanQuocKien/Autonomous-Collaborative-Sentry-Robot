@@ -289,6 +289,7 @@ def main(argv=None):
             index.write(json.dumps(dict(seq=frame.seq, receive_t=frame.t_rx)) + "\n")
         if args.display:
             cv2.imshow("ESP32 Phase 2", shown)
+            cv2.setWindowProperty("ESP32 Phase 2", cv2.WND_PROP_TOPMOST, 1)   # in front of the session UI, every frame (cheap)
             keep_running = cv2.waitKey(1) != 27
             write_diagnostic()
             return keep_running

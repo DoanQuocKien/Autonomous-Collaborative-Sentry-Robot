@@ -119,6 +119,7 @@ def capture(receiver, encoder, settings, enrol, seconds, *, display=False, clock
                             "missing" if yaw is None else "%.2f" % yaw)
                         cv2.putText(shown, detail, (8, 75), cv2.FONT_HERSHEY_SIMPLEX, .5, (0, 220, 255), 1)
                     cv2.imshow("ESP32 enrolment", shown)
+                    cv2.setWindowProperty("ESP32 enrolment", cv2.WND_PROP_TOPMOST, 1)   # in front of the session UI, every frame (cheap)
                     if cv2.waitKey(1) == 27:
                         raise KeyboardInterrupt
         if len(vectors) != 5:
