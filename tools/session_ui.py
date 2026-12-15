@@ -10,7 +10,7 @@ below 11.4 V; --no-estop is refused; K stops only processes this window started.
 Keys: 1-9 A-E H-J or Up/Down = task    Left/Right or Tab = step    G = start the task clock    L = launch this step now    O = auto-run the task from this step
       (a 10 s countdown before every motion or protocol step: get in position; W holds / resumes, L starts at once)    K = stop this step's process
       V = confirm a manual step (arm the e-stop, notepad)    Y = copy the command    P pass / F fail / N note (type, Enter saves, Esc cancels)    X skip    R clock    Q or Esc quit
-A finished task is NOT passed automatically: the pass criteria need your judgement (counts, contacts), so press P or F. The log is re-read at start (crash safe).
+A finished task is NOT passed by the window: it writes step_done / task_done records to the log; the reviewer (Claude) judges them and appends the verdict with tools.session_verdict (shown here within 2 s). P / F still override. The log is re-read at start (crash safe).
 Step output: data/session_1215/logs/<task>_<step>.log. Plan and pass criteria: docs/Session Plan 2026-12-15.md.
 """
 import argparse
@@ -370,6 +370,19 @@ class Session:
         s = self.state[tid]
         self._apply(self._write(dict(event="result", task=tid, outcome=outcome, note=note, step=step, start_t=s["start"], battery_start_v=s["bat"], battery_end_v=battery)))
 
+    def event(self, **rec):
+        """A record for the reviewer (step_done, task_done): written to the log, does not change a task state."""
+        return self._write(rec)
+
+    def reload(self):
+        """Re-read the log so verdicts appended from outside (tools.session_verdict) show up in this window."""
+        self.state = {t.id: dict(state="todo", note="", start=None, bat=None) for t in TASKS}
+        for line in self.path.read_text(encoding="utf-8").splitlines():
+            try:
+                self._apply(json.loads(line))
+            except ValueError:
+                pass
+
     def note(self, tid, note, step=None):
         self._apply(self._write(dict(event="note", task=tid, note=note, step=step)))
 
@@ -533,6 +546,15 @@ class UI:
             self.t0 = time.time()
 
     def tick(self):
+        for tid, k, rc, log in self.run.pop_finished():
+            self.s.event(event="step_done", task=tid, step=k, label=TASK[tid].steps[k].label, rc=rc, log=log, battery_v=self.volts())
+        while self.run.done_tasks:
+            tid = self.run.done_tasks.pop(0)
+            self.s.event(event="task_done", task=tid, title=TASK[tid].title, logs=["data/session_1215/logs/%s_%d.log" % (tid, k + 1) for k in range(len(TASK[tid].steps))],
+                         battery_v=self.volts(), review="judge against: " + TASK[tid].passes)
+        if time.time() - getattr(self, "_rl", 0) > 2.0:
+            self._rl = time.time()
+            self.s.reload()
         m = self.run.tick(TASKS, resolve_pose(self.pose), self.volts(), self.link_ok())
         if m:
             self.auto_msg = m

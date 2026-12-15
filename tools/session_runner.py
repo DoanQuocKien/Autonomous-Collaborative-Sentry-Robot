@@ -104,6 +104,8 @@ class Runner:
         self.h = {}                  # (task id, step index) -> Handle
         self.manual = set()          # confirmed manual steps
         self.auto = None             # dict(task, idx, gate_t0, held, msg)
+        self.reported = set()        # (task, step) whose end was already reported
+        self.done_tasks = []         # tasks whose auto-run finished all steps (the UI turns these into a task_done record for review)
         self._spawn = spawn or self._popen
 
     # ---- start / stop ------------------------------------------------------------------------------------------------------------------------------
@@ -161,6 +163,15 @@ class Runner:
             return "running", "%.0f s%s" % (h.alive_s(), " (stays up)" if h.persistent else "")
         return ("ok", "exit 0") if rc == 0 else ("fail", "exit %d" % rc)
 
+    def pop_finished(self):
+        """Steps whose process ended since the last call: [(task, step, rc, log)]."""
+        out = []
+        for key, h in self.h.items():
+            if key not in self.reported and h.rc() is not None:
+                self.reported.add(key)
+                out.append((key[0], key[1], h.rc(), h.log))
+        return out
+
     def tail(self, tid, k, n=1):
         h = self.h.get((tid, k))
         if h is None:
@@ -193,7 +204,8 @@ class Runner:
         task = next(t for t in tasks if t.id == a["task"])
         if a["idx"] >= len(task.steps):
             self.auto = None
-            return "task %s: all steps finished: review the PASS criteria, then P or F" % task.id.upper()
+            self.done_tasks.append(task.id)
+            return "task %s: all steps finished, recorded for review (Claude judges pass / fail from the log)" % task.id.upper()
         if a["held"]:
             return "auto-run HELD (W resumes)"
         k, step = a["idx"], task.steps[a["idx"]]
