@@ -108,6 +108,7 @@ class Step:
     cmd: str = ""
     win: str = "A"                      # which PowerShell window: A main, B for key-press tools
     proto: str = None
+    how: str = ""                       # what the people do in this step (shown under the selected step)
     status_clock: bool = False          # follow the run time t of data/pursuit/live_status.json (tools.pursue_live) instead of the G key
 
 
@@ -253,6 +254,53 @@ TASKS = [
           Step("Back up the session data", "robocopy data\\session_1215 D:\\CS532\\classroom_1215_backup /E"),
           Step("Clean shutdown (wait for the lights, then cut power)", "python -c \"import os; from tools import jetbot_ssh as j; from sentry.net.discover import resolve; pw=os.environ['JETBOT_PASSWORD']; c=j.connect(resolve('auto'),'jetbot',pw); j.sudo(c,'shutdown -h now',pw)\"")]),
 ]
+HOW = {
+ "1": ["Press L. Reads battery, Wi-Fi and power mode over SSH in about 5 s. Need 11.4 V or more to drive. Nothing moves.",
+       "Tower needed: put the Tower 30 cm in front of the Sentry camera. Press L, a window 'sentry' opens. Click it, press T, then show each of the 4 Tower faces to the camera one at a time until it registers (about 5 s each). Press Q when 4 faces are done. This writes calib/camera_pose_tower_<date>_<n>.json.",
+       "On the gamepad hold Start for 1.5 s. The strip at the top must turn yellow ARMED. Then press V here to confirm. Do not press any other gamepad button: it is a hard stop and needs re-arming."],
+ "2": ["Sentry stays still. Press L and do not touch the network for 120 s (no downloads, no video calls on the hotspot). Result: p50 and p95 uplink latency in ms; target p95 under 50 ms.",
+       "Same as run 1, a second 120 s on the hotspot. Do not touch anything while it runs.",
+       "Only if the school Wi-Fi is the demo network: connect the laptop and the Sentry to it first, then press L. Otherwise press X on this step or skip it.",
+       "Second 120 s on the school Wi-Fi, same conditions.",
+       "Sentry ON the floor, 0.3 m clear around it, wheels on a surface. A second window opens. Hold R1; it pivots one wheel at a time with a rising PWM and records the value where each wheel starts to turn. Release R1 at once if it goes anywhere. Takes about 1 min."],
+ "3": ["Sentry ON the floor, 1 m clear, put a tape arrow on the floor along its heading. A second window opens. Press E in that window 4 times, about 5 s apart, while holding R1. After each pulse mark where the heading ends up and measure the turn angle against the tape (about 45 deg is the 12-12 value). Write the battery voltage at the start and end."],
+ "4": ["Tower needed. Press L once and leave this window running for the whole door block (the Tower video goes through it). It reports OK after a few seconds.",
+       "DQK stands 2 m from the Tower in front of the door, facing it, and turns the head slowly left and right, then up and down, for 120 s. Press L. This enrols DQK's face (P01).",
+       "Press L then do 8 entries: walk in through the door toward the Tower, stop 2 s about 1.5 m away facing it, walk out and repeat. After entry 4 put on or take off a jacket. Stay about 150 s. Each entry is accepted or rejected in the log; no key presses needed."],
+ "5": ["Tower relay: press L if it is not running from task 4. It stays up.",
+       "Volunteer (not enrolled) does 10 entries the same way as DQK entered: in through the door, stop 2 s facing the Tower, out, repeat. DQK stays out of view. Press L first. Target: 0 accepted as DQK."],
+ "6": ["Tower relay: press L if it is not running.",
+       "Volunteer stands 2 m from the Tower facing it and turns the head slowly for 120 s. Press L. This enrols the volunteer (P02).",
+       "Press L. Copies both enrolments into one folder, takes a second. No people needed.",
+       "Press L. Volunteer and DQK alternate: 8 entries each, in through the door, stop 2 s facing the Tower, out. A swap (volunteer taken for DQK or the reverse) counts as an error. About 220 s."],
+ "7": ["Tower relay: press L if it is not running.",
+       "Volunteer stands 1.5 to 2.5 m from the Tower and turns slowly through a full circle over 10 s while the Tower captures 30 frames (about 10 s). Press L, then turn. Head and chest must be in view.",
+       "Press L. Builds the body gallery from those frames (needs 20 usable). Tasks 8, 9 and B stay blocked until this step has run."],
+ "8": ["Sentry ON the floor, 3 x 4 m clear. Press L, a second window opens with a 10 s countdown (get in position). DQK holds R1 throughout. Volunteer walks in front of the Sentry as the target, slowly, turning corners, for 45 s; the window shows the protocol prompts. Do not let the Sentry hit anything: release R1 to stop. Repeat for the 4 runs."] * 4,
+ "9": ["Sentry ON the floor, 3 x 4 m clear. DQK (enrolled) holds R1 and walks across the volunteer's path twice during the run. Volunteer is the target and keeps walking. 45 s.",
+       "Same as run 1, a second crossing run, 45 s.",
+       "Press L: moves DQK's gallery file out of the folder so DQK is a stranger to the Sentry. No people needed.",
+       "DQK now not enrolled: same crossing as run 1, DQK crosses twice, 45 s.",
+       "Same as the previous run, 45 s.",
+       "Press L: puts DQK's file back. Do not skip this."],
+ "a": ["Padding on the Sentry front first. Sentry ON the floor, 3 x 3 m clear. DQK holds R1. Volunteer stands 1.5 m in front, then lunges at the Sentry with a foam pad six times over 100 s, about 12 s apart. After each one, say aloud STRIKE yes or no, Sentry moved back yes or no, contact yes or no (I take it from your note). Release R1 if any contact looks hard."],
+ "b": ["Sentry ON the floor, 3 x 4 m clear. DQK holds R1. Volunteer walks in front, then at the prompt hides behind a chair or door for 5 s and reappears. Watch whether the Sentry searches and re-locks. 40 s, 2 takes."] * 2,
+ "c": ["Tower relay: press L if it is not running.",
+       "Tower needed, Sentry ON the floor 3 m from the door. DQK holds R1. Press L; the window opens with the find-door. When the Sentry reaches STANDBY press P in that window. Volunteer enters as the intruder and the Sentry pursues. Note the time of each stage."],
+ "d": ["Dorm. Padded wall about 1.3 m ahead of the Sentry. DQK holds R1; it drives toward the wall for 30 s. Does the stuck detector fire and back away within 5 s? Release R1 if the contact is hard."] * 3,
+ "e": ["Write one row per obstacle (position on the 0.6 m tiles) into the file notepad opens, start pose at the origin. Save and close it.",
+       "Put 2 chairs at 1.2 m and 2.4 m ahead. Nothing moves (dry run). Check the printed distances are within 0.3 m of the tape. If not, the floor check fails.",
+       "Hold R1; the Sentry explores 90 s while mapping. 0.6 m tile furniture, 3 x 4 m clear.",
+       "Press L: compares the map with the tape file. Target 80 % of at least 20 obstacles within 0.20 m."],
+ "h": ["Dorm. Same furniture as the map task. Place the Sentry at a different start spot each run (5 spots). Hold R1; it explores 45 s and saves a grid. The selector is run later at home."] * 5,
+ "i": ["Dorm. Furniture on the 0.6 m tiles, 3 x 4 m clear. DQK holds R1; the Sentry explores 90 s with obstacle repulsion. Count any collision and tell me at the end of the run; stop at once on a collision."] * 3,
+ "j": ["Press L. Final battery reading; 10.5 V or below means charge before anything else.",
+       "Press L. Copies data/session_1215 to D:\\CS532\\classroom_1215_backup.",
+       "Press L. Clean shutdown of the Sentry. Wait for the lights to go out, then cut power."],
+}
+for _t in TASKS:
+    for _s, _h in zip(_t.steps, HOW[_t.id]):
+        _s.how = _h
 TASK = {t.id: t for t in TASKS}
 KEYS = "123456789abcdehij"                                   # task keys; the control keys are p f n y g r x q (never a task key)
 CONTROL_KEYS = "pfnygrxqlokvw"
@@ -626,10 +674,14 @@ class UI:
             text(img, "%s %d. %s  [%s]%s" % (">" if on else " ", k + 1, sp.label[:62], sp.win, ("  " + tag) if tag else ""), (x, y), 0.45,
                  {"running": BLUE, "ok": GREEN, "fail": RED, "gate": YELLOW, "manual": YELLOW}.get(rs, BLUE if on else WHITE), 1)
             y += 18
-            if on and sp.cmd:
-                for ln in wrap(command_text(sp, self.pose), 120, 4):
-                    text(img, ln, (x + 18, y), 0.38, (170, 220, 170), 1)
+            if on:
+                for ln in wrap("DO: " + sp.how, 125, 4):
+                    text(img, ln, (x + 18, y), 0.4, WHITE, 1)
                     y += 15
+                if sp.cmd:
+                    for ln in wrap(command_text(sp, self.pose), 125, 2):
+                        text(img, ln, (x + 18, y), 0.34, (170, 220, 170), 1)
+                        y += 13
         step = t.steps[self.step] if t.steps else None
         pr = PROTO.get(step.proto) if step and step.proto else None
         py = 430
@@ -674,6 +726,7 @@ def selftest():
     for t in TASKS:
         assert all(TASK[n] in TASKS[:TASKS.index(t)] for n in t.needs), t.id                    # needs come earlier in the list
         for s in t.steps:
+            assert s.how, (t.id, s.label)
             assert "--no-estop" not in s.cmd and "ESP32" not in s.label, s
             assert not re.search(r"\b\d+\.\d+\.\d+\.\d+\b", s.cmd.replace("127.0.0.1", "")), s.cmd              # never a hardcoded robot IP
             if "pursue_live" in s.cmd or "explore_live" in s.cmd:
