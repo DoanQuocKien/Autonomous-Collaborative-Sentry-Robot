@@ -397,6 +397,7 @@ class Link(threading.Thread):
     def __init__(self, ip):
         super().__init__(daemon=True)
         self.ip, self.latch, self.volts, self.stop, self.why = ip, None, None, False, "starting"
+        self.lastlog = ""                                                 # last line of estop.log: ARM does not touch the latch file, only this log shows ARMED
 
     def run(self):
         pw = os.environ.get("JETBOT_PASSWORD")
@@ -412,9 +413,11 @@ class Link(threading.Thread):
                     from sentry.net.discover import resolve
                     ip = ip or resolve(self.ip)
                     client = jetbot_ssh.connect(ip, "jetbot", pw)
-                _, o, _ = client.exec_command("cat /home/jetbot/sentry/ESTOP 2>/dev/null; echo \"[$?]\"", timeout=5)
+                _, o, _ = client.exec_command("cat /home/jetbot/sentry/ESTOP 2>/dev/null; echo \"[$?]\"; tail -n 1 /home/jetbot/sentry/estop.log", timeout=5)
                 out = o.read().decode(errors="replace").strip()
-                self.latch = "" if out.endswith("[1]") else out[:out.rfind("[")].strip()
+                head, _, tail = out.partition("]\n")
+                self.lastlog = tail.split(" ", 1)[-1].strip() if tail else ""
+                self.latch = "" if head.endswith("[1") else head[:head.rfind("[")].strip()
                 if time.time() - last_v > 10:
                     self.volts, last_v = ina219_bus_volts(jetbot_ssh.sudo(client, "i2cget -y 1 0x41 0x02 w", pw)), time.time()
                 self.why = "ok"
@@ -586,6 +589,8 @@ class UI:
         text(img, "Sentry " + bl, (800, 32), 0.7, bc, 2)
         if self.link is not None and self.link.latch is not None:
             es, ec = estop_state(self.link.latch)
+            if self.link.latch and self.link.lastlog.startswith("ARMED"):         # latched "startup" but armed since: R1 clears it
+                es, ec = "ARMED: hold R1 to move (Sentry log: " + self.link.lastlog[:40] + ")", YELLOW
         else:
             es, ec = "Sentry OFFLINE (%s): the window still works" % (self.link.why if self.link else "no link"), YELLOW
         cv2.rectangle(img, (0, 46), (W, 84), (40, 40, 40), -1)
