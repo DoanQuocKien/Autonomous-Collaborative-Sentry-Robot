@@ -671,10 +671,22 @@ class UI:
             on = k == self.step
             rs, rt = self.run.status(t.id, k, sp)
             tag = {"idle": "", "running": "RUNNING " + rt, "ok": "OK " + rt, "fail": "FAIL " + rt, "manual": "MANUAL: " + rt, "gate": "GATE " + rt}[rs]
-            text(img, "%s %d. %s  [%s]%s" % (">" if on else " ", k + 1, sp.label[:62], sp.win, ("  " + tag) if tag else ""), (x, y), 0.45,
+            text(img, "%s %d. %s%s" % (">" if on else " ", k + 1, sp.label[:70], ("   " + tag) if tag else ""), (x, y), 0.45,
                  {"running": BLUE, "ok": GREEN, "fail": RED, "gate": YELLOW, "manual": YELLOW}.get(rs, BLUE if on else WHITE), 1)
             y += 18
             if on:
+                if not sp.cmd:
+                    nxt, nc = ("DONE. Next step: press Right, or O to continue", GREEN) if rs == "ok" else ("PRESS  V  when you have done this by hand", YELLOW)
+                elif rs == "running":
+                    nxt, nc = ("RUNNING. Wait for it (K stops it)%s" % ("; it opens its own window: use the keys named below" if sp.win == "B" else ""), BLUE)
+                elif rs == "ok":
+                    nxt, nc = ("DONE. Next step: press Right, or O to continue", GREEN)
+                elif rs == "fail":
+                    nxt, nc = ("FAILED. Press  L  to run it again, or tell Claude", RED)
+                else:
+                    nxt, nc = ("PRESS  L  to run this step%s" % (" (a new window opens)" if sp.win == "B" else ""), YELLOW)
+                text(img, ">>> " + nxt, (x + 18, y), 0.55, nc, 2)
+                y += 22
                 for ln in wrap("DO: " + sp.how, 125, 4):
                     text(img, ln, (x + 18, y), 0.4, WHITE, 1)
                     y += 15
