@@ -228,7 +228,7 @@ def main(argv=None):
     if out.exists():
         raise FileExistsError("choose a new run directory")
     cfg = load(args.config)
-    settings = DoorSettings(**cfg["door_live"])
+    settings = DoorSettings.from_toml(cfg["door_live"])
     manifest = read_manifest(args.replay_manifest) if args.replay_manifest else None
     rows = []
     log = None

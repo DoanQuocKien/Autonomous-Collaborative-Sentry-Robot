@@ -30,6 +30,11 @@ class DoorSettings:
     max_people: int = 16
     crop_scope: str = "visible_body"
 
+    @classmethod
+    def from_toml(cls, section):
+        """[door_live] also holds the door detector keys (person_weights, person_confidence): keep only the fields of this class."""
+        return cls(**{k: v for k, v in section.items() if k in cls.__dataclass_fields__})
+
     def __post_init__(self):
         positive = (self.inference_hz, self.min_face_width, self.max_gap_s, self.max_entry_s)
         if any(not math.isfinite(v) or v <= 0 for v in positive):

@@ -152,7 +152,7 @@ def main(argv=None):
     model = getattr(encoder, "model_name", "buffalo_s")      # effective model after a fallback
     crops = [] if synthetic else None
     vectors = capture(MJPEGReceiver(url=a.url, request_timeout_s=2., join_timeout_s=3.), encoder,
-                      DoorSettings(**cfg["door_live"]), cfg["door_enrol"], a.seconds, display=a.display, crops=crops)
+                      DoorSettings.from_toml(cfg["door_live"]), cfg["door_enrol"], a.seconds, display=a.display, crops=crops)
     if synthetic:
         vectors = synthetic_gallery(crops, encoder.embed_aligned, SEED)
         print("%d vectors (5 real crops x 33)" % len(vectors), flush=True)

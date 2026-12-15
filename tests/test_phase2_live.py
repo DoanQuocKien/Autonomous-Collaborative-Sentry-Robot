@@ -472,3 +472,10 @@ def test_model_warmup_resets_tracker_and_keeps_entries_empty(setup):
     assert not monitor.pipeline.target_queue.all_history()
     disabled = monitor_door.warmup_models(monitor, 0)
     assert disabled["iterations"] == 0 and len(body_calls) == len(face_calls) == 2
+
+
+def test_door_settings_ignore_detector_keys():
+    from sentry.config import load
+    cfg = load()["door_live"]
+    assert "person_weights" in cfg                       # the section carries the detector keys (issue #169)
+    assert DoorSettings.from_toml(cfg).top_k == cfg["top_k"]
