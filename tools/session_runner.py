@@ -152,8 +152,8 @@ def startup_checks(root="."):
 
 
 class Handle:
-    def __init__(self, popen, log, persistent, t0):
-        self.p, self.log, self.persistent, self.t0 = popen, log, persistent, t0
+    def __init__(self, popen, log, persistent, t0, cmd=""):
+        self.p, self.log, self.persistent, self.t0, self.cmd = popen, log, persistent, t0, cmd
 
     def rc(self):
         return self.p.poll()
@@ -219,8 +219,17 @@ class Runner:
             if v is None or v.rc() is not None:
                 self.h[VIEW] = Handle(self._spawn("python -m tools.run_view --ip auto", LOGDIR + "/run_view.log", False), LOGDIR + "/run_view.log", True, self.now())
         log = "%s/%s_%d.log" % (LOGDIR, tid, k + 1)
-        self.h[key] = Handle(self._spawn(cmd, log, step.win == "B"), log, persistent, self.now())
+        self.h[key] = Handle(self._spawn(cmd, log, step.win == "B"), log, persistent, self.now(), cmd)
         return "started (log %s)" % log
+
+    def ready(self, tid, k):
+        """False while a door monitor is still loading its models (about 12 s: it writes <out-dir>/session.json when it starts recording)."""
+        import re
+        h = self.h.get((tid, k))
+        m = re.search(r"--out-dir (\S+)", h.cmd) if h is not None else None
+        if h is None or h.rc() is not None or "monitor_door" not in h.cmd or not m:
+            return True
+        return (self.root / m.group(1) / "session.json").exists()
 
     def close(self):
         """Quit: stop the second window this runner started (steps are left alone: K stops them one by one)."""

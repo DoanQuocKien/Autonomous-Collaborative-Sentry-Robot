@@ -614,6 +614,7 @@ class UI:
                 self.run.start_auto(t.id, self.step)
                 self.msg = "auto-run from step %d (W holds)" % (self.step + 1)
             self.t0 = time.time()
+            self.loading = bool(t.steps[self.step].proto and self.run.h.get((t.id, self.step)) and not self.run.ready(t.id, self.step))
 
     def tick(self):
         for tid, k, rc, log in self.run.pop_finished():
@@ -622,6 +623,8 @@ class UI:
             tid = self.run.done_tasks.pop(0)
             self.s.event(event="task_done", task=tid, title=TASK[tid].title, logs=["data/session_1215/logs/%s_%d.log" % (tid, k + 1) for k in range(len(TASK[tid].steps))],
                          battery_v=self.volts(), review="judge against: " + TASK[tid].passes)
+        if getattr(self, "loading", False) and self.run.ready(self.task.id, self.step):
+            self.loading, self.t0 = False, time.time()                 # the prompts start when the monitor records, not at launch
         if time.time() - getattr(self, "_rl", 0) > 2.0:
             self._rl = time.time()
             self.s.reload()
@@ -722,7 +725,9 @@ class UI:
         py = 430
         if pr:
             now, followed = self.run_time(step)
-            if now is None:
+            if getattr(self, "loading", False):
+                text(img, "LOADING the models (about 12 s): DO NOT walk yet", (x, py + 40), 0.8, RED, 2)
+            elif now is None:
                 text(img, "Press G or L: starts the step AND the prompts (%d s)" % (pr[-1][0] + pr[-1][2]), (x, py + 40), 0.8, YELLOW, 2)
             else:
                 i, instr, left_s = phase_at(pr, now)

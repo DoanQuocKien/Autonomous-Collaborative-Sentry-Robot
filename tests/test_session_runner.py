@@ -117,3 +117,14 @@ def test_retry_is_reported_and_view_is_not_a_relay(tmp_path, monkeypatch):
     r2.h[sr.VIEW] = sr.Handle(fake([None])("x", "l", False), "l", True, 0)    # the second window is persistent too
     relay = NS(label="Tower stream relay", cmd="python -m tools.esp_mjpeg_relay", win="A", proto=None)
     assert r2.launch("c", 0, relay, relay.cmd, None, False).startswith("started")
+
+
+def test_door_monitor_ready_only_when_recording(tmp_path, monkeypatch):
+    monkeypatch.setattr(sr, "find_tower", lambda: None)
+    r = sr.Runner(tmp_path, spawn=fake([None]))
+    st = NS(label="door", cmd="python -m tools.monitor_door --out-dir data/d_1", win="A", proto="p")
+    r.launch("4", 2, st, st.cmd, None, False)
+    assert not r.ready("4", 2)                                     # models still loading: prompts must wait
+    (tmp_path / "data" / "d_1").mkdir(parents=True)
+    (tmp_path / "data" / "d_1" / "session.json").write_text("{}")
+    assert r.ready("4", 2)
