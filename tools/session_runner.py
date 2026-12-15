@@ -88,6 +88,18 @@ class _Done:
         return 0
 
 
+def fresh_out_dir(cmd, root="."):
+    """monitor_door refuses an existing --out-dir: a rerun gets <dir>_2, <dir>_3 ... (the first run's data stays untouched)."""
+    import re
+    m = re.search(r"--out-dir (\S+)", cmd)
+    if "monitor_door" not in cmd or not m or not (Path(root) / m.group(1)).exists():
+        return cmd
+    n = 2
+    while (Path(root) / ("%s_%d" % (m.group(1), n))).exists():
+        n += 1
+    return cmd.replace(m.group(0), "--out-dir %s_%d" % (m.group(1), n))
+
+
 def is_motion(cmd):
     return any(t in cmd for t in MOTION_TOOLS)
 
@@ -194,6 +206,7 @@ class Runner:
                 self.h[key] = Handle(_Done(), "", False, self.now())
                 return "no relay needed: the Tower serves MJPEG itself at %s" % url
             cmd = cmd.replace("{tower}", url)
+        cmd = fresh_out_dir(cmd, self.root)
         persistent = "relay" in step.label.lower()
         if persistent:                                               # one relay for the whole session, whichever task started it
             for (t2, k2), h in self.h.items():

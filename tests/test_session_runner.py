@@ -93,3 +93,13 @@ def test_direct_tower_needs_no_relay(tmp_path):
     r._spawn = lambda cmd, log, console: seen.append(cmd) or fake([None])(cmd, log, console)
     r.launch("4", 2, door, door.cmd, None, False)
     assert seen == ["python -m tools.monitor_door --url http://172.31.189.9:81/stream"]
+
+
+def test_fresh_out_dir(tmp_path):
+    cmd = "python -m tools.monitor_door --url x --out-dir data/d_1 --seconds 5"
+    assert sr.fresh_out_dir(cmd, tmp_path) == cmd
+    (tmp_path / "data" / "d_1").mkdir(parents=True)
+    assert "--out-dir data/d_1_2 " in sr.fresh_out_dir(cmd, tmp_path)
+    (tmp_path / "data" / "d_1_2").mkdir()
+    assert "--out-dir data/d_1_3 " in sr.fresh_out_dir(cmd, tmp_path)
+    assert sr.fresh_out_dir("python -m tools.pursue_live --out-dir data/d_1", tmp_path) == "python -m tools.pursue_live --out-dir data/d_1"
