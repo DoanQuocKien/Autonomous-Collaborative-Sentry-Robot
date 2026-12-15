@@ -433,6 +433,7 @@ class Session:
     def reload(self):
         """Re-read the log so verdicts appended from outside (tools.session_verdict) show up in this window."""
         self.state = {t.id: dict(state="todo", note="", start=None, bat=None) for t in TASKS}
+        self.paused_s, self.pause_t = 0.0, None                              # the pause events are replayed below: start from zero or they add up on every reload
         for line in self.path.read_text(encoding="utf-8").splitlines():
             try:
                 self._apply(json.loads(line))

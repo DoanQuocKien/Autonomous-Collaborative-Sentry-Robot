@@ -98,3 +98,16 @@ def test_ui_keys_and_render(tmp_path):
     assert ui.key("j") and ui.task.id == "j"
     assert not ui.key("q")
     assert ui.render().shape == (su.H, su.W, 3)
+
+
+def test_pause_survives_reload(tmp_path):
+    t = [1000.0]
+    s = su.Session(tmp_path / "l.jsonl", now=lambda: t[0])
+    t[0] += 600
+    s.toggle_pause()
+    t[0] += 900
+    s.toggle_pause()
+    t[0] += 60
+    for _ in range(5):                                   # the window re-reads the log every 2 s
+        s.reload()
+    assert abs(s.elapsed_min() - 11.0) < 1e-6
