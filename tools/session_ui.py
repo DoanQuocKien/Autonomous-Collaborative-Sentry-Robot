@@ -1,15 +1,17 @@
-"""One window to run the whole 2026-12-15 session: task list, what is needed, the commands to paste (copied with Y), the phase protocol with a countdown,
-the Sentry battery / e-stop strip, the 4 h clock with block warnings and the result log. MONITORING AND LOGGING ONLY: nothing is ever sent to the Sentry
-(the only network traffic is a read of the e-stop latch and the battery over SSH, like tools.trial_ui and tools.jetbot_status).
+"""One window to run the whole 2026-12-15 session: task list, what is needed, the protocol with a countdown, the Sentry battery / e-stop strip, the 4 h clock
+with block warnings, the result log, and (tools/session_runner.py) it LAUNCHES the steps itself: environment, pose file and password are configured
+automatically, each step runs as a tracked subprocess (key-press tools in their own console window), and O auto-runs a whole task.
+The e-stop is untouched: the Sentry still moves only while R1 is held (hold Start 1.5 s to arm on the gamepad); motion steps are refused without a Sentry link or
+below 11.4 V; --no-estop is refused; K stops only processes this window started.
 
-  python -m tools.session_ui [--ip auto] [--log data/session_1215/session_log.jsonl]      (JETBOT_PASSWORD set, only for the read-only link strip)
+  python -m tools.session_ui [--ip auto] [--log data/session_1215/session_log.jsonl]
   python -m tools.session_ui --selftest                                                      (no window, no network)
 
-Keys: 1-9 A-E H-J or Up/Down = task    Left/Right or Tab = step of the task    Y = copy the command of the step    G = start the task and the step clock
-      P = pass, F = fail, N = note only (all three ask for a note: type, Enter saves, Esc cancels)    X = skip the task    R = restart the step clock    Q or Esc = quit
-The log (JSON lines) is re-read at start, so a crash loses nothing: python -m tools.session_ui again. Live tools run in their OWN PowerShell windows (key-press tools
-need a real console); this window only watches. Commands use `--ip auto`; never an IP, never --no-estop.
-Plan and pass criteria: docs/Session Plan 2026-12-15.md.
+Keys: 1-9 A-E H-J or Up/Down = task    Left/Right or Tab = step    G = start the task clock    L = launch this step now    O = auto-run the task from this step
+      (a 10 s countdown before every motion or protocol step: get in position; W holds / resumes, L starts at once)    K = stop this step's process
+      V = confirm a manual step (arm the e-stop, notepad)    Y = copy the command    P pass / F fail / N note (type, Enter saves, Esc cancels)    X skip    R clock    Q or Esc quit
+A finished task is NOT passed automatically: the pass criteria need your judgement (counts, contacts), so press P or F. The log is re-read at start (crash safe).
+Step output: data/session_1215/logs/<task>_<step>.log. Plan and pass criteria: docs/Session Plan 2026-12-15.md.
 """
 import argparse
 import json
@@ -27,6 +29,7 @@ import cv2
 import numpy as np
 
 from tools.sentry_ui import BLUE, GREEN, GREY, RED, WHITE, YELLOW, text
+from tools.session_runner import Runner, resolve_pose, startup_checks
 from tools.trial_ui import estop_state, phase_at, read_status
 
 # ---- constants: one place to adjust when a tool's flag names change (agents A/B are renaming them in parallel) -------------------------------------------
@@ -252,7 +255,7 @@ TASKS = [
 ]
 TASK = {t.id: t for t in TASKS}
 KEYS = "123456789abcdehij"                                   # task keys; the control keys are p f n y g r x q (never a task key)
-CONTROL_KEYS = "pfnygrxq"
+CONTROL_KEYS = "pfnygrxqlokvw"
 PRIO_TAG = {"must": "MUST", "should": "SHOULD", "dorm": "DORM"}
 PRIO_COL = {"must": GREEN, "should": YELLOW, "dorm": GREY}
 PRIO_NOTE = {"must": "", "should": "drop 2nd", "dorm": "drop 1st"}
@@ -428,9 +431,11 @@ def wrap(s, width, n):
 
 
 class UI:
-    def __init__(self, session, link=None, pose=None, status="data/pursuit/live_status.json"):
+    def __init__(self, session, link=None, pose=None, status="data/pursuit/live_status.json", runner=None):
         self.s, self.link, self.pose, self.status = session, link, pose or newest_pose(), status
         self.sel, self.step, self.t0, self.msg, self.input = 0, 0, None, "", None      # input = (outcome, buffer) while a note is typed
+        self.run = runner if runner is not None else Runner()
+        self.auto_msg = ""
 
     @property
     def task(self):
@@ -486,11 +491,56 @@ class UI:
             self.t0 = time.time()
         elif k == "r":
             self.t0 = time.time()
+        elif k in ("l", "o", "k", "v", "w"):
+            self.act(k)
         elif k in ("p", "f", "n"):
             self.input = ({"p": "pass", "f": "fail", "n": "note"}[k], "")
         elif k == "x":
             self.record("skipped", "")
         return True
+
+    def link_ok(self):
+        return self.link is not None and self.link.latch is not None
+
+    def act(self, k):
+        """Execute: L launch the step now, O auto-run the task from this step, K stop the process this window started, V confirm a manual step, W hold / resume the auto-run."""
+        t = self.task
+        if not t.steps:
+            return
+        step, pose = t.steps[self.step], resolve_pose(self.pose)
+        if k == "v":
+            self.run.confirm(t.id, self.step)
+            self.msg = "step %d confirmed" % (self.step + 1)
+        elif k == "w":
+            self.run.hold()
+            self.msg = "auto-run hold toggled"
+        elif k == "k":
+            self.msg = self.run.stop(t.id, self.step)
+        elif k in ("l", "o"):
+            if unmet(t, self.s.state):
+                self.msg = "FIRST do task %s" % ", ".join(unmet(t, self.s.state)).upper()
+                return
+            if "{pose}" in step.cmd and pose is None:
+                self.msg = "no Tower pose file yet: run task 1 (sentry_ui key T)"
+                return
+            if self.s.state[t.id]["state"] != "running":
+                self.s.start(t.id, self.volts(), self.step)
+            if k == "l":
+                self.msg = self.run.launch(t.id, self.step, step, step.cmd.replace("{pose}", pose or ""), self.volts(), self.link_ok()) if step.cmd else "manual step: do it, then V"
+            else:
+                self.run.start_auto(t.id, self.step)
+                self.msg = "auto-run from step %d (W holds)" % (self.step + 1)
+            self.t0 = time.time()
+
+    def tick(self):
+        m = self.run.tick(TASKS, resolve_pose(self.pose), self.volts(), self.link_ok())
+        if m:
+            self.auto_msg = m
+        a = self.run.auto
+        if a and a["task"] != self.task.id:
+            self.select(KEYS.index(a["task"]))                       # follow the auto-run
+        if a:
+            self.step = min(a["idx"], len(self.task.steps) - 1)
 
     def record(self, outcome, note):
         t = self.task
@@ -544,7 +594,10 @@ class UI:
         y = 214
         for k, sp in enumerate(t.steps):
             on = k == self.step
-            text(img, "%s %d. %s  [window %s]" % (">" if on else " ", k + 1, sp.label[:78], sp.win), (x, y), 0.45, BLUE if on else WHITE, 1)
+            rs, rt = self.run.status(t.id, k, sp)
+            tag = {"idle": "", "running": "RUNNING " + rt, "ok": "OK " + rt, "fail": "FAIL " + rt, "manual": "MANUAL: " + rt, "gate": "GATE " + rt}[rs]
+            text(img, "%s %d. %s  [%s]%s" % (">" if on else " ", k + 1, sp.label[:62], sp.win, ("  " + tag) if tag else ""), (x, y), 0.45,
+                 {"running": BLUE, "ok": GREEN, "fail": RED, "gate": YELLOW, "manual": YELLOW}.get(rs, BLUE if on else WHITE), 1)
             y += 18
             if on and sp.cmd:
                 for ln in wrap(command_text(sp, self.pose), 120, 4):
@@ -568,6 +621,8 @@ class UI:
                 cv2.rectangle(img, (px(now), py + 168), (px(now) + 3, py + 194), WHITE, -1)
                 if i is not None:
                     cv2.rectangle(img, (px(pr[i][0]), py + 172), (px(pr[i][0] + pr[i][2]), py + 190), (200, 140, 60), 1)
+        tl = self.run.tail(t.id, self.step) if t.steps else ""
+        text(img, (self.auto_msg or "")[:95] + ("   | " + tl[:60] if tl else ""), (x, 622), 0.42, YELLOW, 1)
         text(img, "PASS: " + t.passes[:130], (x, 640), 0.4, GREEN, 1)
         text(img, "IF IT FAILS: " + t.fails[:125], (x, 658), 0.4, YELLOW, 1)
         cv2.rectangle(img, (0, 668), (W, H), (45, 45, 45), -1)
@@ -575,7 +630,7 @@ class UI:
             text(img, "%s - note (Enter saves, Esc cancels): %s_" % (self.input[0].upper(), self.input[1]), (14, 700), 0.7, YELLOW, 2)
         else:
             text(img, "state %s %s  %s" % (st["state"].upper(), ("note: " + st["note"][:70]) if st["note"] else "", self.msg), (14, 686), 0.5, WHITE, 1)
-            text(img, "1-9 A-E H-J task | Tab step | Y copy | G start | P pass F fail N note X skip | R clock | Q quit", (14, 708), 0.45, GREY, 1)
+            text(img, "1-9 A-E H-J task | Tab step | L launch O auto-run K stop V confirm W hold | Y copy G start | P pass F fail N note X skip | Q quit", (14, 708), 0.45, GREY, 1)
         return img
 
 
@@ -626,8 +681,11 @@ def main():
     link = Link(a.ip)
     link.start()
     ui = UI(Session(a.log), link, status=a.status)
+    for ok, txt in startup_checks():
+        print(("ok   " if ok else "WARN ") + txt, flush=True)
     print("window 'session' opened, log %s, pose %s (Q or Esc quits)" % (a.log, ui.pose), flush=True)
     while True:
+        ui.tick()
         cv2.imshow("session", ui.render())
         k = keyname(cv2.waitKeyEx(50))
         if (k and not ui.key(k)) or cv2.getWindowProperty("session", cv2.WND_PROP_VISIBLE) < 1:
