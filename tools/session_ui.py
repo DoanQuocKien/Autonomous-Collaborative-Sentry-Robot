@@ -216,7 +216,7 @@ TASKS = [
          [Step("1. Padding on, floor clear, foam pad ready (by hand)"),
           Step("2. Gamepad armed, battery checked (by hand)"),
           Step("3. Rehearse ONE lunge with the Sentry not running (by hand)"),
-          Step("4. 6 lunge trials, 100 s (key e is the fallback, own window)", "python -m tools.pursue_live --label lunge_1215 --ip auto --camera-pose %s --evade --evade-pose --seconds 100 --out %s/pursuit" % (POSE_PAT, DIR), "B", "lunge6", True),
+          Step("4. 6 lunge trials, 100 s (key e is the fallback, own window)", "python -m tools.pursue_live --label lunge_1215 --ip auto --camera-pose %s --evade --evade-pose --lost-end-s 30 --seconds 100 --out %s/pursuit" % (POSE_PAT, DIR), "B", "lunge6", True),
           Step("5. After the run: type the 6 trial results, check the Sentry (by hand)")]),
     Task("b", "DEMO", "Demo: search, re-acquire", 10, "DQK holds R1 + volunteer", "Sentry needed", "ON the floor, 3 x 4 m clear",
          "Issue #170 / ledger Search and re-acquire: footage of the Sentry losing the target, searching and re-locking.",
