@@ -31,7 +31,8 @@ def fake(rcs):
     return lambda cmd, log, console: P(next(it))
 
 
-def test_auto_run_chain_gate_and_failure(tmp_path):
+def test_auto_run_chain_gate_and_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(sr, "find_tower", lambda: None)             # no network scan in tests
     t = [0.0]
     r = sr.Runner(tmp_path, spawn=fake([None, None, 0, 3]), now=lambda: t[0])
     step = lambda label, cmd, win="A", proto=None: NS(label=label, cmd=cmd, win=win, proto=proto)
@@ -56,7 +57,8 @@ def test_auto_run_chain_gate_and_failure(tmp_path):
     assert r.auto is None or r.status("9", 3, task.steps[3])[0] in ("fail", "idle")
 
 
-def test_refused_motion_without_link(tmp_path):
+def test_refused_motion_without_link(tmp_path, monkeypatch):
+    monkeypatch.setattr(sr, "find_tower", lambda: None)
     r = sr.Runner(tmp_path, spawn=fake([0]))
     s = NS(label="x", cmd="python -m tools.pursue_live", win="B", proto=None)
     assert r.launch("8", 0, s, s.cmd, None, False).startswith("refused")
@@ -78,3 +80,16 @@ def test_real_hidden_process_and_stop(tmp_path):
     assert r.status("t", 1, s2)[0] == "running" and r.stop("t", 1) == "stopped"
     time.sleep(1)
     assert r.status("t", 1, s2)[0] == "fail"
+
+
+def test_direct_tower_needs_no_relay(tmp_path):
+    r = sr.Runner(tmp_path, spawn=fake([]))
+    r.tower_url = lambda: "http://172.31.189.9:81/stream"
+    relay = NS(label="Tower stream relay", cmd="python -m tools.esp_mjpeg_relay", win="A", proto=None)
+    assert "no relay needed" in r.launch("4", 0, relay, relay.cmd, None, False)
+    assert r.status("4", 0, relay)[0] == "ok"
+    door = NS(label="door", cmd="python -m tools.monitor_door --url {tower}", win="A", proto=None)
+    seen = []
+    r._spawn = lambda cmd, log, console: seen.append(cmd) or fake([None])(cmd, log, console)
+    r.launch("4", 2, door, door.cmd, None, False)
+    assert seen == ["python -m tools.monitor_door --url http://172.31.189.9:81/stream"]

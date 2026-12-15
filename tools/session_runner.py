@@ -35,6 +35,59 @@ def child_env(base=None):
     return e
 
 
+LOCAL_TOWER = "http://127.0.0.1:81/stream"       # tools.esp_mjpeg_relay (GC2145 board, UDP tile stream)
+
+
+def _is_mjpeg(ip, timeout=1.5):
+    import http.client
+    try:
+        c = http.client.HTTPConnection(ip, 81, timeout=timeout)
+        c.request("GET", "/stream")
+        ok = "multipart" in (c.getresponse().getheader("Content-Type") or "")
+        c.close()
+        return ok
+    except Exception:
+        return False
+
+
+def find_tower(local_ip=None, probe=_is_mjpeg):
+    """URL of a Tower that serves MJPEG itself (OV2640 board: http://<ip>:81/stream, the IP changes with every hotspot start), else None.
+    Scans the laptop's /24 for hosts with port 81 open, then asks each for a multipart stream."""
+    import socket
+    from concurrent.futures import ThreadPoolExecutor
+    if local_ip is None:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("10.255.255.255", 1))
+            local_ip = s.getsockname()[0]
+        except OSError:
+            return None
+        finally:
+            s.close()
+    base = local_ip.rsplit(".", 1)[0]
+
+    def open81(ip):
+        try:
+            socket.create_connection((ip, 81), 0.4).close()
+            return ip
+        except OSError:
+            return None
+    with ThreadPoolExecutor(64) as ex:
+        hosts = [ip for ip in ex.map(open81, ["%s.%d" % (base, i) for i in range(1, 255) if "%s.%d" % (base, i) != local_ip]) if ip]
+    for ip in hosts:
+        if probe(ip):
+            return "http://%s:81/stream" % ip
+    return None
+
+
+class _Done:
+    """Stand-in process for a step that needs no process (rc 0)."""
+    pid = 0
+
+    def poll(self):
+        return 0
+
+
 def is_motion(cmd):
     return any(t in cmd for t in MOTION_TOOLS)
 
@@ -108,6 +161,7 @@ class Runner:
         self.reported = set()        # (task, step) whose end was already reported
         self.done_tasks = []         # tasks whose auto-run finished all steps (the UI turns these into a task_done record for review)
         self._spawn = spawn or self._popen
+        self.tower = None            # URL of the Tower stream, found on first use
 
     # ---- start / stop ------------------------------------------------------------------------------------------------------------------------------
     def _popen(self, cmd, log, console):
@@ -118,6 +172,11 @@ class Runner:
         return subprocess.Popen(args, cwd=str(self.root), env=child_env(), creationflags=flags, stdin=None if console else subprocess.DEVNULL,
                                 stdout=None if console else subprocess.DEVNULL, stderr=None if console else subprocess.DEVNULL)
 
+    def tower_url(self):
+        if self.tower is None:
+            self.tower = find_tower() or LOCAL_TOWER
+        return self.tower
+
     def launch(self, tid, k, step, cmd, volts, link_ok):
         """Start one step; returns a message. A persistent step (relay) that is alive is reused."""
         key = (tid, k)
@@ -127,6 +186,14 @@ class Runner:
         why = refuse(cmd, volts, link_ok)
         if why:
             return why
+        if "{tower}" in cmd or "relay" in step.label.lower():
+            if self.tower is None or self.tower == LOCAL_TOWER:         # look again: the Tower may have come up since
+                self.tower = None
+            url = self.tower_url()
+            if "relay" in step.label.lower() and url != LOCAL_TOWER:
+                self.h[key] = Handle(_Done(), "", False, self.now())
+                return "no relay needed: the Tower serves MJPEG itself at %s" % url
+            cmd = cmd.replace("{tower}", url)
         persistent = "relay" in step.label.lower()
         if persistent:                                               # one relay for the whole session, whichever task started it
             for (t2, k2), h in self.h.items():
