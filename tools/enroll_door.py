@@ -25,8 +25,9 @@ def pose_feedback(face, image, yaw_range, enrol, settings):
         return "Face not clear; look toward the lens"
     if x2 - x1 < enrol["min_face_width"]:
         return "Come closer to the camera"
-    if face_sharpness(image, face["bbox"]) < settings.min_sharpness:
-        return "Hold still; face is blurry"
+    sharp = face_sharpness(image, face["bbox"])
+    if sharp < settings.min_sharpness:
+        return "Hold still; face is blurry (sharpness %.0f, needs %.0f)" % (sharp, settings.min_sharpness)
     yaw = face_yaw_ratio(face.get("kps"))
     if yaw is None:
         return "Landmarks missing; look toward the lens"

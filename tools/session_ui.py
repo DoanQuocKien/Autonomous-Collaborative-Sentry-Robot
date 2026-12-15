@@ -148,7 +148,7 @@ def _door(label, wl, proto, seconds):
 
 
 def _enrol(pid, out, label):
-    return Step(label, "python -m tools.enroll_door --url %s --person-id %s --out-dir %s --seconds 60 --display %s" % (TOWER_URL, pid, out, FACE_ENROL), "A", "enrol")
+    return Step(label, "python -m tools.enroll_door --url %s --person-id %s --out-dir %s --seconds 90 --display %s" % (TOWER_URL, pid, out, FACE_ENROL), "A", "enrol")
 
 
 RELAY = Step("Tower stream relay (leave it running; Tower needed)", "python -m tools.esp_mjpeg_relay")
@@ -178,7 +178,7 @@ TASKS = [
          "Face recipe (adaface_ir50, synthetic enrolment, 6 decision frames) on the Tower: genuine accept rate and the jacket-change effect.",
          "8 entries logged (spec 8-10); accepts / rejects per entry in the monitor_door log; jacket change after entry 4.",
          "Face never found: check Tower height (face 2 m away, head and chest in view), relay running. All rejected: note it, do not change the threshold.",
-         [RELAY, _enrol("P01", WL_DQK, "DQK enrol (60 s)"), _door("DQK entries (8, jacket change)", WL_DQK, "door_dqk", 240)]),
+         [RELAY, _enrol("P01", WL_DQK, "DQK enrol (90 s)"), _door("DQK entries (8, jacket change)", WL_DQK, "door_dqk", 240)]),
     Task("5", "DOOR", "Door: stranger 10 entries", 5, "DQK + volunteer (not enrolled)", "Tower needed", "no Sentry",
          "False-accept rate of an unenrolled stranger against the DQK whitelist.",
          "10 entries, 0 accepted as DQK (FAR 0/10).", "Any accept: note the entry number and keep the diagnostics folder for HNHL on Saturday.",
@@ -186,7 +186,7 @@ TASKS = [
     Task("6", "DOOR", "Door: volunteer enrol 8+8", 11, "DQK + volunteer", "Tower needed", "no Sentry",
          "Two identities: each person is the impostor for the other; a swap counts as an impostor accept.",
          "8 entries each, correct identity each time; swaps counted.", "Swaps: keep the folder, note who was taken for whom.",
-         [RELAY, _enrol("P02", WL_VOL, "VOLUNTEER enrol (60 s)"),
+         [RELAY, _enrol("P02", WL_VOL, "VOLUNTEER enrol (90 s)"),
           Step("Both whitelists in one folder (copy)", "New-Item -ItemType Directory -Force %s | Out-Null; Copy-Item %s/P01.npz, %s/P02.npz %s" % (WL_BOTH, WL_DQK, WL_VOL, WL_BOTH)),
           _door("BOTH entries (8 volunteer + 8 DQK)", WL_BOTH, "door_both", 220)]),
     Task("7", "DOOR", "Volunteer body gallery", 4, "volunteer at the door (20+ frames), DQK", "Tower needed", "no Sentry",
@@ -265,12 +265,12 @@ HOW = {
        "Sentry ON the floor, 0.3 m clear around it, wheels on a surface. A second window opens. Hold R1; it pivots one wheel at a time with a rising PWM and records the value where each wheel starts to turn. Release R1 at once if it goes anywhere. Takes about 1 min."],
  "3": ["Sentry ON the floor, 1 m clear, put a tape arrow on the floor along its heading. A second window opens. Press E in that window 4 times, about 5 s apart, while holding R1. After each pulse mark where the heading ends up and measure the turn angle against the tape (about 45 deg is the 12-12 value). Write the battery voltage at the start and end."],
  "4": ["Tower needed. Press L once and leave this window running for the whole door block (the Tower video goes through it). It reports OK after a few seconds.",
-       "DQK stands 2 m from the Tower in front of the door, facing it, and follows the 5 prompts in the window (straight, left, right, straight, straight), about 60 s at most. Press L. This enrols DQK's face (P01).",
+       "DQK stands 2 m from the Tower in front of the door, facing it, and follows the 5 prompts in the window (straight, left, right, straight, straight), about 90 s at most. Press G. This enrols DQK's face (P01).",
        "Press L then do 8 entries: walk in through the door toward the Tower, stand 3 s about 1.5 m away facing it, walk out and repeat. After entry 4 put on or take off a jacket. Stay about 240 s (the run ends itself). Each entry is accepted or rejected in the log; no key presses needed."],
  "5": ["Tower relay: press L if it is not running from task 4. It stays up.",
        "Volunteer (not enrolled) does 10 entries the same way as DQK entered: in through the door, stand 3 s facing the Tower, out, repeat. DQK stays out of view. Press L first. Target: 0 accepted as DQK."],
  "6": ["Tower relay: press L if it is not running.",
-       "Volunteer stands 2 m from the Tower facing it and follows the 5 prompts (straight, left, right, straight, straight), about 60 s at most. Press L. This enrols the volunteer (P02).",
+       "Volunteer stands 2 m from the Tower facing it and follows the 5 prompts (straight, left, right, straight, straight), about 90 s at most. Press G. This enrols the volunteer (P02).",
        "Press L. Copies both enrolments into one folder, takes a second. No people needed.",
        "Press L. Volunteer and DQK alternate: 8 entries each, in through the door, stand 3 s facing the Tower, out. A swap (volunteer taken for DQK or the reverse) counts as an error. About 220 s."],
  "7": ["Tower relay: press L if it is not running.",
