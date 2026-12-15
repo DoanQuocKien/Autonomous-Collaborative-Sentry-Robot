@@ -192,6 +192,7 @@ class Runner:
     def launch(self, tid, k, step, cmd, volts, link_ok):
         """Start one step; returns a message. A persistent step (relay) that is alive is reused."""
         key = (tid, k)
+        self.reported.discard(key)       # a retry must be reported (step_done) when it ends too
         old = self.h.get(key)
         if old is not None and old.rc() is None:
             return "already running (K stops it)"
@@ -209,8 +210,8 @@ class Runner:
         cmd = fresh_out_dir(cmd, self.root)
         persistent = "relay" in step.label.lower()
         if persistent:                                               # one relay for the whole session, whichever task started it
-            for (t2, k2), h in self.h.items():
-                if h.persistent and h.rc() is None and "relay" in cmd:
+            for k2, h in self.h.items():
+                if k2 != VIEW and h.persistent and h.rc() is None:       # not the second window's handle (also persistent)
                     self.h[key] = h
                     return "relay already running"
         if (step.win == "B" or is_motion(cmd)) and "run_view" not in cmd:      # every camera / moving step gets the second window (read-only), once per session

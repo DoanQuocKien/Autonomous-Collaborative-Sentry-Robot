@@ -103,3 +103,17 @@ def test_fresh_out_dir(tmp_path):
     (tmp_path / "data" / "d_1_2").mkdir()
     assert "--out-dir data/d_1_3 " in sr.fresh_out_dir(cmd, tmp_path)
     assert sr.fresh_out_dir("python -m tools.pursue_live --out-dir data/d_1", tmp_path) == "python -m tools.pursue_live --out-dir data/d_1"
+
+
+def test_retry_is_reported_and_view_is_not_a_relay(tmp_path, monkeypatch):
+    monkeypatch.setattr(sr, "find_tower", lambda: None)
+    r = sr.Runner(tmp_path, spawn=fake([1, 0]))
+    st = NS(label="door", cmd="python -m tools.monitor_door --url {tower}", win="A", proto=None)
+    r.launch("4", 2, st, st.cmd, None, False)
+    assert [x[:3] for x in r.pop_finished()] == [("4", 2, 1)]
+    r.launch("4", 2, st, st.cmd, None, False)                       # retry: its end must be reported again
+    assert [x[:3] for x in r.pop_finished()] == [("4", 2, 0)]
+    r2 = sr.Runner(tmp_path, spawn=fake([None, None]))
+    r2.h[sr.VIEW] = sr.Handle(fake([None])("x", "l", False), "l", True, 0)    # the second window is persistent too
+    relay = NS(label="Tower stream relay", cmd="python -m tools.esp_mjpeg_relay", win="A", proto=None)
+    assert r2.launch("c", 0, relay, relay.cmd, None, False).startswith("started")
