@@ -65,11 +65,11 @@ def seq(*parts):
 
 
 def entries(n, who, jacket_after=None):
-    """n door entries of 6 s, natural pace (a real entry takes under 5 s): walk in (3), pause (1), leave (2). jacket_after: a 30 s jacket change after that entry."""
+    """n door entries of 12 s: walk in (5), stand (3), leave (4). Same as the 5 Hz run, so only the rate differs. jacket_after: a 30 s jacket change after that entry."""
     parts = []
     for k in range(1, n + 1):
         tag = "%s ENTRY %d/%d: " % (who, k, n)
-        parts.append([(0, tag + "WALK IN naturally toward the Tower, face it", 3), (3, tag + "PAUSE 1 s, look at the Tower", 1), (4, tag + "LEAVE, out of view", 2)])
+        parts.append([(0, tag + "WALK IN to 2 m from the Tower, face it", 5), (5, tag + "STAND 3 s, look at the Tower", 3), (8, tag + "LEAVE, out of view", 4)])
         if k == jacket_after:
             parts.append([(0, who + ": CHANGE JACKET now (a different colour), wait", 30)])
     return seq(*parts)
@@ -266,13 +266,13 @@ HOW = {
  "3": ["Sentry ON the floor, 1 m clear, put a tape arrow on the floor along its heading. A second window opens. Press E in that window 4 times, about 5 s apart, while holding R1. After each pulse mark where the heading ends up and measure the turn angle against the tape (about 45 deg is the 12-12 value). Write the battery voltage at the start and end."],
  "4": ["Tower needed. Press L once and leave this window running for the whole door block (the Tower video goes through it). It reports OK after a few seconds.",
        "DQK stands 2 m from the Tower in front of the door, facing it, and follows the 5 prompts in the window (straight, left, right, straight, straight), about 60 s at most. Press L. This enrols DQK's face (P01).",
-       "Press L then do 8 entries: walk in through the door toward the Tower at a natural pace (a real entry is under 5 s), pause about 1 s about 1.5 m away facing it, walk out and repeat. After entry 4 put on or take off a jacket. Stay about 240 s (the run ends itself). Each entry is accepted or rejected in the log; no key presses needed."],
+       "Press L then do 8 entries: walk in through the door toward the Tower, stand 3 s about 1.5 m away facing it, walk out and repeat. After entry 4 put on or take off a jacket. Stay about 240 s (the run ends itself). Each entry is accepted or rejected in the log; no key presses needed."],
  "5": ["Tower relay: press L if it is not running from task 4. It stays up.",
-       "Volunteer (not enrolled) does 10 entries the same way as DQK entered: in through the door at a natural pace, pause 1 s facing the Tower, out, repeat. DQK stays out of view. Press L first. Target: 0 accepted as DQK."],
+       "Volunteer (not enrolled) does 10 entries the same way as DQK entered: in through the door, stand 3 s facing the Tower, out, repeat. DQK stays out of view. Press L first. Target: 0 accepted as DQK."],
  "6": ["Tower relay: press L if it is not running.",
        "Volunteer stands 2 m from the Tower facing it and follows the 5 prompts (straight, left, right, straight, straight), about 60 s at most. Press L. This enrols the volunteer (P02).",
        "Press L. Copies both enrolments into one folder, takes a second. No people needed.",
-       "Press L. Volunteer and DQK alternate: 8 entries each, in through the door at a natural pace, pause 1 s facing the Tower, out. A swap (volunteer taken for DQK or the reverse) counts as an error. About 220 s."],
+       "Press L. Volunteer and DQK alternate: 8 entries each, in through the door, stand 3 s facing the Tower, out. A swap (volunteer taken for DQK or the reverse) counts as an error. About 220 s."],
  "7": ["Tower relay: press L if it is not running.",
        "Volunteer stands 1.5 to 2.5 m from the Tower and turns slowly through a full circle over 10 s while the Tower captures 30 frames (about 10 s). Press L, then turn. Head and chest must be in view.",
        "Press L. Builds the body gallery from those frames (needs 20 usable). Tasks 8, 9 and B stay blocked until this step has run."],

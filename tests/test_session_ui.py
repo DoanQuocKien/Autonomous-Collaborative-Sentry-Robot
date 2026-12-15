@@ -33,16 +33,16 @@ def test_state_machine_and_resume(tmp_path):
 
 def test_protocol_timing():
     p = su.PROTO["door_dqk"]
-    assert su.entries(1, "X")[-1][0] + su.entries(1, "X")[-1][2] == 6
-    assert p[-1][0] + p[-1][2] == 8 * 6 + 30                           # 8 entries and one jacket change
+    assert su.entries(1, "X")[-1][0] + su.entries(1, "X")[-1][2] == 12
+    assert p[-1][0] + p[-1][2] == 8 * 12 + 30                           # 8 entries and one jacket change
     jacket = [i for i, (_, x, _) in enumerate(p) if "CHANGE JACKET" in x]
     assert len(jacket) == 1 and "ENTRY 4/8" in p[jacket[0] - 1][1] and "ENTRY 5/8" in p[jacket[0] + 1][1]
-    assert phase_at(p, 0.0)[0] == 0 and "WALK IN" in phase_at(p, 2.9)[1] and "PAUSE" in phase_at(p, 3.0)[1]
+    assert phase_at(p, 0.0)[0] == 0 and "WALK IN" in phase_at(p, 4.9)[1] and "STAND" in phase_at(p, 5.0)[1]
     lunge = su.PROTO["lunge6"]
     assert lunge[-1][0] + lunge[-1][2] == 90 and "LUNGE NOW" in phase_at(lunge, 6.5)[1] and "TRIAL 6/6" in phase_at(lunge, 89)[1]
     for name in ("lock45", "cross45"):
         assert su.PROTO[name][-1][0] + su.PROTO[name][-1][2] == 45
-    assert phase_at(su.PROTO["door_both"], 8 * 6 + 1)[1].startswith("DQK ENTRY 1/8")
+    assert phase_at(su.PROTO["door_both"], 8 * 12 + 1)[1].startswith("DQK ENTRY 1/8")
 
 
 def test_block_clock_and_budget():
