@@ -220,6 +220,7 @@ def main(argv=None):
     parser.add_argument("--face-model", choices=("buffalo_s", "adaface_ir50"), help="face embedder (default [face] model; IR50 needs an IR50 whitelist)")
     parser.add_argument("--synthetic-enrol", action="store_true", default=None, help="whitelist holds synthetic-variant enrolments (enroll_door --synthetic)")
     parser.add_argument("--decision-frames", type=int, help="N > 0: decide each entry on its first N detected faces (top-3 mean); 0 = legacy voting")
+    parser.add_argument("--inference-hz", type=float, help="override [door_live] inference_hz for this run (recorded in session.json settings)")
     parser.add_argument("--diagnostics", action="store_true", help="private per-frame rejection counts and wall timings")
     args = parser.parse_args(argv)
     if not math.isfinite(args.seconds) or args.seconds <= 0:
@@ -228,7 +229,7 @@ def main(argv=None):
     if out.exists():
         raise FileExistsError("choose a new run directory")
     cfg = load(args.config)
-    settings = DoorSettings.from_toml(cfg["door_live"])
+    settings = DoorSettings.from_toml(dict(cfg["door_live"], **({"inference_hz": args.inference_hz} if args.inference_hz else {})))
     manifest = read_manifest(args.replay_manifest) if args.replay_manifest else None
     rows = []
     log = None

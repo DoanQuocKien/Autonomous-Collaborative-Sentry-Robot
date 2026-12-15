@@ -38,7 +38,7 @@ LOG = DIR + "/session_log.jsonl"
 POSE_GLOB = "calib/camera_pose_tower_*.json"                 # newest = today's Tower registration (sentry_ui key T)
 TOWER_URL = "{tower}"                                        # found by tools.session_runner.find_tower: an OV2640 Tower serves http://<ip>:81/stream itself (the IP changes), else the relay http://127.0.0.1:81/stream
 FACE_ENROL = "--synthetic --face-model adaface_ir50"         # tools.enroll_door extras (face recipe)
-FACE_MONITOR = "--face-model adaface_ir50 --synthetic-enrol --decision-frames 6"   # tools.monitor_door extras
+FACE_MONITOR = "--face-model adaface_ir50 --synthetic-enrol --decision-frames 6 --inference-hz 10"   # tools.monitor_door extras
 GALLERY_DIR = "data/galleries/body_1215"                     # <name>.npz body galleries (DQK, HNHL, KR already built 12-14); tools.build_body_gallery adds VOL
 PARKED = DIR + "/gallery_parked"                             # a gallery moved out of GALLERY_DIR for the "distractor not enrolled" runs
 VOL_FRAMES = DIR + "/vol_frames"                             # Tower frames of the volunteer for the gallery
@@ -65,11 +65,11 @@ def seq(*parts):
 
 
 def entries(n, who, jacket_after=None):
-    """n door entries of 12 s: walk in (5), stand (3), leave (4). jacket_after: a 30 s jacket change after that entry."""
+    """n door entries of 6 s, natural pace (a real entry takes under 5 s): walk in (3), pause (1), leave (2). jacket_after: a 30 s jacket change after that entry."""
     parts = []
     for k in range(1, n + 1):
         tag = "%s ENTRY %d/%d: " % (who, k, n)
-        parts.append([(0, tag + "WALK IN to 2 m from the Tower, face it", 5), (5, tag + "STAND 3 s, look at the Tower", 3), (8, tag + "LEAVE, out of view", 4)])
+        parts.append([(0, tag + "WALK IN naturally toward the Tower, face it", 3), (3, tag + "PAUSE 1 s, look at the Tower", 1), (4, tag + "LEAVE, out of view", 2)])
         if k == jacket_after:
             parts.append([(0, who + ": CHANGE JACKET now (a different colour), wait", 30)])
     return seq(*parts)
@@ -178,7 +178,7 @@ TASKS = [
          "Face recipe (adaface_ir50, synthetic enrolment, 6 decision frames) on the Tower: genuine accept rate and the jacket-change effect.",
          "8 entries logged (spec 8-10); accepts / rejects per entry in the monitor_door log; jacket change after entry 4.",
          "Face never found: check Tower height (face 2 m away, head and chest in view), relay running. All rejected: note it, do not change the threshold.",
-         [RELAY, _enrol("P01", WL_DQK, "DQK enrol (60 s)"), _door("DQK entries (8, jacket change)", WL_DQK, "door_dqk", 150)]),
+         [RELAY, _enrol("P01", WL_DQK, "DQK enrol (60 s)"), _door("DQK entries (8, jacket change)", WL_DQK, "door_dqk", 240)]),
     Task("5", "DOOR", "Door: stranger 10 entries", 5, "DQK + volunteer (not enrolled)", "Tower needed", "no Sentry",
          "False-accept rate of an unenrolled stranger against the DQK whitelist.",
          "10 entries, 0 accepted as DQK (FAR 0/10).", "Any accept: note the entry number and keep the diagnostics folder for HNHL on Saturday.",
@@ -266,13 +266,13 @@ HOW = {
  "3": ["Sentry ON the floor, 1 m clear, put a tape arrow on the floor along its heading. A second window opens. Press E in that window 4 times, about 5 s apart, while holding R1. After each pulse mark where the heading ends up and measure the turn angle against the tape (about 45 deg is the 12-12 value). Write the battery voltage at the start and end."],
  "4": ["Tower needed. Press L once and leave this window running for the whole door block (the Tower video goes through it). It reports OK after a few seconds.",
        "DQK stands 2 m from the Tower in front of the door, facing it, and follows the 5 prompts in the window (straight, left, right, straight, straight), about 60 s at most. Press L. This enrols DQK's face (P01).",
-       "Press L then do 8 entries: walk in through the door toward the Tower, stop 2 s about 1.5 m away facing it, walk out and repeat. After entry 4 put on or take off a jacket. Stay about 150 s. Each entry is accepted or rejected in the log; no key presses needed."],
+       "Press L then do 8 entries: walk in through the door toward the Tower at a natural pace (a real entry is under 5 s), pause about 1 s about 1.5 m away facing it, walk out and repeat. After entry 4 put on or take off a jacket. Stay about 240 s (the run ends itself). Each entry is accepted or rejected in the log; no key presses needed."],
  "5": ["Tower relay: press L if it is not running from task 4. It stays up.",
-       "Volunteer (not enrolled) does 10 entries the same way as DQK entered: in through the door, stop 2 s facing the Tower, out, repeat. DQK stays out of view. Press L first. Target: 0 accepted as DQK."],
+       "Volunteer (not enrolled) does 10 entries the same way as DQK entered: in through the door at a natural pace, pause 1 s facing the Tower, out, repeat. DQK stays out of view. Press L first. Target: 0 accepted as DQK."],
  "6": ["Tower relay: press L if it is not running.",
        "Volunteer stands 2 m from the Tower facing it and follows the 5 prompts (straight, left, right, straight, straight), about 60 s at most. Press L. This enrols the volunteer (P02).",
        "Press L. Copies both enrolments into one folder, takes a second. No people needed.",
-       "Press L. Volunteer and DQK alternate: 8 entries each, in through the door, stop 2 s facing the Tower, out. A swap (volunteer taken for DQK or the reverse) counts as an error. About 220 s."],
+       "Press L. Volunteer and DQK alternate: 8 entries each, in through the door at a natural pace, pause 1 s facing the Tower, out. A swap (volunteer taken for DQK or the reverse) counts as an error. About 220 s."],
  "7": ["Tower relay: press L if it is not running.",
        "Volunteer stands 1.5 to 2.5 m from the Tower and turns slowly through a full circle over 10 s while the Tower captures 30 frames (about 10 s). Press L, then turn. Head and chest must be in view.",
        "Press L. Builds the body gallery from those frames (needs 20 usable). Tasks 8, 9 and B stay blocked until this step has run."],
