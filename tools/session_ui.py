@@ -303,7 +303,7 @@ for _t in TASKS:
         _s.how = _h
 TASK = {t.id: t for t in TASKS}
 KEYS = "123456789abcdehij"                                   # task keys; the control keys are p f n y g r x q (never a task key)
-CONTROL_KEYS = "pfnygrxqlokvw"
+CONTROL_KEYS = "pfnygrxqlokvwz"
 PRIO_TAG = {"must": "MUST", "should": "SHOULD", "dorm": "DORM"}
 PRIO_COL = {"must": GREEN, "should": YELLOW, "dorm": GREY}
 PRIO_NOTE = {"must": "", "should": "drop 2nd", "dorm": "drop 1st"}
@@ -372,6 +372,7 @@ class Session:
     def __init__(self, path, now=time.time):
         self.path, self.now = Path(path), now
         self.t_start = None
+        self.paused_s, self.pause_t = 0.0, None                              # time stopped with Z: not counted in the session clock
         self.state = {t.id: dict(state="todo", note="", start=None, bat=None) for t in TASKS}
         if self.path.exists():
             if not self.path.read_bytes().endswith(b"\n"):                     # crash in the middle of a line: close it so the next record is not glued to it
@@ -387,6 +388,13 @@ class Session:
             self.t_start = self.now()
 
     def _apply(self, r):
+        if r["event"] == "pause":
+            self.pause_t = r["t"]
+            return
+        if r["event"] == "resume":
+            self.paused_s += r["t"] - (self.pause_t or r["t"])
+            self.pause_t = None
+            return
         if r["event"] == "session_start":
             self.t_start = self.t_start or r["t"]
             return
@@ -434,8 +442,12 @@ class Session:
     def note(self, tid, note, step=None):
         self._apply(self._write(dict(event="note", task=tid, note=note, step=step)))
 
+    def toggle_pause(self):
+        self._apply(self._write(dict(event="resume" if self.pause_t else "pause")))
+
     def elapsed_min(self):
-        return (self.now() - self.t_start) / 60.0
+        now = self.pause_t if self.pause_t else self.now()
+        return (now - self.t_start - self.paused_s) / 60.0
 
 
 # ---- link strip (read-only SSH) ------------------------------------------------------------------------------------------------------------------------------
@@ -555,6 +567,9 @@ class UI:
             self.t0 = time.time()
         elif k == "r":
             self.t0 = time.time()
+        elif k == "z":
+            self.s.toggle_pause()
+            self.msg = "CLOCK PAUSED (Z resumes)" if self.s.pause_t else "clock running"
         elif k in ("l", "o", "k", "v", "w"):
             self.act(k)
         elif k in ("p", "f", "n"):
@@ -631,7 +646,11 @@ class UI:
         name, a, b, left, level = block_status(el)
         col = {"ok": GREEN, "warn": YELLOW, "over": RED}[level]
         cv2.rectangle(img, (0, 0), (W, 46), (50, 50, 50), -1)
-        text(img, "SESSION %d:%02d:%02d / 4:00" % (el // 60, el % 60, (el * 60) % 60), (14, 32), 0.85, col if level != "ok" else WHITE, 2)
+        if self.s.pause_t:
+            cv2.rectangle(img, (0, 0), (W, 46), (30, 30, 120), -1)
+            text(img, "CLOCK PAUSED: press Z to resume", (14, 32), 0.85, YELLOW, 2)
+        else:
+            text(img, "SESSION %d:%02d:%02d / 4:00" % (el // 60, el % 60, (el * 60) % 60), (14, 32), 0.85, col if level != "ok" else WHITE, 2)
         text(img, "block %s %d:%02d-%d:%02d   %s" % (name, a // 60, a % 60, b // 60, b % 60, ("%.0f min left" % left) if level != "over" else "OVER THE BUDGET"), (330, 32), 0.75, col, 2)
         bl, bc = battery_label(self.volts())
         text(img, "Sentry " + bl, (800, 32), 0.7, bc, 2)
