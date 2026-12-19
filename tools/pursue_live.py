@@ -62,7 +62,7 @@ REACQ_MAX_LOST_S = 3.0
 
 
 COLS = ["t", "track_id", "dist_m", "forward_m", "left_m", "yaw_err", "feet_cut", "range_src", "foot_forward_m", "v_req", "w_req", "v", "w", "suppressed", "mode", "event", "obstacle_m", "obstacle_blocked", "tracks", "reid_cos", "probe_frac", "reid_abs", "reid_rel", "reid_rel_ema", "reid_gate", "lock_state",
-        "pitch_reg_deg", "pitch_est_deg", "pitch_frame_deg", "pitch_disagree_deg", "pitch_run", "roll_est_deg", "pitch_used_deg", "pitch_conf", "dist_reg_m"]
+        "pitch_reg_deg", "pitch_est_deg", "pitch_frame_deg", "pitch_disagree_deg", "pitch_run", "roll_est_deg", "pitch_used_deg", "pitch_conf", "dist_reg_m", "pose_x_m", "pose_y_m", "door_limit"]
 
 
 def obstacle_input(obs, size, unresolved_bottom=None):
@@ -71,6 +71,13 @@ def obstacle_input(obs, size, unresolved_bottom=None):
     near = min(obs.ground_points, key=lambda g: g.distance_m, default=None)
     blocked = Explorer(ExploreSettings(stop_m=0.0, **({} if unresolved_bottom is None else {"unresolved_bottom": unresolved_bottom})), size).blocking(obs)[0]
     return (None, 0.0, blocked) if near is None else (near.distance_m, math.atan2(near.left_m, near.forward_m), blocked)
+
+
+def door_limit_clamp(progress_m, v, limit_m):
+    """Forward speed allowed: 0 once the dead-reckoned forward progress reached `limit_m` (None = no limit). Reversing and turning stay allowed."""
+    if limit_m is not None and v > 0.0 and progress_m >= limit_m:
+        return 0.0
+    return v
 
 
 def command_to_send(cmd, now):
@@ -736,6 +743,11 @@ def main():
     ap.add_argument("--min-battery", type=float, default=MIN_BATTERY_V)
     ap.add_argument("--lock-range", type=float, default=3.5, help="lock the largest person within this ground distance (m)")
     ap.add_argument("--lost-end-s", type=float, default=5.0)
+    ap.add_argument("--preview-jpg", default=None, help="write the latest Sentry frame (small JPEG, about 3 per second) here for tools.loop_console (12-19)")
+    ap.add_argument("--door-limit-m", type=float, default=None, help="never drive forward past this many metres of dead-reckoned progress along the heading at the start: keeps the Sentry in the room, "
+                    "away from the door (v is cut to 0, turning still works; 12-19)")
+    ap.add_argument("--go-file", default=None, help="load everything, then WAIT until this file exists before the arm / R1 wait starts (tools.loop_console writes it when the Tower rejects the intruder, 12-19)")
+    ap.add_argument("--stop-file", default=None, help="end the run cleanly (same stop as key q) as soon as this file exists; written by tools.loop_console when the Tower sees the target leave the door (12-19)")
     ap.add_argument("--dry-run", action="store_true", help="robot connected and video processed, NO commands are sent")
     ap.add_argument("--replay", default=None, help="folder of images (no robot at all): commands are only logged")
     fr = ap.add_mutually_exclusive_group()
@@ -912,7 +924,12 @@ def main():
                 if time.perf_counter() - t0_perf > MAX_PROCESS_S:
                     v = w = 0.0
                     tower_ta.cmd = (0.0, 0.0)                                  # the manoeuvre must not count wire time of a command that was not sent
+                v_lim = door_limit_clamp(pursuit.pose[0], v, a.door_limit_m)      # the Tower manoeuvre drives too: the door limit applies to it (it did not in the first loop, 12-19)
+                lim_hit = v_lim != v
+                v = v_lim
                 pursuit.avoid_step(t, v, w, out[2])
+                if pursuit.rows:
+                    pursuit.rows[-1].update(pose_x_m=round(pursuit.pose[0], 3), pose_y_m=round(pursuit.pose[1], 3), door_limit=int(lim_hit))
                 cmd.update(v=v, w=w, t=time.perf_counter())
                 tower_state["pending"] = True
                 return
@@ -944,6 +961,15 @@ def main():
                 gp_reg = foot_point(ref_geom.ground_point, ref_geom.undistort_points, tb, ref_geom.size, pursuit.feet_row_offset_px)[0]
                 row["dist_reg_m"] = None if gp_reg is None else round(gp_reg.distance_m, 3)
         ev_running = evasion is not None and evasion.active(ev_clock if ev_clock is not None else time.perf_counter())
+        v_lim = door_limit_clamp(pursuit.pose[0], v, a.door_limit_m)
+        if v_lim != v:
+            v = v_lim
+            pursuit.override_command(v, w)                      # the pose and the log say what was really sent
+            lim_hit = True
+        else:
+            lim_hit = False
+        if pursuit.rows:
+            pursuit.rows[-1].update(pose_x_m=round(pursuit.pose[0], 3), pose_y_m=round(pursuit.pose[1], 3), door_limit=int(lim_hit))
         if time.perf_counter() - t0_perf > MAX_PROCESS_S and not ev_running:  # a slow frame is an old view of the world: never drive on it
             v, w = 0.0, 0.0
             pursuit.override_command(v, w)                      # the pose and the log say what was really sent
@@ -1110,8 +1136,16 @@ def main():
                 detect_obstacles(first.frame_bgr, 0.0, mode="pursuit")
             if pose_fn is not None:
                 pose_fn(first.frame_bgr)
+        from sentry.app.preview import PreviewWriter
+        preview_w = PreviewWriter(a.preview_jpg) if a.preview_jpg else None
         print("start checks passed: battery, video", flush=True)
         r1 = {"held": True, "fail": 0}
+        if a.go_file and not a.dry_run:
+            print("WAITING FOR GO (models loaded; the chase waits for %s)" % a.go_file, flush=True)
+            while not os.path.exists(a.go_file):
+                if a.stop_file and os.path.exists(a.stop_file):
+                    raise SystemExit("ABORT: stop file before the go signal")
+                time.sleep(0.2)
         if not a.dry_run:
             print("ARM the e-stop (hold Start 1.5 s) and HOLD R1 within %.0f s. Release R1 at any problem." % a.wait, flush=True)
             t_end, since = time.time() + a.wait, None
@@ -1238,6 +1272,8 @@ def main():
                     live_prev_t_cap = f_t_cap
                 t_rel = now_mono - t_run0
                 process(f.frame_bgr, t_rel, t_cap=f_t_cap, seq=f_seq, epoch=live_epoch, t_rx_perf=f_t_rx, t_decode_perf=f_t_decode)
+                if preview_w is not None:
+                    preview_w.maybe(f.frame_bgr)
                 if a.save_frames:
                     ok_, jpg = cv2.imencode(".jpg", f.frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, 80])
                     if ok_:
@@ -1247,6 +1283,8 @@ def main():
                 key = _poll_operator_key()
                 if key == "q":
                     end["reason"] = "operator pressed q"
+                elif a.stop_file and os.path.exists(a.stop_file):
+                    end["reason"] = "stop file (Tower saw the target leave, or operator STOP)"
                 elif key == "e" and evasion is not None:
                     t_key_wall, t_key_perf = time.time(), time.perf_counter()
                     side_man = ("left" if last_bearing["v"] > 0.0 else ("right" if last_bearing["v"] < 0.0 else None)) if last_bearing["v"] is not None else None

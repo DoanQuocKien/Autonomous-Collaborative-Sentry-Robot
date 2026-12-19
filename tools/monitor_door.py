@@ -10,6 +10,7 @@ import time
 import cv2
 import numpy as np
 
+from sentry.app.preview import PreviewWriter
 from sentry.app.phase2_live import DoorMonitor, DoorSettings
 from sentry.app.phase2_pipeline import OSNetAppearanceExtractor, Phase2Pipeline
 from sentry.config import DEFAULT_PATH, load
@@ -222,6 +223,11 @@ def main(argv=None):
     parser.add_argument("--decision-frames", type=int, help="N > 0: decide each entry on its first N detected faces (top-3 mean); 0 = legacy voting")
     parser.add_argument("--save-raw", action="store_true", help="also save the UNANNOTATED frames as raw.avi (private; for offline detector / threshold tests)")
     parser.add_argument("--inference-hz", type=float, help="override [door_live] inference_hz for this run (recorded in session.json settings)")
+    parser.add_argument("--exit-stop-file", type=Path, help="2026-12-19: after the first intruder decision at the door, write this file when no person has been detected for --exit-empty-s "
+                        "(tools.pursue_live --stop-file ends the chase on it); identity-free, see sentry/app/door_empty.py")
+    parser.add_argument("--exit-empty-s", type=float, default=2.5, help="seconds without a person detection that count as 'the intruder left' (12-19 data: empty 2.7-4.6 s after each exit, never >= 2.0 s while present)")
+    parser.add_argument("--preview-jpg", type=Path, help="write the latest frame (small JPEG, about 3 per second) here for tools.loop_console")
+    parser.add_argument("--quit-file", type=Path, help="end the run cleanly (raw.avi and logs finalised) as soon as this file exists (tools.loop_console)")
     parser.add_argument("--diagnostics", action="store_true", help="private per-frame rejection counts and wall timings")
     args = parser.parse_args(argv)
     if not math.isfinite(args.seconds) or args.seconds <= 0:
@@ -239,16 +245,45 @@ def main(argv=None):
     video_shape = None
     diagnostic_log = None
 
+    exit_watch = None
+    exit_log = None
+    spy = None
+
     def emit(row):
         log.write(json.dumps(row, allow_nan=False) + "\n")
         log.flush()
         rows.append(row)
+        if exit_watch is not None and row.get("decision") == "queued" and exit_watch.armed_t is None:
+            exit_watch.arm(time.perf_counter())
+            exit_log.write(json.dumps(dict(event="armed", mono=time.perf_counter(), wall=time.time(), entry_id=row.get("entry_id"))) + "\n")
+            exit_log.flush()
 
     recipe = {k: v for k, v in dict(face_model=args.face_model, synthetic_enrol=args.synthetic_enrol,
                                     decision_frames=args.decision_frames).items() if v is not None}   # none given: legacy call
     monitor = build_monitor(args.config, args.whitelist, settings, emit, live=manifest is None, **recipe)
+    if args.exit_stop_file is not None:
+        from sentry.app.door_empty import DoorEmptyExit
+        exit_watch = DoorEmptyExit(args.exit_empty_s)
+        floor = cfg["door_live"].get("person_confidence", cfg["tracking"]["track_low_thresh"])
+
+        class _Spy:                                                  # records the raw person detections of each frame (no second inference)
+            def __init__(self, inner):
+                self.inner, self.last = inner, 0
+
+            def __call__(self, image):
+                found = list(self.inner(image))
+                self.last = sum(1 for d in found if d.class_id == 0 and d.confidence >= floor)
+                return found
+
+            def __getattr__(self, name):
+                return getattr(self.inner, name)
+        spy = _Spy(monitor.tracker.detector)
+        monitor.tracker.detector = spy
     # Reserve a new output after preflight. Partial runs keep logs and a failed status.
     out.mkdir(parents=True, exist_ok=False)
+    if exit_watch is not None:
+        exit_log = (out / "exit_events.jsonl").open("x", encoding="utf-8")
+        args.exit_stop_file.parent.mkdir(parents=True, exist_ok=True)
     metadata = dict(settings=asdict(settings), threshold=monitor.pipeline.face_verifier.threshold,
                     session_id=monitor.session_id,
                     threshold_calibrated=False, face_recipe=getattr(monitor, "face_recipe", None), appearance_model_id=monitor.tracker.encoder.model_id,
@@ -271,10 +306,21 @@ def main(argv=None):
             raw["w"] = cv2.VideoWriter(str(out / "raw.avi"), cv2.VideoWriter_fourcc(*"MJPG"), settings.inference_hz, (img.shape[1], img.shape[0]))
         raw["w"].write(img)
 
+    preview = PreviewWriter(args.preview_jpg) if args.preview_jpg else None
+
     def consume(frame):
         nonlocal writer, index, video_shape
+        if preview is not None:
+            preview.maybe(frame.frame_bgr)
         if args.save_raw:
             save_raw(frame.frame_bgr)                                # before overlay() draws on it
+        if args.quit_file is not None and args.quit_file.exists():
+            return False                                             # run_receiver stops, the finally blocks close every file
+        if exit_watch is not None and exit_watch.update(frame.t_rx, spy.last):
+            args.exit_stop_file.write_text(json.dumps(dict(t_rx=frame.t_rx, wall=time.time(), empty_s=exit_watch.empty_s)), encoding="utf-8")
+            exit_log.write(json.dumps(dict(event="intruder_left", mono=frame.t_rx, wall=time.time(), empty_s=exit_watch.empty_s)) + "\n")
+            exit_log.flush()
+            print("EXIT: no person for %.1f s after the intruder decision -> %s" % (exit_watch.empty_s, args.exit_stop_file), flush=True)
         started = time.perf_counter()
         def write_diagnostic():
             if diagnostic_log is not None:
@@ -334,6 +380,8 @@ def main(argv=None):
     finally:
         if diagnostic_log is not None:
             diagnostic_log.close()
+        if exit_log is not None:
+            exit_log.close()
         if writer is not None:
             writer.release()
         if "w" in raw:

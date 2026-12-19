@@ -305,6 +305,7 @@ def main():
     ap.add_argument("--handshake-from-robot", action="store_true", help="the --handshake folder supplies only sweep/ (negatives); the reference is the ROBOT's own frame at the stand-off, rendered as the ESP32's flat narrow view (sentry/perception/virtual_view.py), so the tower's mounting angle does not matter")
     ap.add_argument("--aim-deg", type=float, default=0.0, help="--find-door: the detected door bearing the Sentry centres on, in degrees (+ = door to the left). The detector centres on its inlier centroid, which sat about 8 deg right of the visual door centre on 2026-12-12 (detector +5, tape/image about 13), so +8 aims the Sentry at the visual centre")
     ap.add_argument("--hs-hfov", type=float, default=35.0, help="--handshake-from-robot: virtual horizontal field of view in degrees (matched to the ESP32, not calibrated; offline 2026-12-12: 35-40 separated best)")
+    ap.add_argument("--preview-esp", default=None, help="write the Tower's latest frame (small JPEG, about 3 per second) here for tools.loop_console")
     ap.add_argument("--hs-min-inliers", type=int, default=60, help="--handshake-from-robot: XFeat inlier floor. The sweep-only threshold (about 27) is too low: tower frames from the wrong pose still see part of the door and reach 41-54 inliers, true placements gave 83-117 offline")
     ap.add_argument("--hs-pitch", type=float, default=20.0, help="--handshake-from-robot: virtual up-tilt in degrees (the tower sits low and aims up at the door)")
     ap.add_argument("--hs-span", type=float, default=5.0, help="handshake rule: window in seconds (the detector answers at about 1.5-2.2 fps in a live run: 5 s holds 7-11 answers)")
@@ -456,18 +457,40 @@ def main():
     def esp_reader():
         import cv2
         import numpy as np
+        from sentry.app.preview import PreviewWriter
         from tools.record_d2 import jpegs
-        try:
+        while not done.is_set():                              # the Tower's Wi-Fi drops and times out often (37 reconnects in 230 s on 2026-12-19): reconnect instead of ending the reader
+            try:
+                esp_stream()
+                time.sleep(0.2)
+            except Exception as exc:
+                esp["error"] = repr(exc)
+                esp["reconnects"] = esp.get("reconnects", 0) + 1
+                time.sleep(0.5)
+
+    def esp_stream():
+        import cv2
+        import numpy as np
+        from sentry.app.preview import PreviewWriter
+        from tools.record_d2 import jpegs
+        prev = PreviewWriter(a.preview_esp) if a.preview_esp else None
+        t_say = 0.0
+        if True:
             for jpg in jpegs("http://%s:81/stream" % a.esp_ip):
                 if done.is_set():
                     return
                 frame = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
                 if frame is None:
                     continue
+                if prev is not None:
+                    prev.maybe(frame)
                 if hs_robot["on"] and not hs_robot["ready"]:
                     continue                                   # no reference yet: the robot has not reached the stand-off
                 res = detector.detect(frame)
                 now = time.time()
+                if now - t_say >= 1.0:
+                    t_say = now
+                    print("TOWERVIEW inliers=%d need=%d door_in_view=%s" % (int(res.inliers), a.hs_min_inliers, "YES" if res.in_view else "NO"), flush=True)
                 if len(esp_frames) < 600 and esp["frames"] % 2 == 0:
                     esp_frames.append((now, jpg))                 # the tower's own view, for the angle needed to see people entering (local only, like every frame)
                 window.add(now, res.in_view)
@@ -475,8 +498,6 @@ def main():
                 esp["frames"] += 1
                 esp["in_view_frames"] += int(res.in_view)
                 hs_log.append((round(now, 3), int(res.in_view), int(res.inliers)))
-        except Exception as exc:
-            esp["error"] = repr(exc)
 
     obs_det = explorer = None
     if not a.no_robot:
@@ -632,6 +653,10 @@ def main():
                     t_next = time.time() + a.tower_window
                     while time.time() < t_next and not done.is_set() and not gate.ok(time.time()):
                         time.sleep(0.2)
+                        if gate.last is not None and int(time.time() * 5) % 5 == 0:      # about once a second: live readout for the operator window (12-19)
+                            r_, b_ = gate.last
+                            print("TOWER r=%.2f b=%+.1f window %.2f-%.2f +-%.0f %s" % (r_, b_, a.tower_range[0], a.tower_range[1], a.tower_bearing,
+                                  "IN" if (a.tower_range[0] <= r_ <= a.tower_range[1] and abs(b_) <= a.tower_bearing) else "OUT"), flush=True)
                 else:
                     time.sleep(0.2)
         threads.append(threading.Thread(target=tower_prompt))

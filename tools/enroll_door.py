@@ -155,6 +155,8 @@ def main(argv=None):
     ap.add_argument("--display", action="store_true")
     ap.add_argument("--hires", action="store_true",
                     help="Tower SVGA 800x600, JPEG q12 during enrolment (slower, sharper); VGA q25 restored afterwards")
+    ap.add_argument("--hires-size", type=int, default=9, choices=(8, 9, 10, 11, 12),
+                    help="--hires frame size (esp32-camera enum of this firmware): 8 VGA 640x480 (q12: fastest and sharpest in the 12-19 probe), 9 SVGA 800x600 (default), 10 XGA 1024x768, 11 HD 1280x720, 12 SXGA 1280x1024 (about 2x the VGA face width, about 2 fps)")
     ap.add_argument("--min-sharpness", type=float, help="enrolment only: override [door_live] min_sharpness (recorded in the log line)")
     ap.add_argument("--synthetic", action="store_true", default=None,
                     help="store 5 real crops + 32 synthetic variants each (165 vectors); default [face] synthetic_enrol")
@@ -171,7 +173,7 @@ def main(argv=None):
     model = getattr(encoder, "model_name", "buffalo_s")      # effective model after a fallback
     crops = [] if synthetic else None
     settings = DoorSettings.from_toml(dict(cfg["door_live"], **({"min_sharpness": a.min_sharpness} if a.min_sharpness else {})))
-    hires = a.hires and tower_set(a.url, framesize=9, quality=12)    # 9 = SVGA, 8 = VGA (esp32-camera enum)
+    hires = a.hires and tower_set(a.url, framesize=a.hires_size, quality=12)    # 9 = SVGA, 8 = VGA (esp32-camera enum)
     try:
         vectors = capture(MJPEGReceiver(url=a.url, request_timeout_s=2., join_timeout_s=3.), encoder,
                           settings, cfg["door_enrol"], a.seconds, display=a.display, crops=crops)

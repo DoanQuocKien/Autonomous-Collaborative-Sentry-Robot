@@ -80,3 +80,18 @@ https://aiclub.uit.edu.vn/itcourses/#t/Hardware%20%26%20IoT/69
 - Tái dựng bản đồ bằng camera — Visual Mapping và 3D Reconstruction cho robot
 https://aiclub.uit.edu.vn/itcourses/#t/Hardware%20%26%20IoT/55
 
+Bài 17 — Sim2Real: từ mô phỏng ra robot thật
+https://aiclub.uit.edu.vn/itcourses/#s/9
+https://aiclub.uit.edu.vn/itcourses/#CS532/CS532-17
+
+Chương 17 (Mở đầu) — Các hình thái AI và vị trí của Embodied AI
+https://aiclub.uit.edu.vn/itcourses/#s/7
+https://aiclub.uit.edu.vn/itcourses/#AR/AR-17
+Chương 17 (Phần 1) — Foundation Models và Embodied AI: hiểu và điều hướng
+https://aiclub.uit.edu.vn/itcourses/#s/8
+https://aiclub.uit.edu.vn/itcourses/#AR/AR-17A
+
+Chương 17 (Cầu nối) — Từ hiểu cảnh đến suy luận: scene graph, grounding và lập kế hoạch
+https://aiclub.uit.edu.vn/itcourses/#AR/AR-17G
+Chương 17 (Chuyên đề) — Embodied Reasoning: suy luận hiện thân
+https://aiclub.uit.edu.vn/itcourses/#AR/AR-17R
