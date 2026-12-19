@@ -114,3 +114,11 @@ Dorm tasks D, E, H, I are in the 8 h clock (block 5) only if the room floor pass
 ## Answered 2026-12-16
 1. Room 08:00-16:00, immersive. 2. No outside volunteer. 3. Thresholds: Claude decides from the home tests (Wed-Thu) and tells DQK before Saturday; rule: change a value only if the saved data shows more known accepts with no new stranger accept, otherwise keep 0.25 and 25 and report the limit. 4. Foam padding ready.
 Open: HNHL and KR both there from 08:00?
+
+## What actually ran on 2026-12-19 (written the same evening; evidence in `docs/Task Status.md`, `docs/Loop Console Notes.md`)
+- **Orchestration:** Claude ran the steps by hand with announce / ready / GO and logged each verdict to `data/session_1219/session_log.jsonl`; `tools.session_ui` was not used.
+- **Enrolment:** the Tower's VGA/SVGA face is 40-60 px at 1.2-1.5 m, under the 80 px gate; XGA 1024x768 q12 worked for both people at 1.3 m (5/5 poses, `wl_hnhl_xga`, `wl_dqk`). The door ran at VGA q25 with the XGA-enrolled whitelists (`wl_both`: P01 DQK, P02 HNHL), adaface_ir50 synthetic, threshold 0.416, decision_frames 6.
+- **Body gallery:** `data/galleries/body_1219/` (KR as the enrolled target, re-ID gate 0.65).
+- **Strike:** dropped (DQK, 2026-12-19); no strike runs.
+- **Full loop:** find door, place Tower, Tower watch, chase: three attempts, see `docs/Loop Console Notes.md`. The chase has not been verified against a real intruder.
+- **Not run:** crossing runs (skipped), dorm tasks H and I, task E floor check FAILED (reflective floor).

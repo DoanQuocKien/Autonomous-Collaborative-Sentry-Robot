@@ -1,5 +1,5 @@
 """Operator console for the full loop (2026-12-19, DQK): find door + place Tower -> Tower decides who enters -> Sentry chases the rejected person
--> the chase stops when the Tower sees that person leave the door.
+-> the chase ends on a 30 s lost target, the time cap, STOP or R1 release.
 
 One window, you are the observer. It starts each stage as a hidden child process (only these are ever stopped from here), shows what the Tower decided,
 what the Sentry is doing, tells you the next action, and records everything under data/session_1219/loop_<time>/ (private: faces, never commit):
@@ -23,11 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
-POSE = "calib/camera_pose_tower_1219_1.json"
-GALLERIES = "data/galleries/body_1219"
-WHITELIST = "data/session_1219/wl_both"
-HANDSHAKE = "data/handshake/class_door_front"
-NAMES = {"P01": "DQK", "P02": "HNHL"}
+from tools import loop_setup as setup                     # which registrations exist and which one is used (Tower tilt, door view, door range, faces, gallery)
+POSE = "calib/camera_pose_tower_1219_1.json"              # fallback = the demo registration; the window rescans and uses the newest
+GALLERIES, WHITELIST, HANDSHAKE, NAMES = setup.GALLERIES, setup.WHITELIST, setup.HANDSHAKE_DEMO, setup.NAMES
 NO_WINDOW = 0x08000000
 EXIT_EMPTY_S = 2.5
 LOST_END_S = 30.0
@@ -287,6 +285,7 @@ class Loop:
 
     def __init__(self, dry, ip, tower, target, seconds, skip1=False):
         self.dry, self.ip, self.tower, self.target, self.seconds, self.skip1 = dry, ip, tower, target, seconds, skip1
+        self.pose, self.handshake = POSE, HANDSHAKE
         self.dir = ROOT / "data/session_1219" / time.strftime("loop_%H%M%S")
         self.dir.mkdir(parents=True, exist_ok=False)
         self.tower_jpg, self.sentry_jpg = self.dir / "tower_preview.jpg", self.dir / "sentry_preview.jpg"
@@ -327,7 +326,7 @@ class Loop:
             # deploy_live directly, with NO --camera-pose: that switches the obstacle stop off for stage 1 (DQK, 2026-12-19: it false-stopped on the
             # reflective floor at 0.3 m with a clear floor; the floor is cleared by hand and R1 is the stop). The chase keeps its own obstacle layer.
             cmd = [PY, "-X", "utf8", "-u", "-m", "tools.deploy_live", "--label", "loop_1219_a", "--find-door",
-                   "--handshake", HANDSHAKE, "--handshake-from-robot", "--tower-place", "--wait", "120", "--aim-deg", "-7", "--tower-range", "0.15", "0.40", "--preview-esp", str(self.tower_jpg), "--out", str(out)]   # window widened from 0.20-0.30 (DQK 2026-12-19: the Tower read 0.31-0.32 m)
+                   "--handshake", self.handshake, "--handshake-from-robot", "--tower-place", "--wait", "120", "--aim-deg", "-7", "--tower-range", "0.15", "0.40", "--preview-esp", str(self.tower_jpg), "--out", str(out)]   # window widened from 0.20-0.30 (DQK 2026-12-19: the Tower read 0.31-0.32 m)
             if self.ip and self.ip != "auto":
                 cmd += ["--ip", self.ip]
             host = (self.tower or "").split("//")[-1].split(":")[0].split("/")[0]       # auto-discovery of the Tower fails on the hotspot: pass its address
@@ -352,7 +351,7 @@ class Loop:
                     "--save-raw", "--diagnostics", "--save-overlay", "--face-model", "adaface_ir50", "--synthetic-enrol", "--decision-frames", "6",
                     "--inference-hz", "10", "--quit-file", str(self.quit_file),
                     "--preview-jpg", str(self.tower_jpg)]
-            ccmd = [PY, "-m", "tools.pursue_live", "--ip", self.ip or "auto", "--label", "loop_chase", "--camera-pose", POSE, "--out", str(self.dir / "pursuit"),
+            ccmd = [PY, "-m", "tools.pursue_live", "--ip", self.ip or "auto", "--label", "loop_chase", "--camera-pose", self.pose, "--out", str(self.dir / "pursuit"),
                     "--seconds", str(self.seconds), "--wait", "600", "--door-limit-m", str(DOOR_LIMIT_M), "--search", "--lost-end-s", str(LOST_END_S), "--tower-avoid",
                     "--reid-similarity", "0.65", "--jump-gate", "--probe-top", "0.45", "--relative-score",
                     "--enrolled-dir", GALLERIES, "--enrolled-target", self.target, "--stop-file", str(self.stop_file), "--go-file", str(self.go_file),
@@ -465,6 +464,7 @@ def _success(path):
 
 
 # ---------------------------------------------------------------- window
+PAGE = "#f3f4f6"                                                          # window background (restyle 2026-12-19)
 COLORS = dict(info="#dfe9f5", go="#d5f0d5", alert="#ffd9d0", bad="#ff9d9d", done="#e5e5e5", ok="#1b7f1b", dim="#888888")
 
 
@@ -485,44 +485,109 @@ def run_window(a):
     loop = Loop(a.dry_run, a.ip, tower, a.target, a.seconds)
     root = tk.Tk()
     root.title("Sentry full loop: operator console" + ("  [DRY RUN]" if a.dry_run else ""))
-    root.geometry("1000x880+150+0")
-    banner = tk.Label(root, text="", font=("Segoe UI", 16, "bold"), wraplength=940, justify="left", padx=12, pady=12, anchor="w")
-    banner.pack(fill="x")
+    root.geometry("1000x1010+150+0")
+    root.configure(bg=PAGE)
+    for pat in ("Frame", "Label", "Checkbutton"):                          # flat page background for every widget made below
+        root.option_add("*%s.Background" % pat, PAGE)
+    root.option_add("*Label.Foreground", "#374151")
+    banner = tk.Label(root, text="", font=("Segoe UI", 18, "bold"), wraplength=960, justify="left", padx=16, pady=14, anchor="w")
+    banner.pack(fill="x", padx=10, pady=(10, 4))
     chips = tk.Frame(root)
     chips.pack(fill="x", padx=8)
     chip = {}
     for key, label in (("stage1", "1 Find door"), ("watch", "2 Tower watch"), ("chase", "3 Chase")):
-        chip[key] = tk.Label(chips, text=label, font=("Segoe UI", 11, "bold"), width=22, relief="groove", pady=4)
-        chip[key].pack(side="left", padx=3, pady=4)
-    r1chip = tk.Label(root, text="", font=("Segoe UI", 13, "bold"), fg="white", pady=5)
-    r1chip.pack(fill="x", padx=8, pady=2)
-    tchip = tk.Label(root, text="", font=("Segoe UI", 11, "bold"), fg="white", pady=3)
+        chip[key] = tk.Label(chips, text=label, font=("Segoe UI", 11, "bold"), width=24, relief="flat", bd=0, pady=6)
+        chip[key].pack(side="left", padx=4, pady=6)
+    r1chip = tk.Label(root, text="", font=("Segoe UI", 13, "bold"), fg="white", pady=7)
+    r1chip.pack(fill="x", padx=12, pady=2)
+    tchip = tk.Label(root, text="", font=("Segoe UI", 11, "bold"), fg="white", pady=5)
     vids = tk.Frame(root)
     vids.pack(fill="x", padx=8)
     vid = {}
     for key, title in (("tower", "Tower (door)"), ("sentry", "Sentry (robot camera)")):
         fr = tk.Frame(vids)
         fr.pack(side="left", expand=True, padx=4)
-        tk.Label(fr, text=title, font=("Segoe UI", 10, "bold")).pack()
-        vid[key] = tk.Label(fr, text="(no video yet)", width=44, height=12, bg="#222222", fg="#aaaaaa")
+        tk.Label(fr, text=title, font=("Segoe UI", 10, "bold"), fg="#6b7280").pack(pady=(4, 2))
+        vid[key] = tk.Label(fr, text="(no video yet)", width=44, height=12, bg="#111827", fg="#9ca3af")
         vid[key].pack()
     cfg = tk.Frame(root)
     cfg.pack(fill="x", padx=8, pady=2)
     ip_v, tw_v, tg_v, skip_v = tk.StringVar(value=a.ip), tk.StringVar(value=tower or ("(searching...)" if not a.dry_run else "dry")), tk.StringVar(value=a.target), tk.IntVar(value=0)
     for text, var, w in (("Sentry IP", ip_v, 16), ("Tower URL", tw_v, 34), ("Chase target", tg_v, 8)):
         tk.Label(cfg, text=text).pack(side="left")
-        tk.Entry(cfg, textvariable=var, width=w).pack(side="left", padx=(2, 10))
+        tk.Entry(cfg, textvariable=var, width=w, relief="flat", bg="white", highlightthickness=1, highlightbackground="#d1d5db", highlightcolor="#2563eb").pack(side="left", padx=(4, 12), ipady=3)
     tk.Checkbutton(cfg, text="Tower already placed (skip 1)", variable=skip_v).pack(side="left")
 
+    card = tk.Frame(root, bg="white", highlightthickness=1, highlightbackground="#d1d5db")
+    card.pack(fill="x", padx=10, pady=(4, 2))
+    tk.Label(card, text="SETUP: registrations the loop uses (DEMO = the ones that exist today)", font=("Segoe UI", 9, "bold"), fg="#6b7280", bg="white").grid(row=0, column=0, columnspan=3, sticky="w", padx=8, pady=(4, 0))
+    srow = {}
+    for r, key in enumerate(("tilt", "door_view", "entrance", "faces", "gallery", "battery"), start=1):
+        srow[key] = tk.Label(card, text="", font=("Segoe UI", 10), bg="white", anchor="w", justify="left")
+        srow[key].grid(row=r, column=0, sticky="w", padx=8)
+    card.columnconfigure(0, weight=1)
+    sbar = tk.Frame(card, bg="white")
+    sbar.grid(row=1, column=1, rowspan=6, sticky="ne", padx=8, pady=4)
+
+    def rescan():
+        items, chosen = setup.scan(ROOT, tg_v.get().strip() or "KR")
+        loop.pose, loop.handshake = chosen["pose"] or POSE, chosen["handshake"]
+        for it in items:
+            srow[it["key"]].config(text="%s  %s: %s" % ("\u25cf" if it["ok"] else "\u25cb", it["label"], it["detail"]), fg="#166534" if it["ok"] else "#b45309")
+        return items
+
+    def battery():
+        def work():
+            if a.dry_run or not loop.ip or loop.ip == "auto":
+                msg, ok = "dry run or no Sentry IP: not checked", False
+            else:
+                try:
+                    out = subprocess.run([PY, "-m", "tools.jetbot_status", loop.ip], cwd=str(ROOT), env=child_env(), capture_output=True, text=True, timeout=40).stdout
+                    line = [l for l in out.splitlines() if l.startswith("battery")]
+                    msg = line[0].replace("battery   :", "").strip() if line else "no answer from the Sentry"
+                    ok = "OK" in msg and "LOW" not in msg and "CRITICAL" not in msg
+                except Exception as exc:
+                    msg, ok = "check failed: %r" % (exc,), False
+            root.after(0, lambda: srow["battery"].config(text="%s  Sentry battery: %s (live tools refuse below 11.4 V)" % ("\u25cf" if ok else "\u25cb", msg), fg="#166534" if ok else "#b45309"))
+        srow["battery"].config(text="\u25cb  Sentry battery: checking...", fg="#6b7280")
+        threading.Thread(target=work, daemon=True).start()
+
+    reg = {}
+
+    def register(kind):
+        if reg.get(kind) is not None and reg[kind].alive():
+            put(p_events, "%s registration is already open" % kind, "info")
+            return
+        if kind == "door_view" and any(p.alive() for p in loop.procs.values()):
+            put(p_events, "The Tower serves one stream client: stop stage 1 / the watch first", "bad")
+            return
+        cmd = setup.tilt_cmd(PY, loop.ip) if kind == "tilt" else setup.sweep_cmd(PY, setup.sweep_name())
+        if a.dry_run:
+            put(p_events, "dry run: would start " + " ".join(cmd[2:]), "info")
+            return
+        reg[kind] = Proc("reg_" + kind, cmd, loop.dir / ("register_%s.log" % kind), loop.env)
+        loop.log_event("cmd", " ".join(cmd))
+        put(p_events, ("Tower tilt: in the new window press T, turn the Tower through its 4 faces" if kind == "tilt" else
+                       "Door view: hold the Tower by hand, 25 s sweep around the room, door NOT in view (beeps)") + "; this card updates when it ends", "info")
+        reg[kind].start()
+
+    for text, cmd in (("Register Tower tilt", lambda: register("tilt")), ("Register door view", lambda: register("door_view")),
+                      ("Re-scan", rescan), ("Check Sentry battery", battery)):
+        tk.Button(sbar, text=text, command=cmd, relief="flat", bd=0, bg="#e5e7eb", activebackground="#d1d5db", padx=10, pady=4, cursor="hand2", width=20).pack(pady=1)
+
     bar = tk.Frame(root)
-    bar.pack(fill="x", padx=8, pady=6)
-    b1 = tk.Button(bar, text="[1] Start find-door", font=("Segoe UI", 12, "bold"), width=20)
-    b2 = tk.Button(bar, text="[2] Start Tower watch + chase", font=("Segoe UI", 12, "bold"), width=28)
-    b3 = tk.Button(bar, text="STOP everything", font=("Segoe UI", 12, "bold"), width=16, bg="#ff7777")
-    b4 = tk.Button(bar, text="Finish + save", font=("Segoe UI", 12, "bold"), width=14)
+    bar.pack(fill="x", padx=8, pady=8)
+
+    def mkbtn(text, w, bg, fg="white"):
+        return tk.Button(bar, text=text, font=("Segoe UI", 12, "bold"), width=w, bg=bg, fg=fg, relief="flat", bd=0, pady=8, cursor="hand2",
+                         activebackground=bg, activeforeground=fg, disabledforeground="#d1d5db")
+    b1 = mkbtn("[1] Start find-door", 20, "#1f2937")
+    b2 = mkbtn("[2] Start Tower watch + chase", 28, "#1f2937")
+    b3 = mkbtn("STOP everything", 16, "#dc2626")
+    b4 = mkbtn("Finish + save", 14, "#e5e7eb", "#111827")
     for b in (b1, b2, b3, b4):
         b.pack(side="left", padx=4)
-    tk.Label(root, text="R1 (gamepad) is the real stop. This window never arms the e-stop and never holds R1.", fg="#aa0000").pack(anchor="w", padx=10)
+    tk.Label(root, text="R1 (gamepad) is the real stop. This window never arms the e-stop and never holds R1.", fg="#b91c1c", font=("Segoe UI", 9)).pack(anchor="w", padx=12)
 
     panes = tk.Frame(root)
     panes.pack(fill="both", expand=True, padx=8, pady=4)
@@ -530,8 +595,9 @@ def run_window(a):
     def pane(title, col):
         f = tk.Frame(panes)
         f.grid(row=0, column=col, sticky="nsew", padx=3)
-        tk.Label(f, text=title, font=("Segoe UI", 10, "bold")).pack(anchor="w")
-        t = scrolledtext.ScrolledText(f, width=36, height=6, font=("Consolas", 9), state="disabled")
+        tk.Label(f, text=title.upper(), font=("Segoe UI", 9, "bold"), fg="#6b7280").pack(anchor="w", pady=(0, 2))
+        t = scrolledtext.ScrolledText(f, width=36, height=6, font=("Consolas", 10), state="disabled", relief="flat", bg="white", padx=6, pady=4,
+                                      highlightthickness=1, highlightbackground="#d1d5db")
         t.pack(fill="both", expand=True)
         for k, c in COLORS.items():
             t.tag_config(k, foreground=c if k in ("ok", "dim") else "#000000", background=None if k in ("ok", "dim") else c)
@@ -549,8 +615,8 @@ def run_window(a):
     nb = tk.Frame(root)
     nb.pack(fill="x", padx=8, pady=6)
     note_v = tk.StringVar()
-    ent = tk.Entry(nb, textvariable=note_v, font=("Segoe UI", 11))
-    ent.pack(side="left", fill="x", expand=True)
+    ent = tk.Entry(nb, textvariable=note_v, font=("Segoe UI", 11), relief="flat", bg="white", highlightthickness=1, highlightbackground="#d1d5db", highlightcolor="#2563eb")
+    ent.pack(side="left", fill="x", expand=True, ipady=4)
 
     def add(tag="note", text=None):
         t = (text if text is not None else note_v.get()).strip()
@@ -560,12 +626,16 @@ def run_window(a):
         put(p_events, "NOTE [%s] %s" % (tag, t or tag), "go")
         note_v.set("")
     ent.bind("<Return>", lambda e: add())
-    tk.Button(nb, text="Add note", command=add).pack(side="left", padx=4)
+    flat = dict(relief="flat", bd=0, bg="#e5e7eb", activebackground="#d1d5db", padx=10, pady=5, cursor="hand2")
+    tk.Button(nb, text="Add note", command=add, **flat).pack(side="left", padx=4)
     for tag in ("problem", "good", "odd"):
-        tk.Button(nb, text=tag.upper(), command=lambda t=tag: add(t, "marked: %s" % t)).pack(side="left", padx=2)
+        tk.Button(nb, text=tag.upper(), command=lambda t=tag: add(t, "marked: %s" % t), **flat).pack(side="left", padx=2)
 
     def do1():
         loop.ip, loop.tower, loop.target = ip_v.get().strip() or "auto", tw_v.get().strip(), tg_v.get().strip() or "KR"
+        if not any(i["key"] == "entrance" and i["ok"] for i in rescan()):
+            put(p_events, "Door range missing (ref_range_m in entrance.json): stage 1 cannot find the door", "bad")
+            return
         loop.start_stage1()
         put(p_events, "stage 1 started", "info")
 
@@ -573,6 +643,10 @@ def run_window(a):
         loop.ip, loop.tower, loop.target = ip_v.get().strip() or "auto", tw_v.get().strip(), tg_v.get().strip() or "KR"
         if not loop.dry and not loop.tower.startswith("http"):
             put(p_events, "Tower URL missing: type http://<ip>:81/stream", "bad")
+            return
+        bad = [i["label"] for i in rescan() if i["key"] in ("tilt", "faces", "gallery") and not (i["ok"] or "DEMO" in i["detail"])]
+        if bad and not loop.dry:
+            put(p_events, "Missing registration: " + ", ".join(bad), "bad")
             return
         loop.f["skip1"] = bool(skip_v.get())
         loop.start_watch_and_chase()
@@ -612,6 +686,11 @@ def run_window(a):
         root.after(500, tick)
 
     def tick_body():
+        for k, pr in list(reg.items()):                                      # a registration window closed: show the new file
+            if pr is not None and not pr.alive():
+                reg[k] = None
+                rescan()
+                put(p_events, "%s registration ended (exit %s): see the Setup card" % (k, pr.code()), "info")
         out, beeps = loop.poll()
         for pane_name, kind, text in out:
             put(p_door if pane_name == "door" else p_events, text, kind)
@@ -682,6 +761,8 @@ def run_window(a):
             loop.log_event("console_error", "video: %r" % (exc,))
         root.after(300, refresh_video)
     refresh_video()
+    rescan()
+    battery()
 
     def on_close():
         for w in watchers:
